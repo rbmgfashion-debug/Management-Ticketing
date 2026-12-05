@@ -10,6 +10,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
   <style>
     :root {
       --bg-page: #f1f5f9;
@@ -20,8 +22,6 @@
       --border-card: #e2e8f0;
       --header-from: #1d4ed8;
       --header-to: #0f172a;
-      --accent: #2563eb;
-      --accent-soft: #eff6ff;
     }
 
     html[data-theme="emerald"] {
@@ -33,8 +33,6 @@
       --border-card: #d1fae5;
       --header-from: #047857;
       --header-to: #064e3b;
-      --accent: #059669;
-      --accent-soft: #ecfdf5;
     }
 
     html[data-theme="dark"] {
@@ -46,8 +44,6 @@
       --border-card: #1f2937;
       --header-from: #0f172a;
       --header-to: #1e1b4b;
-      --accent: #38bdf8;
-      --accent-soft: #1e293b;
     }
 
     body {
@@ -74,58 +70,14 @@
     .theme-muted {
       color: var(--text-muted);
     }
-
-    /* Mode Cetak / Export PDF Laporan Rapat */
-    @media print {
-      @page { size: A4 portrait; margin: 12mm; }
-      body {
-        background: #ffffff !important;
-        color: #0f172a !important;
-        padding-bottom: 0 !important;
-        font-size: 11px !important;
-      }
-      .no-print { display: none !important; }
-      .print-only { display: block !important; }
-      .theme-card, .theme-subtle {
-        background: #ffffff !important;
-        border-color: #cbd5e1 !important;
-        box-shadow: none !important;
-      }
-      .theme-muted { color: #475569 !important; }
-      .avoid-break { break-inside: avoid; page-break-inside: avoid; }
-      canvas { max-height: 190px !important; }
-    }
   </style>
 </head>
 <body class="pb-20">
 
   <!-- ===================================================================== -->
-  <!-- KOP LAPORAN KHUSUS SAAT PRINT / EXPORT PDF RAPAT                      -->
-  <!-- ===================================================================== -->
-  <div id="print-letterhead" class="hidden print-only border-b-2 border-slate-800 pb-3 mb-4">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <img id="print-logo-img" src="" alt="Logo RSK" class="w-12 h-12 object-contain rounded-lg hidden">
-        <div id="print-logo-fallback" class="w-12 h-12 rounded-xl bg-blue-700 text-white flex items-center justify-center font-extrabold text-lg">
-          RSK
-        </div>
-        <div>
-          <div class="text-lg font-extrabold tracking-tight text-slate-900">PT RSK SOLUSI DIGITAL</div>
-          <div class="text-xs text-slate-600">Laporan Evaluasi Operasional Jaringan, Aktivasi PSB & Performa Teknisi</div>
-        </div>
-      </div>
-      <div class="text-right text-xs text-slate-600">
-        <div class="font-bold text-slate-900 uppercase">Dokumen Rapat Internal</div>
-        <div id="print-meta-filter">Filter: Semua Area | Semua Periode</div>
-        <div id="print-meta-date">Dicetak: -</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
   <!-- HEADER APLIKASI MODERN                                                -->
   <!-- ===================================================================== -->
-  <header class="theme-header text-white shadow-lg sticky top-0 z-30 no-print">
+  <header class="theme-header text-white shadow-lg sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <!-- Brand + Logo -->
       <div class="flex items-center gap-3">
@@ -139,8 +91,8 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="font-extrabold text-base md:text-lg tracking-tight">PT RSK SOLUSI DIGITAL</h1>
-            <span class="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/15 border border-white/20">
-              NOC & Field Ops
+            <span class="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200">
+              <span id="db-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Live Sync
             </span>
           </div>
           <p class="text-xs text-blue-100/90">Executive Dashboard & Sistem Manajemen Tiket Lapangan</p>
@@ -151,9 +103,9 @@
       <div class="flex flex-wrap items-center gap-1.5">
         <!-- Theme Switcher -->
         <div class="flex items-center bg-black/25 p-1 rounded-lg border border-white/15 mr-1" title="Ganti Tema Tampilan">
-          <button onclick="setTheme('blue')" id="thm-blue" class="w-5 h-5 rounded-md bg-blue-500 border border-white/60 transition" title="Tema Corporate Blue"></button>
-          <button onclick="setTheme('emerald')" id="thm-emerald" class="w-5 h-5 rounded-md bg-emerald-500 ml-1 opacity-70 hover:opacity-100 transition" title="Tema Emerald Fiber"></button>
-          <button onclick="setTheme('dark')" id="thm-dark" class="w-5 h-5 rounded-md bg-slate-900 ml-1 border border-slate-500 opacity-70 hover:opacity-100 transition" title="Tema Dark Mode (Presentasi Rapat)"></button>
+          <button onclick="setTheme('blue')" id="thm-blue" class="w-5 h-5 rounded-md bg-blue-500 border border-white/60 transition" title="Corporate Blue"></button>
+          <button onclick="setTheme('emerald')" id="thm-emerald" class="w-5 h-5 rounded-md bg-emerald-500 ml-1 opacity-70 hover:opacity-100 transition" title="Emerald Fiber"></button>
+          <button onclick="setTheme('dark')" id="thm-dark" class="w-5 h-5 rounded-md bg-slate-900 ml-1 border border-slate-500 opacity-70 hover:opacity-100 transition" title="Dark Mode (Presentasi Rapat)"></button>
         </div>
 
         <button onclick="openLogoModal()" title="Atur Logo Perusahaan"
@@ -161,18 +113,12 @@
           🖼️ Logo
         </button>
 
-        <button onclick="exportMeetingReport()" title="Export Laporan Rapat (PDF / Print)"
+        <button onclick="openReportModal()" title="Unduh Executive PDF Rapat (4 Halaman)"
           class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-bold shadow transition flex items-center gap-1">
-          <span>🖨️ Laporan Rapat</span>
+          <span>📄 PDF Rapat</span>
         </button>
 
-        <button onclick="openDbModal()" title="Koneksi Database Supabase"
-          class="bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20 flex items-center gap-1.5 transition">
-          <span>DB</span>
-          <span id="db-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-        </button>
-
-        <button onclick="openWaSettingsModal()" title="Pengaturan Wablas / WA Gateway"
+        <button onclick="openWaSettingsModal()" title="Pengaturan Wablas & Laporan Otomatis"
           class="bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20 flex items-center gap-1.5 transition">
           <span>⚙ Wablas</span>
           <span id="wa-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
@@ -190,40 +136,36 @@
       </div>
     </div>
 
-    <!-- Navigation Tabs -->
-    <div class="bg-black/20 border-t border-white/10">
-      <div class="max-w-7xl mx-auto px-4 flex gap-6 text-xs font-semibold">
+    <!-- Navigation Tabs (4 Bagian) -->
+    <div class="bg-black/20 border-t border-white/10 overflow-x-auto">
+      <div class="max-w-7xl mx-auto px-4 flex gap-6 text-xs font-semibold whitespace-nowrap">
         <button id="tab-btn-dashboard" onclick="switchTab('dashboard')"
           class="py-2.5 border-b-2 border-white text-white flex items-center gap-1.5 transition">
-          <span>📊 Executive Dashboard</span>
+          <span>1. 📊 Executive Dashboard</span>
         </button>
         <button id="tab-btn-tickets" onclick="switchTab('tickets')"
           class="py-2.5 border-b-2 border-transparent text-white/70 hover:text-white flex items-center gap-1.5 transition">
-          <span>🎫 Operasional & Daftar Tiket</span>
+          <span>2. 🎫 Operasional Tiket</span>
           <span id="badge-active-count" class="bg-rose-500 text-white text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+        </button>
+        <button id="tab-btn-reports" onclick="switchTab('reports')"
+          class="py-2.5 border-b-2 border-transparent text-white/70 hover:text-white flex items-center gap-1.5 transition">
+          <span>3. 📄 Pusat Laporan & Otomatisasi</span>
+        </button>
+        <button id="tab-btn-master" onclick="switchTab('master')"
+          class="py-2.5 border-b-2 border-transparent text-white/70 hover:text-white flex items-center gap-1.5 transition">
+          <span>4. 🗂️ Master Data</span>
         </button>
       </div>
     </div>
   </header>
 
   <main class="max-w-7xl mx-auto px-4 mt-4">
-    <!-- Banner Setup DB jika belum terhubung -->
-    <div id="setup-banner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 p-4 rounded-xl mb-4 flex flex-col md:flex-row md:items-center justify-between gap-3 no-print">
-      <div class="text-sm">
-        <div class="font-bold">Koneksi Database Supabase Belum Diatur</div>
-        <div class="text-xs text-amber-800 mt-0.5">Klik tombol <b>Atur Koneksi Supabase</b> untuk memasukkan Project URL & Anon Key dari dashboard Supabase Anda.</div>
-      </div>
-      <button onclick="openDbModal()" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0">
-        Atur Koneksi Supabase
-      </button>
-    </div>
-
     <!-- ===================================================================== -->
-    <!-- VIEW 1: EXECUTIVE DASHBOARD                                           -->
+    <!-- TAB 1: EXECUTIVE DASHBOARD                                            -->
     <!-- ===================================================================== -->
     <section id="view-dashboard" class="space-y-4">
-      <!-- Dashboard Filter Bar -->
-      <div class="theme-card p-3.5 rounded-2xl shadow-sm border grid grid-cols-1 md:grid-cols-4 gap-3 items-end no-print">
+      <div class="theme-card p-3.5 rounded-2xl shadow-sm border grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
         <div>
           <label class="block text-[11px] font-bold theme-muted uppercase mb-1">Filter Area Operasional</label>
           <select id="dash-filter-area" onchange="renderDashboard()" class="w-full theme-subtle border rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none">
@@ -249,14 +191,14 @@
           <button onclick="resetDashFilters()" class="w-full py-2 px-3 rounded-xl border theme-subtle text-xs font-semibold hover:opacity-80 transition">
             Reset
           </button>
-          <button onclick="exportMeetingReport()" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+          <button onclick="openReportModal()" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
             📄 PDF Rapat
           </button>
         </div>
       </div>
 
       <!-- 6 Executive KPI Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 avoid-break">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-blue-600">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold theme-muted uppercase">📊 Total Tiket Masuk</span>
@@ -313,7 +255,7 @@
       </div>
 
       <!-- Visualisasi Grafik Operasional -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 avoid-break">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div class="theme-card p-4 rounded-2xl shadow-sm border lg:col-span-2">
           <div class="text-xs font-bold uppercase mb-2">📈 Tren Bulanan: Aktivasi PSB vs Gangguan Non-PSB (2026)</div>
           <div class="h-56">
@@ -329,7 +271,7 @@
       </div>
 
       <!-- Tabel Rekapitulasi Baris 1 -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 avoid-break">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top 5 Area Gangguan (Non-PSB)</div>
           <table class="w-full text-xs">
@@ -374,7 +316,7 @@
       </div>
 
       <!-- Tabel Rekapitulasi Baris 2 -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 avoid-break">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-indigo-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top Area Aktivasi (PSB)</div>
           <table class="w-full text-xs">
@@ -419,7 +361,7 @@
       </div>
 
       <!-- Analisis Penggunaan Kabel Dropcore -->
-      <div class="theme-card p-4 rounded-2xl shadow-sm border space-y-3 avoid-break">
+      <div class="theme-card p-4 rounded-2xl shadow-sm border space-y-3">
         <div class="border-b pb-2">
           <h3 class="text-xs font-bold uppercase">📦 Analisis & Rincian Penggunaan Kabel Dropcore (PSB vs Maintenance)</h3>
         </div>
@@ -473,35 +415,12 @@
           </div>
         </div>
       </div>
-
-      <!-- Catatan & Tanda Tangan Rapat (Hanya muncul saat Print / Export PDF) -->
-      <div class="hidden print-only border border-slate-300 rounded-xl p-4 mt-4 avoid-break">
-        <div class="text-xs font-bold uppercase text-slate-800 mb-2">📝 Catatan & Arahan Evaluasi Rapat Operasional:</div>
-        <div id="print-meeting-notes" class="text-xs text-slate-700 whitespace-pre-line min-h-[55px] border-b border-dashed border-slate-300 pb-3 mb-4"></div>
-        <div class="grid grid-cols-3 gap-4 text-center text-xs text-slate-700 pt-2">
-          <div>
-            <div>Disusun Oleh (NOC / Admin),</div>
-            <div class="h-14"></div>
-            <div class="font-bold border-t border-slate-400 mx-6 pt-1">Admin Ticketing</div>
-          </div>
-          <div>
-            <div>Mengetahui,</div>
-            <div class="h-14"></div>
-            <div class="font-bold border-t border-slate-400 mx-6 pt-1">Koordinator Teknisi</div>
-          </div>
-          <div>
-            <div>Disetujui Oleh,</div>
-            <div class="h-14"></div>
-            <div class="font-bold border-t border-slate-400 mx-6 pt-1">Supervisor Operasional</div>
-          </div>
-        </div>
-      </div>
     </section>
 
     <!-- ===================================================================== -->
-    <!-- VIEW 2: OPERASIONAL & DAFTAR TIKET                                    -->
+    <!-- TAB 2: OPERASIONAL & DAFTAR TIKET                                     -->
     <!-- ===================================================================== -->
-    <section id="view-tickets" class="hidden space-y-4 no-print">
+    <section id="view-tickets" class="hidden space-y-4">
       <div class="theme-card p-3 rounded-2xl shadow-sm border grid grid-cols-1 md:grid-cols-5 gap-2.5">
         <input type="text" id="filter-search" oninput="renderTickets()" placeholder="Cari nama, ID pelanggan, tiket..."
           class="theme-subtle border rounded-xl px-3 py-2 text-sm md:col-span-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -527,26 +446,191 @@
 
       <div id="ticket-list" class="space-y-2.5"></div>
     </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: PUSAT LAPORAN RAPAT & OTOMATISASI WHATSAPP                     -->
+    <!-- ===================================================================== -->
+    <section id="view-reports" class="hidden space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Card 1: Executive PDF 4 Halaman -->
+        <div class="theme-card p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4">
+          <div class="space-y-2">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center text-lg font-bold">📄</div>
+            <h3 class="font-bold text-base">Executive PDF Rapat (4 Halaman)</h3>
+            <p class="text-xs theme-muted leading-relaxed">
+              Menghasilkan dokumen PDF A4 terstruktur berisi narasi analisa, 6 KPI, rapor performa seluruh teknisi, audit kabel DC per area, daftar tiket backlog, dan kolom pengesahan Supervisor.
+            </p>
+          </div>
+          <button onclick="openReportModal()" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition">
+            Buat & Unduh PDF Rapat
+          </button>
+        </div>
+
+        <!-- Card 2: Rekap Grup WhatsApp -->
+        <div class="theme-card p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4">
+          <div class="space-y-2">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center text-lg font-bold">📲</div>
+            <h3 class="font-bold text-base">Kirim Rekap Evaluasi ke Grup WA</h3>
+            <p class="text-xs theme-muted leading-relaxed">
+              Mengirimkan ringkasan performa mingguan/harian (Completion Rate, Backlog, Top Area Gangguan, & Ranking Teknisi) langsung ke grup WhatsApp Supervisor & Teknisi via Wablas.
+            </p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="sendWeeklyReportNow()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition">
+              📤 Kirim Sekarang
+            </button>
+            <button onclick="openWaSettingsModal()" class="py-2.5 px-3 rounded-xl border theme-subtle text-xs font-semibold">
+              ⚙ Jadwal
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 3: Export Data Mentah CSV -->
+        <div class="theme-card p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4">
+          <div class="space-y-2">
+            <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-600 flex items-center justify-center text-lg font-bold">📊</div>
+            <h3 class="font-bold text-base">Backup Dataset Lengkap (CSV)</h3>
+            <p class="text-xs theme-muted leading-relaxed">
+              Mengunduh seluruh database tiket (1.245+ baris) dalam format CSV standar yang siap dibuka di Microsoft Excel untuk audit lanjutan maupun arsip bulanan.
+            </p>
+          </div>
+          <button onclick="exportCsvBackup()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow transition">
+            ⬇ Unduh File CSV
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: MASTER DATA (TEKNISI, KATEGORI/KPI, & AREA)                    -->
+    <!-- ===================================================================== -->
+    <section id="view-master" class="hidden space-y-4">
+      <!-- Banner Proteksi PIN Admin -->
+      <div class="theme-card p-4 rounded-2xl shadow-sm border flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-sm">Pengelolaan Master Data Operasional</h2>
+          <p class="text-xs theme-muted">Perubahan di sini langsung memperbarui pilihan dropdown pada form tiket dan perhitungan laporan.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="password" id="master-admin-pin" placeholder="Masukkan PIN Admin"
+            class="theme-subtle border rounded-xl px-3 py-2 text-xs w-44 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <span class="text-[11px] theme-muted">(Default: 123456)</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- KOLOM 1: MASTER TEKNISI -->
+        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden flex flex-col">
+          <div class="bg-emerald-800 text-white px-4 py-3 text-xs font-bold uppercase flex justify-between items-center">
+            <span>👷 Master Teknisi Lapangan</span>
+            <span id="cnt-master-tek" class="bg-white/20 px-2 py-0.5 rounded-full text-[10px]">0</span>
+          </div>
+
+          <form onsubmit="addMasterTeknisi(event)" class="p-3 theme-subtle border-b flex gap-2">
+            <input type="text" id="new-tek-nama" required placeholder="Nama teknisi baru..."
+              class="w-full border rounded-xl px-3 py-1.5 text-xs uppercase bg-white text-slate-900">
+            <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">
+              + Tambah
+            </button>
+          </form>
+
+          <div class="overflow-y-auto max-h-96">
+            <table class="w-full text-xs">
+              <thead class="theme-subtle theme-muted border-b">
+                <tr>
+                  <th class="text-left py-2 px-3">Nama Teknisi</th>
+                  <th class="text-center py-2 px-3">Status</th>
+                  <th class="text-right py-2 px-3">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbl-master-teknisi" class="divide-y divide-slate-200/50"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- KOLOM 2: MASTER KATEGORI & KPI -->
+        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden flex flex-col">
+          <div class="bg-blue-800 text-white px-4 py-3 text-xs font-bold uppercase flex justify-between items-center">
+            <span>🏷️ Master Kategori & Target KPI</span>
+            <span id="cnt-master-kat" class="bg-white/20 px-2 py-0.5 rounded-full text-[10px]">0</span>
+          </div>
+
+          <form onsubmit="addMasterKategori(event)" class="p-3 theme-subtle border-b grid grid-cols-12 gap-1.5">
+            <input type="text" id="new-kat-kode" required placeholder="Kode"
+              class="col-span-3 border rounded-xl px-2.5 py-1.5 text-xs uppercase bg-white text-slate-900">
+            <input type="text" id="new-kat-nama" required placeholder="Nama kategori..."
+              class="col-span-5 border rounded-xl px-2.5 py-1.5 text-xs uppercase bg-white text-slate-900">
+            <input type="number" id="new-kat-kpi" required min="1" placeholder="KPI (Jam)"
+              class="col-span-2 border rounded-xl px-2 py-1.5 text-xs bg-white text-slate-900">
+            <button type="submit" class="col-span-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
+              +
+            </button>
+          </form>
+
+          <div class="overflow-y-auto max-h-96">
+            <table class="w-full text-xs">
+              <thead class="theme-subtle theme-muted border-b">
+                <tr>
+                  <th class="text-left py-2 px-3">Kode</th>
+                  <th class="text-left py-2 px-3">Kategori / Root Cause</th>
+                  <th class="text-right py-2 px-3">KPI</th>
+                  <th class="text-right py-2 px-3">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbl-master-kategori" class="divide-y divide-slate-200/50"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- KOLOM 3: MASTER AREA OPERASIONAL -->
+        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden flex flex-col">
+          <div class="bg-indigo-800 text-white px-4 py-3 text-xs font-bold uppercase flex justify-between items-center">
+            <span>📍 Daftar Area / Wilayah Layanan</span>
+            <span id="cnt-master-area" class="bg-white/20 px-2 py-0.5 rounded-full text-[10px]">0</span>
+          </div>
+
+          <form onsubmit="addMasterArea(event)" class="p-3 theme-subtle border-b flex gap-2">
+            <input type="text" id="new-area-nama" required placeholder="Nama area / cluster baru..."
+              class="w-full border rounded-xl px-3 py-1.5 text-xs uppercase bg-white text-slate-900">
+            <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">
+              + Tambah
+            </button>
+          </form>
+
+          <div class="overflow-y-auto max-h-96">
+            <table class="w-full text-xs">
+              <thead class="theme-subtle theme-muted border-b">
+                <tr>
+                  <th class="text-left py-2 px-3">Nama Area</th>
+                  <th class="text-right py-2 px-3">Total Tiket</th>
+                </tr>
+              </thead>
+              <tbody id="tbl-master-area" class="divide-y divide-slate-200/50"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- ===================================================================== -->
   <!-- MODAL LOGO PERUSAHAAN                                                 -->
   <!-- ===================================================================== -->
-  <div id="logo-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3 no-print">
+  <div id="logo-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3">
     <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
         <h2 class="font-bold text-base">Branding & Logo Perusahaan</h2>
         <button onclick="closeModal('logo-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
       </div>
       <div class="space-y-3 text-xs">
-        <p class="text-slate-600">Unggah logo <b>PT RSK Solusi Digital</b> (PNG/JPG/SVG). Logo akan tampil di header web dan otomatis muncul pada kop <b>Laporan Rapat (PDF)</b>.</p>
+        <p class="text-slate-600">Unggah logo <b>PT RSK Solusi Digital</b> (PNG/JPG). Logo akan tampil di header web dan otomatis disematkan pada <b>Executive PDF Rapat</b>.</p>
         <div class="flex items-center gap-4 bg-slate-50 p-3 rounded-xl border">
           <div class="w-16 h-16 rounded-xl bg-white border flex items-center justify-center overflow-hidden shrink-0">
             <img id="preview-logo-img" src="" class="w-full h-full object-contain p-1 hidden">
             <span id="preview-logo-text" class="font-extrabold text-blue-700 text-sm">RSK</span>
           </div>
           <div class="space-y-2">
-            <input type="file" id="logo-file-input" accept="image/*" onchange="handleLogoUpload(event)" class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer">
+            <input type="file" id="logo-file-input" accept="image/png, image/jpeg" onchange="handleLogoUpload(event)" class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer">
             <button type="button" onclick="removeCustomLogo()" class="text-rose-600 hover:underline font-medium">Hapus Logo Kustom</button>
           </div>
         </div>
@@ -558,24 +642,33 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL CATATAN SEBELUM EXPORT LAPORAN RAPAT                            -->
+  <!-- MODAL EXPORT EXECUTIVE PDF RAPAT (4 HALAMAN)                          -->
   <!-- ===================================================================== -->
-  <div id="report-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3 no-print">
+  <div id="report-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3">
     <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
-        <h2 class="font-bold text-base">Export Laporan Rapat (PDF / Print)</h2>
+        <div>
+          <h2 class="font-bold text-base">Generate Executive PDF Rapat</h2>
+          <p class="text-xs text-slate-500">Dokumen A4 4 Halaman siap bagikan ke Supervisor & Teknisi</p>
+        </div>
         <button onclick="closeModal('report-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
       </div>
       <div class="space-y-3 text-xs">
-        <p class="text-slate-600">Laporan akan merangkum seluruh metrik, grafik, dan tabel sesuai filter yang sedang aktif di <b>Executive Dashboard</b>.</p>
+        <div class="bg-blue-50 border border-blue-200 text-blue-900 p-3 rounded-xl space-y-1">
+          <div class="font-bold">Struktur Dokumen Otomatis:</div>
+          <div>• <b>Hal 1:</b> Executive Summary, Narasi Analisa & 6 KPI Utama</div>
+          <div>• <b>Hal 2:</b> Rapor Lengkap Performa Seluruh Teknisi</div>
+          <div>• <b>Hal 3:</b> Hotspot Area Gangguan, Root Cause & Audit Kabel DC</div>
+          <div>• <b>Hal 4:</b> Daftar Tiket Backlog (OPEN/PENDING) & Pengesahan</div>
+        </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Agenda / Catatan Evaluasi Rapat (Opsional):</label>
-          <textarea id="input-meeting-notes" rows="4" placeholder="Contoh:&#10;1. Evaluasi tiket gangguan LOS di area Ciemas & Cihaur.&#10;2. Target penyelesaian tiket pending sebelum hari Senin.&#10;3. Audit pemakaian kabel dropcore PSB." class="w-full border rounded-xl p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <label class="block font-semibold text-slate-700 mb-1">Agenda / Arahan Rapat (Tercetak di Hal. 1):</label>
+          <textarea id="input-meeting-notes" rows="4" placeholder="Contoh:&#10;1. Evaluasi tiket gangguan LOS berulang di area Ciemas & Cihaur.&#10;2. Target penyelesaian seluruh tiket PENDING maksimal Senin pukul 17.00 WIB.&#10;3. Audit pemakaian kabel dropcore PSB > 150 meter." class="w-full border rounded-xl p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         <div class="flex justify-end gap-2 pt-2 border-t">
           <button onclick="closeModal('report-modal')" class="px-4 py-2 rounded-lg border text-slate-600">Batal</button>
-          <button onclick="triggerPrintReport()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold">
-            🖨️ Cetak / Simpan PDF
+          <button onclick="generateExecutivePdf()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shadow">
+            ⬇ Unduh Executive PDF
           </button>
         </div>
       </div>
@@ -583,7 +676,7 @@
   </div>
 
   <!-- Modal Form Tiket (Buat / Update) -->
-  <div id="ticket-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-40 p-3 overflow-y-auto no-print">
+  <div id="ticket-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-40 p-3 overflow-y-auto">
     <div class="bg-white text-slate-800 rounded-2xl max-w-lg w-full p-5 shadow-xl my-auto">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
         <h2 id="modal-title" class="font-bold text-base text-slate-800">Tiket Baru</h2>
@@ -677,24 +770,33 @@
     </div>
   </div>
 
-  <!-- Modal Pengaturan Wablas / Fonnte -->
-  <div id="wa-settings-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3 overflow-y-auto no-print">
+  <!-- Modal Pengaturan Wablas & Scheduled Weekly Report -->
+  <div id="wa-settings-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3 overflow-y-auto">
     <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl my-auto">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
         <div>
-          <h2 class="font-bold text-base text-slate-800">Pengaturan Wablas / WA Gateway</h2>
-          <p class="text-xs text-slate-500">Tersimpan terpusat di database untuk seluruh perangkat</p>
+          <h2 class="font-bold text-base text-slate-800">Wablas & Laporan Terjadwal WA</h2>
+          <p class="text-xs text-slate-500">Notifikasi real-time & rekap mingguan otomatis ke grup</p>
         </div>
         <button onclick="closeModal('wa-settings-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
       </div>
 
       <form onsubmit="saveWaSettings(event)" class="space-y-3 text-sm">
-        <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border">
-          <div>
-            <div class="font-semibold text-xs text-slate-700">Auto-Kirim Notifikasi Grup</div>
-            <div class="text-[11px] text-slate-500">Kirim otomatis saat tiket dibuat / status berubah</div>
+        <div class="space-y-2 bg-slate-50 p-3 rounded-xl border">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="font-semibold text-xs text-slate-700">Auto-Kirim Notifikasi Tiket</div>
+              <div class="text-[11px] text-slate-500">Kirim otomatis saat tiket dibuat / status berubah</div>
+            </div>
+            <input type="checkbox" id="s-enabled" class="w-5 h-5 accent-emerald-600 cursor-pointer">
           </div>
-          <input type="checkbox" id="s-enabled" class="w-5 h-5 accent-emerald-600 cursor-pointer">
+          <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+            <div>
+              <div class="font-semibold text-xs text-slate-700">Auto-Laporan Mingguan (Senin Pagi)</div>
+              <div class="text-[11px] text-slate-500">Kirim rekap KPI & rapor teknisi ke grup setiap Senin</div>
+            </div>
+            <input type="checkbox" id="s-auto-report" class="w-5 h-5 accent-blue-600 cursor-pointer">
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
@@ -732,46 +834,26 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap justify-end gap-2 pt-2 border-t">
-          <button type="button" onclick="closeModal('wa-settings-modal')" class="px-3.5 py-2 rounded-lg border text-slate-600 text-xs">Batal</button>
-          <button type="submit" onclick="document.getElementById('s-test').value='0'" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
-            Simpan
+        <div class="flex flex-wrap justify-between gap-2 pt-2 border-t">
+          <button type="button" onclick="sendWeeklyReportNow()" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
+            📤 Kirim Rekap Sekarang
           </button>
-          <button type="submit" onclick="document.getElementById('s-test').value='1'" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
-            Simpan & Tes Kirim WA
-          </button>
+          <div class="flex gap-1.5">
+            <button type="submit" onclick="document.getElementById('s-test').value='0'" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
+              Simpan
+            </button>
+            <button type="submit" onclick="document.getElementById('s-test').value='1'" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+              Simpan & Tes
+            </button>
+          </div>
           <input type="hidden" id="s-test" value="0">
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal Koneksi Supabase -->
-  <div id="db-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3 no-print">
-    <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl">
-      <div class="flex justify-between items-center border-b pb-3 mb-4">
-        <h2 class="font-bold text-base text-slate-800">Koneksi Database Supabase</h2>
-        <button onclick="closeModal('db-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
-      </div>
-      <form onsubmit="saveDbCredentials(event)" class="space-y-3 text-sm">
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Supabase Project URL *</label>
-          <input type="url" id="db-url" required placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full border rounded-lg px-3 py-2 font-mono text-xs">
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Supabase Anon Public Key *</label>
-          <textarea id="db-key" rows="3" required placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full border rounded-lg px-3 py-2 font-mono text-xs"></textarea>
-        </div>
-        <div class="flex justify-end gap-2 pt-2 border-t">
-          <button type="button" onclick="closeModal('db-modal')" class="px-4 py-2 rounded-lg border text-xs">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-xs font-semibold">Hubungkan Database</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- Modal Share WA -->
-  <div id="wa-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3 no-print">
+  <div id="wa-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3">
     <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl">
       <div class="flex items-center justify-between mb-2">
         <h3 class="font-bold text-base text-emerald-700">Format Laporan Tiket</h3>
@@ -786,33 +868,50 @@
   </div>
 
   <script>
-    const PRESET_SUPABASE_URL = '';
-    const PRESET_SUPABASE_ANON_KEY = '';
+    // =========================================================================
+    // KREDENSIAL SUPABASE PERMANEN (ISI SEKALI DI SINI - TANPA POPUP UNTUK TIM)
+    // =========================================================================
+    const SUPABASE_URL = 'https://ISI_KODE_PROJECT_ANDA.supabase.co';
+    const SUPABASE_ANON_KEY = 'ISI_ANON_PUBLIC_KEY_ANDA';
 
-    let sbClient = null;
+    const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     let trenChartInstance = null;
     let katChartInstance = null;
 
     let state = {
       tickets: [],
       categories: [],
-      technicians: [],
+      allTechnicians: [], // Menyimpan objek lengkap { id, nama_teknisi, aktif }
+      technicians: [],    // Hanya teknisi yang aktif: true
       areas: ['MEKARJAYA', 'CIHAUR', 'CIEMAS', 'CIBENDA', 'CIGARU', 'CIKANGKUNG', 'SUKARAJA', 'PERUM TIARA 11', 'PERUM TIARA 13'],
-      settings: { wa_enabled: true, wa_provider: 'WABLAS', wablas_domain: 'https://solo.wablas.com', wa_token: '', wa_group_id: '', admin_pin: '123456' }
+      settings: { wa_enabled: true, auto_report_enabled: true, wa_provider: 'WABLAS', wablas_domain: 'https://solo.wablas.com', wa_token: '', wa_group_id: '', admin_pin: '123456' }
     };
 
     // =========================================================================
-    // THEME, LOGO & EXPORT LAPORAN RAPAT
+    // NAVIGATION 4 TAB
+    // =========================================================================
+    function switchTab(tab) {
+      const tabs = ['dashboard', 'tickets', 'reports', 'master'];
+      tabs.forEach(t => {
+        const isCurrent = t === tab;
+        document.getElementById('view-' + t).classList.toggle('hidden', !isCurrent);
+        document.getElementById('tab-btn-' + t).className = isCurrent
+          ? 'py-2.5 border-b-2 border-white text-white flex items-center gap-1.5 transition'
+          : 'py-2.5 border-b-2 border-transparent text-white/70 hover:text-white flex items-center gap-1.5 transition';
+      });
+      if (tab === 'master') renderMasterData();
+    }
+
+    // =========================================================================
+    // THEME & LOGO
     // =========================================================================
     function setTheme(themeName) {
       document.documentElement.setAttribute('data-theme', themeName);
       localStorage.setItem('rsk_ui_theme', themeName);
-
       ['blue', 'emerald', 'dark'].forEach(t => {
         const el = document.getElementById('thm-' + t);
         if (el) el.style.opacity = t === themeName ? '1' : '0.55';
       });
-
       if (state.tickets.length > 0) renderDashboard();
     }
 
@@ -820,18 +919,14 @@
       const logoData = localStorage.getItem('rsk_custom_logo');
       const hImg = document.getElementById('header-logo-img');
       const hSvg = document.getElementById('header-logo-svg');
-      const pImg = document.getElementById('print-logo-img');
-      const pFallback = document.getElementById('print-logo-fallback');
       const prevImg = document.getElementById('preview-logo-img');
       const prevTxt = document.getElementById('preview-logo-text');
 
       if (logoData) {
         hImg.src = logoData; hImg.classList.remove('hidden'); hSvg.classList.add('hidden');
-        pImg.src = logoData; pImg.classList.remove('hidden'); pFallback.classList.add('hidden');
         prevImg.src = logoData; prevImg.classList.remove('hidden'); prevTxt.classList.add('hidden');
       } else {
         hImg.classList.add('hidden'); hSvg.classList.remove('hidden');
-        pImg.classList.add('hidden'); pFallback.classList.remove('hidden');
         prevImg.classList.add('hidden'); prevTxt.classList.remove('hidden');
       }
     }
@@ -858,76 +953,511 @@
       applyStoredLogo();
     }
 
-    function exportMeetingReport() {
-      switchTab('dashboard');
+    // =========================================================================
+    // TAB 4: MASTER DATA (TEKNISI, KATEGORI & AREA)
+    // =========================================================================
+    function verifyMasterPin() {
+      const inputPin = document.getElementById('master-admin-pin').value.trim();
+      const currentPin = (state.settings.admin_pin || '123456').trim();
+      if (!inputPin) {
+        alert('Masukkan PIN Admin terlebih dahulu pada kotak di bagian atas Master Data.');
+        document.getElementById('master-admin-pin').focus();
+        return false;
+      }
+      if (inputPin !== currentPin) {
+        alert('PIN Admin salah! Perubahan ditolak.');
+        return false;
+      }
+      return true;
+    }
+
+    function renderMasterData() {
+      // 1. Render Teknisi
+      document.getElementById('cnt-master-tek').textContent = state.allTechnicians.length;
+      document.getElementById('tbl-master-teknisi').innerHTML = state.allTechnicians.map(t => `
+        <tr>
+          <td class="py-2 px-3 font-semibold">${t.nama_teknisi}</td>
+          <td class="py-2 px-3 text-center">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.aktif ? 'bg-emerald-500/15 text-emerald-600' : 'bg-slate-500/15 text-slate-500'}">
+              ${t.aktif ? 'AKTIF' : 'NONAKTIF'}
+            </span>
+          </td>
+          <td class="py-2 px-3 text-right">
+            <button onclick="toggleTeknisiStatus(${t.id}, ${!t.aktif})"
+              class="text-xs font-semibold ${t.aktif ? 'text-rose-600 hover:underline' : 'text-emerald-600 hover:underline'}">
+              ${t.aktif ? 'Nonaktifkan' : 'Aktifkan'}
+            </button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Belum ada data teknisi</td></tr>';
+
+      // 2. Render Kategori & KPI
+      document.getElementById('cnt-master-kat').textContent = state.categories.length;
+      document.getElementById('tbl-master-kategori').innerHTML = state.categories.map(c => `
+        <tr>
+          <td class="py-2 px-3 font-mono font-bold text-blue-600">${c.kode}</td>
+          <td class="py-2 px-3 font-medium">${c.nama_kategori}</td>
+          <td class="py-2 px-3 text-right font-semibold">${c.kpi_jam}j</td>
+          <td class="py-2 px-3 text-right">
+            <button onclick="editKategoriKpi('${c.kode}', ${c.kpi_jam})" class="text-blue-600 hover:underline font-semibold">
+              Edit KPI
+            </button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" class="py-4 text-center theme-muted">Belum ada kategori</td></tr>';
+
+      // 3. Render Area Operasional
+      const areaCountMap = {};
+      state.tickets.forEach(t => {
+        const a = (t.area || '').toUpperCase();
+        if (a) areaCountMap[a] = (areaCountMap[a] || 0) + 1;
+      });
+
+      document.getElementById('cnt-master-area').textContent = state.areas.length;
+      document.getElementById('tbl-master-area').innerHTML = state.areas.map(a => `
+        <tr>
+          <td class="py-2 px-3 font-medium">${a}</td>
+          <td class="py-2 px-3 text-right font-semibold theme-muted">${(areaCountMap[a] || 0).toLocaleString('id-ID')} tkt</td>
+        </tr>
+      `).join('');
+    }
+
+    async function addMasterTeknisi(e) {
+      e.preventDefault();
+      if (!verifyMasterPin()) return;
+
+      const nama = document.getElementById('new-tek-nama').value.trim().toUpperCase();
+      if (!nama) return;
+
+      const { error } = await sbClient.from('master_teknisi').upsert([{ nama_teknisi: nama, aktif: true }], { onConflict: 'nama_teknisi' });
+      if (error) return alert('Gagal menambah teknisi: ' + error.message);
+
+      document.getElementById('new-tek-nama').value = '';
+      await loadAllData();
+      renderMasterData();
+    }
+
+    async function toggleTeknisiStatus(id, newStatus) {
+      if (!verifyMasterPin()) return;
+
+      const { error } = await sbClient.from('master_teknisi').update({ aktif: newStatus }).eq('id', id);
+      if (error) return alert('Gagal mengubah status teknisi: ' + error.message);
+
+      await loadAllData();
+      renderMasterData();
+    }
+
+    async function addMasterKategori(e) {
+      e.preventDefault();
+      if (!verifyMasterPin()) return;
+
+      const kode = document.getElementById('new-kat-kode').value.trim().toUpperCase();
+      const nama = document.getElementById('new-kat-nama').value.trim().toUpperCase();
+      const kpi = Number(document.getElementById('new-kat-kpi').value) || 24;
+
+      const { error } = await sbClient.from('master_kategori').upsert([{ kode, nama_kategori: nama, kpi_jam: kpi }], { onConflict: 'kode' });
+      if (error) return alert('Gagal menyimpan kategori: ' + error.message);
+
+      document.getElementById('new-kat-kode').value = '';
+      document.getElementById('new-kat-nama').value = '';
+      document.getElementById('new-kat-kpi').value = '';
+      await loadAllData();
+      renderMasterData();
+    }
+
+    async function editKategoriKpi(kode, currentKpi) {
+      if (!verifyMasterPin()) return;
+      const val = prompt(`Masukkan target KPI baru (dalam Jam) untuk kategori ${kode}:`, currentKpi);
+      if (val === null) return;
+      const kpiNum = Number(val);
+      if (isNaN(kpiNum) || kpiNum <= 0) return alert('Angka KPI tidak valid.');
+
+      const { error } = await sbClient.from('master_kategori').update({ kpi_jam: kpiNum }).eq('kode', kode);
+      if (error) return alert('Gagal memperbarui KPI: ' + error.message);
+
+      await loadAllData();
+      renderMasterData();
+    }
+
+    function addMasterArea(e) {
+      e.preventDefault();
+      if (!verifyMasterPin()) return;
+
+      const areaBaru = document.getElementById('new-area-nama').value.trim().toUpperCase();
+      if (!areaBaru) return;
+
+      const customAreas = JSON.parse(localStorage.getItem('rsk_custom_areas') || '[]');
+      if (!customAreas.includes(areaBaru)) {
+        customAreas.push(areaBaru);
+        localStorage.setItem('rsk_custom_areas', JSON.stringify(customAreas));
+      }
+
+      if (!state.areas.includes(areaBaru)) {
+        state.areas.push(areaBaru);
+        state.areas.sort();
+      }
+
+      document.getElementById('new-area-nama').value = '';
+      populateDropdowns();
+      renderMasterData();
+    }
+
+    // =========================================================================
+    // EXECUTIVE PDF GENERATOR (4 HALAMAN TERSTRUKTUR UNTUK RAPAT)
+    // =========================================================================
+    function openReportModal() {
       openModal('report-modal');
     }
 
-    function triggerPrintReport() {
+    function getFilteredDashboardRows() {
+      const fArea = document.getElementById('dash-filter-area').value;
+      const fBulan = document.getElementById('dash-filter-bulan').value;
+      const fKat = document.getElementById('dash-filter-kategori').value;
+
+      return state.tickets.filter(t => {
+        if (fArea !== 'ALL' && (t.area || '').toUpperCase() !== fArea) return false;
+        if (fBulan !== 'ALL' && getMonthKey(t.waktu_lapor) !== fBulan) return false;
+        if (fKat !== 'ALL' && classifyTicket(t) !== fKat) return false;
+        return true;
+      });
+    }
+
+    function generateExecutivePdf() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const rows = getFilteredDashboardRows();
       const fArea = document.getElementById('dash-filter-area').value;
       const fBulan = document.getElementById('dash-filter-bulan').value;
       const fKat = document.getElementById('dash-filter-kategori').value;
       const notes = document.getElementById('input-meeting-notes').value.trim();
+      const logoData = localStorage.getItem('rsk_custom_logo');
+      const printDate = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
 
-      document.getElementById('print-meta-filter').textContent = `Area: ${fArea} | Periode: ${fBulan} | Kategori: ${fKat}`;
-      document.getElementById('print-meta-date').textContent = 'Dicetak: ' + new Date().toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' });
-      document.getElementById('print-meeting-notes').textContent = notes || 'Tidak ada catatan tambahan.';
+      const drawHeader = (pageTitle, pageNum) => {
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 0, 210, 24, 'F');
+        doc.setFillColor(37, 99, 235);
+        doc.rect(0, 24, 210, 1.5, 'F');
+
+        if (logoData) {
+          try { doc.addImage(logoData, 'PNG', 12, 4, 15, 15); } catch (e) {}
+        } else {
+          doc.setFillColor(37, 99, 235);
+          doc.roundedRect(12, 5, 14, 14, 2, 2, 'F');
+          doc.setTextColor(255, 255, 255);
+          doc.setFontSize(9);
+          doc.setFont('helvetica', 'bold');
+          doc.text('RSK', 19, 13.5, { align: 'center' });
+        }
+
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(12);
+        doc.setFont('helvetica', 'bold');
+        doc.text('PT RSK SOLUSI DIGITAL', 30, 10.5);
+
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(203, 213, 225);
+        doc.text(`LAPORAN EVALUASI OPERASIONAL & PERFORMA TEKNISI — ${pageTitle}`, 30, 15.5);
+        doc.text(`Filter: Area [${fArea}] | Periode [${fBulan}] | Kategori [${fKat}]`, 30, 20);
+
+        doc.setFontSize(7.5);
+        doc.text(`Hal. ${pageNum} / 4`, 198, 10.5, { align: 'right' });
+        doc.text(printDate, 198, 15.5, { align: 'right' });
+      };
+
+      const total = rows.length;
+      let selesai = 0, open = 0, pending = 0, psbCount = 0, gangguanCount = 0, adminCount = 0;
+      let kabelPsb = 0, kabelMaint = 0;
+      const tekDetail = {};
+      const areaGangguan = {};
+      const rootCauseMap = {};
+      const areaKabel = {};
+      const backlogRows = [];
+
+      rows.forEach(t => {
+        const st = (t.status || 'OPEN').toUpperCase();
+        const cls = classifyTicket(t);
+        const area = (t.area || 'LAINNYA').toUpperCase();
+        const rc = (t.root_cause || 'LAINNYA').toUpperCase();
+        const tek = (t.penugasan_kepada || 'BELUM DITUGASKAN').toUpperCase();
+        const kbl = Number(t.material_kabel_dc) || 0;
+
+        if (!tekDetail[tek]) tekDetail[tek] = { total: 0, psb: 0, maint: 0, selesai: 0, backlog: 0, kabel: 0 };
+        tekDetail[tek].total++;
+        tekDetail[tek].kabel += kbl;
+
+        if (!areaKabel[area]) areaKabel[area] = { psb: 0, maint: 0, cntPsb: 0, cntMaint: 0 };
+
+        if (st === 'SELESAI') {
+          selesai++;
+          tekDetail[tek].selesai++;
+        } else {
+          if (st === 'PENDING') pending++; else open++;
+          tekDetail[tek].backlog++;
+          const laporDate = t.waktu_lapor ? new Date(t.waktu_lapor) : null;
+          const ageDays = laporDate && !isNaN(laporDate) ? Math.max(0, Math.floor((Date.now() - laporDate.getTime()) / 86400000)) : 0;
+          backlogRows.push({ ...t, ageDays });
+        }
+
+        if (cls === 'PSB') {
+          psbCount++;
+          kabelPsb += kbl;
+          tekDetail[tek].psb++;
+          areaKabel[area].psb += kbl;
+          areaKabel[area].cntPsb++;
+        } else {
+          if (cls === 'ADMIN') adminCount++; else gangguanCount++;
+          kabelMaint += kbl;
+          tekDetail[tek].maint++;
+          areaGangguan[area] = (areaGangguan[area] || 0) + 1;
+          rootCauseMap[rc] = (rootCauseMap[rc] || 0) + 1;
+          areaKabel[area].maint += kbl;
+          areaKabel[area].cntMaint++;
+        }
+      });
+
+      const nonPsbCount = total - psbCount;
+      const totalKabel = kabelPsb + kabelMaint;
+      const topAreaEntry = Object.entries(areaGangguan).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
+      const topRootEntry = Object.entries(rootCauseMap).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
+
+      // HALAMAN 1
+      drawHeader('EXECUTIVE SUMMARY', 1);
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(10.5);
+      doc.setFont('helvetica', 'bold');
+      doc.text('1. RINGKASAN EKSEKUTIF OPERASIONAL', 12, 34);
+
+      const narrative = `Pada cakupan laporan ini tercatat sebanyak ${total.toLocaleString('id-ID')} tiket layanan dengan tingkat penyelesaian (Completion Rate) sebesar ${pct(selesai, total)} (${selesai.toLocaleString('id-ID')} selesai). Saat ini terdapat ${(open + pending).toLocaleString('id-ID')} tiket aktif/backlog yang memerlukan tindak lanjut lapangan (${open} OPEN dan ${pending} PENDING). Dari sisi komposisi layanan, aktivasi baru (PSB) menyumbang ${psbCount.toLocaleString('id-ID')} tiket (${pct(psbCount, total)}), sedangkan gangguan & maintenance sebesar ${nonPsbCount.toLocaleString('id-ID')} tiket (${pct(nonPsbCount, total)}) dengan titik gangguan tertinggi di area ${topAreaEntry[0]} (${topAreaEntry[1]} tiket) dan penyebab dominan ${topRootEntry[0]}.`;
+
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(12, 37, 186, 26, 2, 2, 'FD');
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(51, 65, 85);
+      doc.text(doc.splitTextToSize(narrative, 178), 16, 43);
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(10.5);
+      doc.setFont('helvetica', 'bold');
+      doc.text('2. SCORECARD INDIKATOR KINERJA UTAMA (KPI)', 12, 72);
+
+      const kpis = [
+        { title: 'TOTAL TIKET MASUK', val: total.toLocaleString('id-ID'), sub: 'Akumulasi Seluruh Layanan', color: [37, 99, 235] },
+        { title: 'TIKET SELESAI (RESOLVED)', val: `${selesai.toLocaleString('id-ID')} (${pct(selesai, total)})`, sub: 'Tingkat Penyelesaian Tim', color: [5, 150, 105] },
+        { title: 'BACKLOG (OPEN / PENDING)', val: (open + pending).toLocaleString('id-ID'), sub: `Open: ${open} | Pending: ${pending}`, color: [217, 119, 6] },
+        { title: 'AKTIVASI BARU (PSB)', val: `${psbCount.toLocaleString('id-ID')} (${pct(psbCount, total)})`, sub: 'Pertumbuhan Pelanggan Baru', color: [79, 70, 229] },
+        { title: 'GANGGUAN & MAINTENANCE', val: `${nonPsbCount.toLocaleString('id-ID')} (${pct(nonPsbCount, total)})`, sub: `Teknis: ${gangguanCount} | Admin: ${adminCount}`, color: [225, 29, 72] },
+        { title: 'TOTAL PEMAKAIAN KABEL DC', val: `${totalKabel.toLocaleString('id-ID')} M`, sub: `PSB: ${kabelPsb.toLocaleString('id-ID')} M | Maint: ${kabelMaint.toLocaleString('id-ID')} M`, color: [8, 145, 178] }
+      ];
+
+      kpis.forEach((k, idx) => {
+        const col = idx % 3;
+        const row = Math.floor(idx / 3);
+        const x = 12 + col * 63;
+        const y = 76 + row * 26;
+
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(203, 213, 225);
+        doc.roundedRect(x, y, 60, 23, 2, 2, 'FD');
+        doc.setFillColor(...k.color);
+        doc.rect(x, y, 60, 1.8, 'F');
+
+        doc.setFontSize(7);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(100, 116, 139);
+        doc.text(k.title, x + 3, y + 6.5);
+
+        doc.setFontSize(11);
+        doc.setTextColor(...k.color);
+        doc.text(k.val, x + 3, y + 13.5);
+
+        doc.setFontSize(7);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(71, 85, 105);
+        doc.text(k.sub, x + 3, y + 19.5);
+      });
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(10.5);
+      doc.setFont('helvetica', 'bold');
+      doc.text('3. RINGKASAN KOMPOSISI LAYANAN & STATUS', 12, 137);
+
+      doc.autoTable({
+        startY: 140,
+        margin: { left: 12, right: 12 },
+        head: [['Klasifikasi / Status Tiket', 'Jumlah Tiket', 'Persentase', 'Keterangan Operasional']],
+        body: [
+          ['Aktivasi Pelanggan Baru (PSB)', psbCount, pct(psbCount, total), `Total penarikan kabel baru: ${kabelPsb.toLocaleString('id-ID')} Meter`],
+          ['Gangguan Teknis Jaringan', gangguanCount, pct(gangguanCount, total), `Perbaikan dropcore, redaman/LOS, perangkat ONT`],
+          ['Administrasi / Isolir / Tagihan', adminCount, pct(adminCount, total), `Buka isolir & penyesuaian administrasi pelanggan`],
+          ['Status: SELESAI', selesai, pct(selesai, total), 'Tiket telah ditutup dan dikonfirmasi selesai'],
+          ['Status: OPEN & PENDING (Backlog)', open + pending, pct(open + pending, total), `${open} tiket Open (antrean baru), ${pending} tiket Pending`]
+        ],
+        theme: 'grid',
+        headStyles: { fillColor: [30, 41, 59], fontSize: 8 },
+        bodyStyles: { fontSize: 8 }
+      });
+
+      if (notes) {
+        const ny = doc.lastAutoTable.finalY + 8;
+        doc.setFontSize(10);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(15, 23, 42);
+        doc.text('4. AGENDA & ARAHAN RAPAT', 12, ny);
+        doc.setFillColor(254, 252, 232);
+        doc.setDrawColor(253, 224, 71);
+        doc.roundedRect(12, ny + 3, 186, 32, 2, 2, 'FD');
+        doc.setFontSize(8.5);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(66, 32, 6);
+        doc.text(doc.splitTextToSize(notes, 178), 16, ny + 9);
+      }
+
+      // HALAMAN 2
+      doc.addPage();
+      drawHeader('RAPOR PERFORMA & BEBAN KERJA TEKNISI', 2);
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(10.5);
+      doc.setFont('helvetica', 'bold');
+      doc.text('EVALUASI PRODUKTIVITAS & PENYELESAIAN TIKET PER TEKNISI', 12, 34);
+
+      const tekBody = Object.entries(tekDetail)
+        .sort((a, b) => b[1].total - a[1].total)
+        .map(([nama, d], i) => [
+          i + 1, nama, d.total, pct(d.total, total), d.psb, d.maint, d.selesai, d.backlog, pct(d.selesai, d.total), `${d.kabel.toLocaleString('id-ID')} M`
+        ]);
+
+      doc.autoTable({
+        startY: 38,
+        margin: { left: 12, right: 12 },
+        head: [['No', 'Nama Teknisi', 'Total', 'Share', 'PSB', 'Maint', 'Selesai', 'Backlog', 'Rate %', 'Kabel DC']],
+        body: tekBody,
+        theme: 'striped',
+        headStyles: { fillColor: [6, 95, 70], fontSize: 7.8 },
+        bodyStyles: { fontSize: 7.8 },
+        columnStyles: {
+          0: { halign: 'center', width: 9 },
+          2: { halign: 'right', fontStyle: 'bold' },
+          3: { halign: 'right' },
+          4: { halign: 'right' },
+          5: { halign: 'right' },
+          6: { halign: 'right', textColor: [5, 150, 105] },
+          7: { halign: 'right', textColor: [225, 29, 72] },
+          8: { halign: 'right', fontStyle: 'bold' },
+          9: { halign: 'right' }
+        }
+      });
+
+      // HALAMAN 3
+      doc.addPage();
+      drawHeader('ANALISA AREA GANGGUAN, ROOT CAUSE & AUDIT MATERIAL', 3);
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold');
+      doc.text('A. TOP 10 AREA GANGGUAN JARINGAN (NON-PSB)', 12, 34);
+
+      const areaGangguanBody = Object.entries(areaGangguan).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([ar, cnt], idx) => [idx + 1, ar, cnt, pct(cnt, nonPsbCount)]);
+      doc.autoTable({
+        startY: 37,
+        margin: { left: 12, right: 108 },
+        head: [['#', 'Area Operasional', 'Tiket', 'Porsi']],
+        body: areaGangguanBody,
+        theme: 'grid',
+        headStyles: { fillColor: [159, 18, 57], fontSize: 7.5 },
+        bodyStyles: { fontSize: 7.5 }
+      });
+
+      doc.text('B. TOP 10 ROOT CAUSE (PENYEBAB GANGGUAN)', 108, 34);
+      const rootBody = Object.entries(rootCauseMap).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([rc, cnt], idx) => [idx + 1, rc, cnt, pct(cnt, nonPsbCount)]);
+      doc.autoTable({
+        startY: 37,
+        margin: { left: 108, right: 12 },
+        head: [['#', 'Kategori / Penyebab', 'Tiket', 'Porsi']],
+        body: rootBody,
+        theme: 'grid',
+        headStyles: { fillColor: [30, 41, 59], fontSize: 7.5 },
+        bodyStyles: { fontSize: 7.5 }
+      });
+
+      const auditY = Math.max(doc.lastAutoTable.finalY + 10, 132);
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold');
+      doc.text('C. AUDIT PEMAKAIAN KABEL DROPCORE PER AREA (PSB VS MAINTENANCE)', 12, auditY);
+
+      const kabelAreaBody = Object.entries(areaKabel)
+        .filter(([, v]) => v.psb > 0 || v.maint > 0)
+        .sort((a, b) => (b[1].psb + b[1].maint) - (a[1].psb + a[1].maint))
+        .slice(0, 12)
+        .map(([ar, v]) => [
+          ar, v.cntPsb, `${v.psb.toLocaleString('id-ID')} M`, v.cntPsb ? `${(v.psb / v.cntPsb).toFixed(1)} M` : '0 M',
+          v.cntMaint, `${v.maint.toLocaleString('id-ID')} M`, `${(v.psb + v.maint).toLocaleString('id-ID')} M`
+        ]);
+
+      doc.autoTable({
+        startY: auditY + 3,
+        margin: { left: 12, right: 12 },
+        head: [['Area Operasional', 'Tkt PSB', 'Kabel PSB', 'Rata2 PSB', 'Tkt Maint', 'Kabel Maint', 'Total Kabel']],
+        body: kabelAreaBody,
+        theme: 'striped',
+        headStyles: { fillColor: [3, 105, 161], fontSize: 7.8 },
+        bodyStyles: { fontSize: 7.8 }
+      });
+
+      // HALAMAN 4
+      doc.addPage();
+      drawHeader('DAFTAR TINDAK LANJUT TIKET BACKLOG & PENGESAHAN', 4);
+      doc.setTextColor(15, 23, 42);
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'bold');
+      doc.text(`DAFTAR TIKET BELUM SELESAI / BACKLOG (${backlogRows.length} TIKET AKTIF)`, 12, 34);
+
+      const backlogBody = backlogRows
+        .sort((a, b) => b.ageDays - a.ageDays)
+        .slice(0, 35)
+        .map(t => [t.id_tiket, `${t.ageDays} hr`, t.nama_pelanggan, t.area, t.keluhan_pelanggan, (t.status || 'OPEN').toUpperCase(), t.penugasan_kepada || '-']);
+
+      doc.autoTable({
+        startY: 38,
+        margin: { left: 12, right: 12 },
+        head: [['ID Tiket', 'Umur', 'Pelanggan', 'Area', 'Keluhan', 'Status', 'Teknisi']],
+        body: backlogBody.length ? backlogBody : [['-', '-', 'Seluruh tiket pada filter ini sudah SELESAI (0 Backlog)', '-', '-', '-', '-']],
+        theme: 'grid',
+        headStyles: { fillColor: [180, 83, 9], fontSize: 7.5 },
+        bodyStyles: { fontSize: 7.2 }
+      });
+
+      const sigY = Math.min(doc.lastAutoTable.finalY + 12, 248);
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(51, 65, 85);
+
+      doc.text('Disusun Oleh (NOC / Admin),', 42, sigY, { align: 'center' });
+      doc.line(18, sigY + 18, 66, sigY + 18);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Admin Ticketing', 42, sigY + 23, { align: 'center' });
+
+      doc.setFont('helvetica', 'normal');
+      doc.text('Mengetahui,', 105, sigY, { align: 'center' });
+      doc.line(81, sigY + 18, 129, sigY + 18);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Koordinator Teknisi', 105, sigY + 23, { align: 'center' });
+
+      doc.setFont('helvetica', 'normal');
+      doc.text('Disetujui Oleh,', 168, sigY, { align: 'center' });
+      doc.line(144, sigY + 18, 192, sigY + 18);
+      doc.setFont('helvetica', 'bold');
+      doc.text('Supervisor Operasional', 168, sigY + 23, { align: 'center' });
 
       closeModal('report-modal');
-      setTimeout(() => window.print(), 250);
+      doc.save(`Executive_Report_RSK_${fArea}_${fBulan}_${new Date().toISOString().slice(0, 10)}.pdf`);
     }
 
     // =========================================================================
-    // TAB NAVIGATION & SUPABASE PAGINATION (LOAD >1.000 ROWS)
+    // DATA LOADING & PAGINATION (>1.000 ROWS)
     // =========================================================================
-    function switchTab(tab) {
-      const isDash = tab === 'dashboard';
-      document.getElementById('view-dashboard').classList.toggle('hidden', !isDash);
-      document.getElementById('view-tickets').classList.toggle('hidden', isDash);
-
-      document.getElementById('tab-btn-dashboard').className = isDash
-        ? 'py-2.5 border-b-2 border-white text-white flex items-center gap-1.5 transition'
-        : 'py-2.5 border-b-2 border-transparent text-white/70 hover:text-white flex items-center gap-1.5 transition';
-
-      document.getElementById('tab-btn-tickets').className = !isDash
-        ? 'py-2.5 border-b-2 border-white text-white flex items-center gap-1.5 transition'
-        : 'py-2.5 border-b-2 border-transparent text-white/70 hover:text-white flex items-center gap-1.5 transition';
-    }
-
-    function getDbConfig() {
-      return {
-        url: PRESET_SUPABASE_URL || localStorage.getItem('rsk_sb_url') || '',
-        key: PRESET_SUPABASE_ANON_KEY || localStorage.getItem('rsk_sb_key') || ''
-      };
-    }
-
-    function initSupabase() {
-      const cfg = getDbConfig();
-      if (!cfg.url || !cfg.key) {
-        document.getElementById('setup-banner').classList.remove('hidden');
-        document.getElementById('db-dot').className = 'w-2 h-2 rounded-full bg-rose-400';
-        return false;
-      }
-      document.getElementById('setup-banner').classList.add('hidden');
-      sbClient = window.supabase.createClient(cfg.url, cfg.key);
-      return true;
-    }
-
-    function openDbModal() {
-      const cfg = getDbConfig();
-      document.getElementById('db-url').value = cfg.url;
-      document.getElementById('db-key').value = cfg.key;
-      openModal('db-modal');
-    }
-
-    function saveDbCredentials(e) {
-      e.preventDefault();
-      localStorage.setItem('rsk_sb_url', document.getElementById('db-url').value.trim());
-      localStorage.setItem('rsk_sb_key', document.getElementById('db-key').value.trim());
-      closeModal('db-modal');
-      if (initSupabase()) loadAllData();
-    }
-
     async function fetchAllTickets() {
       let allRows = [];
       let from = 0;
@@ -951,23 +1481,23 @@
     }
 
     async function loadAllData() {
-      if (!sbClient && !initSupabase()) return;
-
       try {
         const [resKat, resTek, resSet, allTickets] = await Promise.all([
           sbClient.from('master_kategori').select('*').order('kode'),
-          sbClient.from('master_teknisi').select('*').eq('aktif', true).order('nama_teknisi'),
+          sbClient.from('master_teknisi').select('*').order('nama_teknisi'),
           sbClient.from('app_settings').select('*').eq('id', 1).maybeSingle(),
           fetchAllTickets()
         ]);
 
-        document.getElementById('db-dot').className = 'w-2 h-2 rounded-full bg-emerald-400';
+        document.getElementById('db-dot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
         state.categories = resKat.data || [];
-        state.technicians = (resTek.data || []).map(t => t.nama_teknisi);
+        state.allTechnicians = resTek.data || [];
+        state.technicians = state.allTechnicians.filter(t => t.aktif).map(t => t.nama_teknisi);
         if (resSet.data) state.settings = resSet.data;
         state.tickets = allTickets;
 
-        const areaSet = new Set(state.areas);
+        const customAreas = JSON.parse(localStorage.getItem('rsk_custom_areas') || '[]');
+        const areaSet = new Set([...state.areas, ...customAreas]);
         state.tickets.forEach(t => { if (t.area) areaSet.add(t.area.toUpperCase()); });
         state.areas = Array.from(areaSet).sort();
 
@@ -982,14 +1512,15 @@
         populateDropdowns();
         renderDashboard();
         renderTickets();
+        renderMasterData();
       } catch (err) {
-        document.getElementById('db-dot').className = 'w-2 h-2 rounded-full bg-rose-400';
-        alert('Gagal terhubung ke Supabase: ' + err.message);
+        document.getElementById('db-dot').className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
+        console.error('Supabase Error:', err.message);
       }
     }
 
     // =========================================================================
-    // EXECUTIVE DASHBOARD LOGIC
+    // EXECUTIVE DASHBOARD RENDERING
     // =========================================================================
     function classifyTicket(t) {
       const rc = (t.root_cause || '').toUpperCase();
@@ -1072,15 +1603,7 @@
 
     function renderDashboard() {
       const fArea = document.getElementById('dash-filter-area').value;
-      const fBulan = document.getElementById('dash-filter-bulan').value;
-      const fKat = document.getElementById('dash-filter-kategori').value;
-
-      const rows = state.tickets.filter(t => {
-        if (fArea !== 'ALL' && (t.area || '').toUpperCase() !== fArea) return false;
-        if (fBulan !== 'ALL' && getMonthKey(t.waktu_lapor) !== fBulan) return false;
-        if (fKat !== 'ALL' && classifyTicket(t) !== fKat) return false;
-        return true;
-      });
+      const rows = getFilteredDashboardRows();
 
       const total = rows.length;
       let selesai = 0, open = 0, pending = 0;
@@ -1148,20 +1671,12 @@
 
       const topAreaGangguan = Object.entries(areaGangguanMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
       document.getElementById('tbl-top-area-gangguan').innerHTML = topAreaGangguan.map(([ar, cnt]) => `
-        <tr>
-          <td class="py-2 px-3 font-medium">${ar}</td>
-          <td class="py-2 px-3 text-right font-semibold">${cnt}</td>
-          <td class="py-2 px-3 text-right theme-muted">${pct(cnt, nonPsbCount)}</td>
-        </tr>
+        <tr><td class="py-2 px-3 font-medium">${ar}</td><td class="py-2 px-3 text-right font-semibold">${cnt}</td><td class="py-2 px-3 text-right theme-muted">${pct(cnt, nonPsbCount)}</td></tr>
       `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
 
       const topRoot = Object.entries(rootCauseMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
       document.getElementById('tbl-top-root').innerHTML = topRoot.map(([rc, cnt]) => `
-        <tr>
-          <td class="py-2 px-3 font-medium">${rc}</td>
-          <td class="py-2 px-3 text-right font-semibold">${cnt}</td>
-          <td class="py-2 px-3 text-right theme-muted">${pct(cnt, nonPsbCount)}</td>
-        </tr>
+        <tr><td class="py-2 px-3 font-medium">${rc}</td><td class="py-2 px-3 text-right font-semibold">${cnt}</td><td class="py-2 px-3 text-right theme-muted">${pct(cnt, nonPsbCount)}</td></tr>
       `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
 
       document.getElementById('tbl-kategori-status').innerHTML = `
@@ -1174,11 +1689,7 @@
 
       const topPsb = Object.entries(areaPsbMap).sort((a, b) => b[1].count - a[1].count).slice(0, 6);
       document.getElementById('tbl-top-psb').innerHTML = topPsb.map(([ar, obj]) => `
-        <tr>
-          <td class="py-2 px-3 font-medium">${ar}</td>
-          <td class="py-2 px-3 text-right font-semibold">${obj.count}</td>
-          <td class="py-2 px-3 text-right text-blue-600 font-semibold">${obj.kabel.toLocaleString('id-ID')} M</td>
-        </tr>
+        <tr><td class="py-2 px-3 font-medium">${ar}</td><td class="py-2 px-3 text-right font-semibold">${obj.count}</td><td class="py-2 px-3 text-right text-blue-600 font-semibold">${obj.kabel.toLocaleString('id-ID')} M</td></tr>
       `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
 
       const bulanOrder = ['Jun-2026', 'Jul-2026', 'Agu-2026', 'Sep-2026', 'Okt-2026', 'Nov-2026', 'Des-2026'];
@@ -1194,20 +1705,12 @@
 
       const activeMonths = Object.keys(bulanStats);
       document.getElementById('tbl-bulanan').innerHTML = activeMonths.map(b => `
-        <tr>
-          <td class="py-2 px-3 font-medium">${b}</td>
-          <td class="py-2 px-3 text-right text-indigo-500 font-semibold">${bulanStats[b].psb}</td>
-          <td class="py-2 px-3 text-right text-rose-500 font-semibold">${bulanStats[b].nonPsb}</td>
-        </tr>
+        <tr><td class="py-2 px-3 font-medium">${b}</td><td class="py-2 px-3 text-right text-indigo-500 font-semibold">${bulanStats[b].psb}</td><td class="py-2 px-3 text-right text-rose-500 font-semibold">${bulanStats[b].nonPsb}</td></tr>
       `).join('');
 
       const topTek = Object.entries(teknisiMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
       document.getElementById('tbl-teknisi').innerHTML = topTek.map(([tk, cnt]) => `
-        <tr>
-          <td class="py-2 px-3 font-medium">${tk}</td>
-          <td class="py-2 px-3 text-right font-semibold">${cnt}</td>
-          <td class="py-2 px-3 text-right theme-muted">${pct(cnt, total)}</td>
-        </tr>
+        <tr><td class="py-2 px-3 font-medium">${tk}</td><td class="py-2 px-3 text-right font-semibold">${cnt}</td><td class="py-2 px-3 text-right theme-muted">${pct(cnt, total)}</td></tr>
       `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
 
       const avgPsb = tiketKabelPsb ? (kabelPsb / tiketKabelPsb).toFixed(1).replace('.', ',') : '0,0';
@@ -1233,11 +1736,7 @@
         .slice(0, 6);
 
       document.getElementById('tbl-kabel-area').innerHTML = topKabelAreas.map(([ar, v]) => `
-        <tr>
-          <td class="py-2 px-3 font-medium">${ar}</td>
-          <td class="py-2 px-3 text-right font-semibold text-blue-600">${v.psb.toLocaleString('id-ID')} M</td>
-          <td class="py-2 px-3 text-right font-semibold text-amber-600">${v.maint.toLocaleString('id-ID')} M</td>
-        </tr>
+        <tr><td class="py-2 px-3 font-medium">${ar}</td><td class="py-2 px-3 text-right font-semibold text-blue-600">${v.psb.toLocaleString('id-ID')} M</td><td class="py-2 px-3 text-right font-semibold text-amber-600">${v.maint.toLocaleString('id-ID')} M</td></tr>
       `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Belum ada pemakaian kabel</td></tr>';
 
       renderCharts(activeMonths, bulanStats, psbCount, gangguanCount, adminCount);
@@ -1276,11 +1775,7 @@
         type: 'doughnut',
         data: {
           labels: ['Aktivasi PSB', 'Gangguan Teknis', 'Admin / Isolir'],
-          datasets: [{
-            data: [psbCount, gangguanCount, adminCount],
-            backgroundColor: ['#4f46e5', '#e11d48', '#f59e0b'],
-            borderWidth: 0
-          }]
+          datasets: [{ data: [psbCount, gangguanCount, adminCount], backgroundColor: ['#4f46e5', '#e11d48', '#f59e0b'], borderWidth: 0 }]
         },
         options: {
           responsive: true,
@@ -1399,8 +1894,6 @@
 
     async function saveTicket(e) {
       e.preventDefault();
-      if (!sbClient) return alert('Hubungkan database Supabase terlebih dahulu.');
-
       const btn = document.getElementById('btn-save-tkt');
       btn.disabled = true;
       btn.textContent = 'Menyimpan...';
@@ -1480,6 +1973,7 @@
     function openWaSettingsModal() {
       const s = state.settings;
       document.getElementById('s-enabled').checked = s.wa_enabled !== false;
+      document.getElementById('s-auto-report').checked = s.auto_report_enabled !== false;
       document.getElementById('s-provider').value = s.wa_provider || 'WABLAS';
       document.getElementById('s-domain').value = s.wablas_domain || 'https://solo.wablas.com';
       document.getElementById('s-token').value = s.wa_token || '';
@@ -1497,22 +1991,17 @@
 
     async function saveWaSettings(e) {
       e.preventDefault();
-      if (!sbClient) return alert('Hubungkan database Supabase terlebih dahulu.');
-
       const inputPin = document.getElementById('s-pin').value.trim();
       const currentPin = (state.settings.admin_pin || '123456').trim();
-      if (inputPin !== currentPin) {
-        return alert('PIN Admin salah! Pengaturan tidak disimpan.');
-      }
+      if (inputPin !== currentPin) return alert('PIN Admin salah! Pengaturan tidak disimpan.');
 
       const newPin = document.getElementById('s-new-pin').value.trim();
-      if (newPin && newPin.length < 4) {
-        return alert('PIN Admin baru minimal 4 karakter.');
-      }
+      if (newPin && newPin.length < 4) return alert('PIN Admin baru minimal 4 karakter.');
 
       const updates = {
         id: 1,
         wa_enabled: document.getElementById('s-enabled').checked,
+        auto_report_enabled: document.getElementById('s-auto-report').checked,
         wa_provider: document.getElementById('s-provider').value,
         wablas_domain: document.getElementById('s-domain').value.trim().replace(/\/+$/, ''),
         wa_token: document.getElementById('s-token').value.trim(),
@@ -1526,34 +2015,35 @@
 
       state.settings = data;
       const waOk = state.settings.wa_enabled && state.settings.wa_token && state.settings.wa_group_id;
-      document.getElementById('wa-dot').className = waOk
-        ? 'w-2 h-2 rounded-full bg-emerald-400'
-        : 'w-2 h-2 rounded-full bg-rose-400';
+      document.getElementById('wa-dot').className = waOk ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-rose-400';
 
       if (document.getElementById('s-test').value === '1') {
-        const sent = await triggerWaWebhook('✅ *TEST KONEKSI WABLAS - RSK TICKETING*\nPengaturan Wablas berhasil disimpan dari Portal Web.', true);
-        alert(sent ? 'Pengaturan tersimpan & pesan tes terkirim ke grup WA!' : 'Pengaturan tersimpan, namun tes kirim gagal. Periksa Domain/Token/ID Grup.');
+        const sent = await triggerWaWebhook('✅ *TEST KONEKSI WABLAS - RSK TICKETING*\nPengaturan Wablas & Laporan Terjadwal berhasil disimpan.', true);
+        alert(sent ? 'Pengaturan tersimpan & pesan tes terkirim ke grup WA!' : 'Pengaturan tersimpan, namun tes kirim gagal.');
       } else {
-        alert('Pengaturan Wablas berhasil disimpan.');
+        alert('Pengaturan berhasil disimpan.');
       }
       closeModal('wa-settings-modal');
+    }
+
+    async function sendWeeklyReportNow() {
+      try {
+        const res = await fetch('/api/weekly-report?force=1');
+        const json = await res.json();
+        alert(json.sent ? 'Rekap laporan rapat berhasil dikirim ke grup WhatsApp!' : 'Gagal mengirim: ' + (json.reason || json.error));
+      } catch (e) {
+        alert('Error mengirim laporan terjadwal: ' + e.message);
+      }
     }
 
     async function triggerWaWebhook(message, force = false) {
       const s = state.settings;
       if ((!s.wa_enabled && !force) || !s.wa_token || !s.wa_group_id) return false;
-
       try {
         const res = await fetch('/api/send-wa', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            provider: s.wa_provider,
-            domain: s.wablas_domain,
-            token: s.wa_token,
-            groupId: s.wa_group_id,
-            message: message
-          })
+          body: JSON.stringify({ provider: s.wa_provider, domain: s.wablas_domain, token: s.wa_token, groupId: s.wa_group_id, message })
         });
         const json = await res.json();
         return Boolean(json.sent);
@@ -1631,10 +2121,9 @@
     }
 
     window.onload = () => {
-      const savedTheme = localStorage.getItem('rsk_ui_theme') || 'blue';
-      setTheme(savedTheme);
+      setTheme(localStorage.getItem('rsk_ui_theme') || 'blue');
       applyStoredLogo();
-      if (initSupabase()) loadAllData();
+      loadAllData();
     };
   </script>
 </body>
