@@ -2,8 +2,8 @@
 <html lang="id" data-theme="blue">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PT RSK Solusi Digital — Executive Ticketing & Field Portal</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Rajasa Network (PT Rajasa Sinergi Komunikasi) — Executive Ticketing & Field Portal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -51,6 +51,7 @@
       color: var(--text-main);
       font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       transition: background-color 0.25s ease, color 0.25s ease;
+      -webkit-tap-highlight-color: transparent;
     }
 
     .theme-card {
@@ -70,74 +71,91 @@
     .theme-muted {
       color: var(--text-muted);
     }
+
+    .safe-pb {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+
+    /* Mencegah auto-zoom di iOS/Android browser saat mengetik input form */
+    @media (max-width: 767px) {
+      input[type="text"],
+      input[type="number"],
+      input[type="password"],
+      input[type="url"],
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+    }
   </style>
 </head>
-<body class="pb-20">
+<body class="pb-24 md:pb-16">
 
   <!-- ===================================================================== -->
-  <!-- HEADER APLIKASI MODERN                                                -->
+  <!-- HEADER APLIKASI MODERN (RESPONSIVE MOBILE & DESKTOP)                  -->
   <!-- ===================================================================== -->
   <header class="theme-header text-white shadow-lg sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
       <!-- Brand + Logo -->
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
         <div onclick="openLogoModal()" title="Klik untuk ganti logo perusahaan"
-          class="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center cursor-pointer overflow-hidden shrink-0 transition">
-          <img id="header-logo-img" src="" alt="Logo" class="w-full h-full object-contain p-1 hidden">
-          <svg id="header-logo-svg" class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center cursor-pointer overflow-hidden shrink-0 transition">
+          <img id="header-logo-img" src="" alt="Logo Rajasa Network" class="w-full h-full object-contain p-1 hidden">
+          <svg id="header-logo-svg" class="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
           </svg>
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-extrabold text-base md:text-lg tracking-tight">PT RSK SOLUSI DIGITAL</h1>
-            <span class="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200">
-              <span id="db-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Live Sync
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <h1 class="font-extrabold text-sm sm:text-lg tracking-tight truncate">RAJASA NETWORK</h1>
+            <span class="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 shrink-0">
+              <span id="db-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+              <span class="hidden sm:inline">Live Sync</span>
             </span>
           </div>
-          <p class="text-xs text-blue-100/90">Executive Dashboard & Sistem Manajemen Tiket Lapangan</p>
+          <p class="text-[10px] sm:text-xs text-blue-100/90 truncate">PT Rajasa Sinergi Komunikasi &bull; Field Portal</p>
         </div>
       </div>
 
-      <!-- Toolbar Action -->
-      <div class="flex flex-wrap items-center gap-1.5">
+      <!-- Toolbar Action (Ringkas di HP, Lengkap di Desktop) -->
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
         <!-- Theme Switcher -->
-        <div class="flex items-center bg-black/25 p-1 rounded-lg border border-white/15 mr-1" title="Ganti Tema Tampilan">
-          <button onclick="setTheme('blue')" id="thm-blue" class="w-5 h-5 rounded-md bg-blue-500 border border-white/60 transition" title="Corporate Blue"></button>
-          <button onclick="setTheme('emerald')" id="thm-emerald" class="w-5 h-5 rounded-md bg-emerald-500 ml-1 opacity-70 hover:opacity-100 transition" title="Emerald Fiber"></button>
-          <button onclick="setTheme('dark')" id="thm-dark" class="w-5 h-5 rounded-md bg-slate-900 ml-1 border border-slate-500 opacity-70 hover:opacity-100 transition" title="Dark Mode (Presentasi Rapat)"></button>
+        <div class="flex items-center bg-black/25 p-1 rounded-lg border border-white/15" title="Ganti Tema Tampilan">
+          <button onclick="setTheme('blue')" id="thm-blue" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-blue-500 border border-white/60 transition" title="Corporate Blue"></button>
+          <button onclick="setTheme('emerald')" id="thm-emerald" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-emerald-500 ml-1 opacity-70 hover:opacity-100 transition" title="Emerald Fiber"></button>
+          <button onclick="setTheme('dark')" id="thm-dark" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-slate-900 ml-1 border border-slate-500 opacity-70 hover:opacity-100 transition" title="Dark Mode"></button>
         </div>
 
         <button onclick="openLogoModal()" title="Atur Logo Perusahaan"
-          class="bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20 transition">
+          class="hidden md:inline-flex bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20 transition">
           🖼️ Logo
         </button>
 
         <button onclick="openReportModal()" title="Unduh Executive PDF Rapat (4 Halaman)"
-          class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-bold shadow transition flex items-center gap-1">
+          class="hidden sm:inline-flex bg-amber-500 hover:bg-amber-600 text-slate-950 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold shadow transition items-center gap-1">
           <span>📄 PDF Rapat</span>
         </button>
 
         <button onclick="openWaSettingsModal()" title="Pengaturan Wablas & Laporan Otomatis"
-          class="bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20 flex items-center gap-1.5 transition">
-          <span>⚙ Wablas</span>
+          class="bg-white/10 hover:bg-white/20 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20 flex items-center gap-1 transition">
+          <span>⚙</span><span class="hidden sm:inline">Wablas</span>
           <span id="wa-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
         </button>
 
         <button onclick="loadAllData()" title="Muat Ulang Data"
-          class="bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20 transition">
+          class="bg-white/10 hover:bg-white/20 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20 transition">
           ↻
         </button>
 
         <button onclick="openTicketModal('NEW')"
-          class="bg-emerald-500 hover:bg-emerald-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold shadow transition">
+          class="hidden md:inline-flex bg-emerald-500 hover:bg-emerald-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold shadow transition">
           + Tiket Baru
         </button>
       </div>
     </div>
 
-    <!-- Navigation Tabs (4 Bagian) -->
-    <div class="bg-black/20 border-t border-white/10 overflow-x-auto">
+    <!-- Desktop Top Navigation Tabs (Sembunyi di HP, diganti Bottom Bar di HP) -->
+    <div class="hidden md:block bg-black/20 border-t border-white/10 overflow-x-auto">
       <div class="max-w-7xl mx-auto px-4 flex gap-6 text-xs font-semibold whitespace-nowrap">
         <button id="tab-btn-dashboard" onclick="switchTab('dashboard')"
           class="py-2.5 border-b-2 border-white text-white flex items-center gap-1.5 transition">
@@ -160,12 +178,46 @@
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 mt-4">
+  <!-- FLOATING ACTION BUTTON (KHUSUS HP UNTUK BUAT TIKET CEPAT) -->
+  <button onclick="openTicketModal('NEW')" aria-label="Buat Tiket Baru"
+    class="md:hidden fixed bottom-20 right-4 z-30 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-4 py-3 rounded-full shadow-xl border border-emerald-400/40 flex items-center gap-1.5 font-bold text-xs transition">
+    <span class="text-base leading-none">+</span>
+    <span>Tiket Baru</span>
+  </button>
+
+  <!-- MOBILE BOTTOM NAVIGATION BAR (KHUSUS LAYAR HP) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 theme-card border-t shadow-[0_-4px_16px_rgba(0,0,0,0.08)] safe-pb">
+    <div class="grid grid-cols-4 h-14 text-[10px] font-bold">
+      <button id="mob-btn-dashboard" onclick="switchTab('dashboard')"
+        class="flex flex-col items-center justify-center gap-0.5 text-blue-600 transition">
+        <span class="text-base leading-none">📊</span>
+        <span>Dashboard</span>
+      </button>
+      <button id="mob-btn-tickets" onclick="switchTab('tickets')"
+        class="relative flex flex-col items-center justify-center gap-0.5 theme-muted transition">
+        <span class="text-base leading-none">🎫</span>
+        <span>Tiket</span>
+        <span id="mob-badge-active-count" class="absolute top-1.5 right-4 bg-rose-500 text-white text-[9px] font-extrabold px-1.5 rounded-full leading-tight">0</span>
+      </button>
+      <button id="mob-btn-reports" onclick="switchTab('reports')"
+        class="flex flex-col items-center justify-center gap-0.5 theme-muted transition">
+        <span class="text-base leading-none">📄</span>
+        <span>Laporan</span>
+      </button>
+      <button id="mob-btn-master" onclick="switchTab('master')"
+        class="flex flex-col items-center justify-center gap-0.5 theme-muted transition">
+        <span class="text-base leading-none">🗂️</span>
+        <span>Master</span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-4 mt-3 sm:mt-4">
     <!-- ===================================================================== -->
     <!-- TAB 1: EXECUTIVE DASHBOARD                                            -->
     <!-- ===================================================================== -->
-    <section id="view-dashboard" class="space-y-4">
-      <div class="theme-card p-3.5 rounded-2xl shadow-sm border grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+    <section id="view-dashboard" class="space-y-3.5 sm:space-y-4">
+      <div class="theme-card p-3 sm:p-3.5 rounded-2xl shadow-sm border grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 items-end">
         <div>
           <label class="block text-[11px] font-bold theme-muted uppercase mb-1">Filter Area Operasional</label>
           <select id="dash-filter-area" onchange="renderDashboard()" class="w-full theme-subtle border rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none">
@@ -188,82 +240,82 @@
             <option value="ADMIN">4. ADMINISTRASI / ISOLIR</option>
           </select>
         </div>
-        <div class="flex gap-2">
-          <button onclick="resetDashFilters()" class="w-full py-2 px-3 rounded-xl border theme-subtle text-xs font-semibold hover:opacity-80 transition">
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="resetDashFilters()" class="w-full py-2.5 sm:py-2 px-3 rounded-xl border theme-subtle text-xs font-semibold hover:opacity-80 transition">
             Reset
           </button>
-          <button onclick="openReportModal()" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+          <button onclick="openReportModal()" class="w-full py-2.5 sm:py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
             📄 PDF Rapat
           </button>
         </div>
       </div>
 
-      <!-- 6 Executive KPI Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-blue-600">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold theme-muted uppercase">📊 Total Tiket & Kepatuhan SLA</span>
-            <span id="d-sla-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600">SLA: 0,0%</span>
+      <!-- 6 Executive KPI Cards (2 Kolom Compact di HP, 3 Kolom di Desktop) -->
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3">
+        <div class="theme-card p-3 sm:p-4 rounded-2xl shadow-sm border border-t-4 border-t-blue-600">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <span class="text-[10px] sm:text-xs font-bold theme-muted uppercase">📊 Total & SLA</span>
+            <span id="d-sla-badge" class="text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600">SLA: 0,0%</span>
           </div>
-          <div id="d-total" class="text-2xl font-extrabold mt-1.5">0</div>
-          <div id="d-total-sub" class="text-xs theme-muted mt-1">MTTR Penyelesaian: 0,0 Jam</div>
+          <div id="d-total" class="text-xl sm:text-2xl font-extrabold mt-1">0</div>
+          <div id="d-total-sub" class="text-[10px] sm:text-xs theme-muted mt-0.5 leading-snug">MTTR: 0,0 Jam</div>
         </div>
 
-        <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-emerald-500">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold theme-muted uppercase">✅ Tiket Selesai & Rate</span>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600">RESOLVED</span>
+        <div class="theme-card p-3 sm:p-4 rounded-2xl shadow-sm border border-t-4 border-t-emerald-500">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <span class="text-[10px] sm:text-xs font-bold theme-muted uppercase">✅ Selesai</span>
+            <span class="text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600">RESOLVED</span>
           </div>
-          <div id="d-selesai" class="text-2xl font-extrabold text-emerald-500 mt-1.5">0</div>
-          <div id="d-selesai-sub" class="text-xs theme-muted font-medium mt-1">Tingkat Selesai: 0,0%</div>
+          <div id="d-selesai" class="text-xl sm:text-2xl font-extrabold text-emerald-500 mt-1">0</div>
+          <div id="d-selesai-sub" class="text-[10px] sm:text-xs theme-muted font-medium mt-0.5 leading-snug">Rate: 0,0%</div>
         </div>
 
-        <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-amber-500">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold theme-muted uppercase">⏳ Tiket Aktif (Backlog)</span>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600">OPEN & PENDING</span>
+        <div class="theme-card p-3 sm:p-4 rounded-2xl shadow-sm border border-t-4 border-t-amber-500">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <span class="text-[10px] sm:text-xs font-bold theme-muted uppercase">⏳ Backlog</span>
+            <span class="text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600">AKTIF</span>
           </div>
-          <div id="d-proses" class="text-2xl font-extrabold text-amber-500 mt-1.5">0</div>
-          <div id="d-proses-sub" class="text-xs theme-muted font-medium mt-1">Open: 0 | Pending: 0</div>
+          <div id="d-proses" class="text-xl sm:text-2xl font-extrabold text-amber-500 mt-1">0</div>
+          <div id="d-proses-sub" class="text-[10px] sm:text-xs theme-muted font-medium mt-0.5 leading-snug">Open: 0 | Pend: 0</div>
         </div>
 
-        <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-indigo-500">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold theme-muted uppercase">🚀 Aktivasi Baru (PSB)</span>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500">GROWTH</span>
+        <div class="theme-card p-3 sm:p-4 rounded-2xl shadow-sm border border-t-4 border-t-indigo-500">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <span class="text-[10px] sm:text-xs font-bold theme-muted uppercase">🚀 Aktivasi PSB</span>
+            <span class="text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500">GROWTH</span>
           </div>
-          <div id="d-psb" class="text-2xl font-extrabold text-indigo-500 mt-1.5">0</div>
-          <div id="d-psb-sub" class="text-xs theme-muted font-medium mt-1">Rasio PSB: 0,0% | Perubahan Layanan: 0</div>
+          <div id="d-psb" class="text-xl sm:text-2xl font-extrabold text-indigo-500 mt-1">0</div>
+          <div id="d-psb-sub" class="text-[10px] sm:text-xs theme-muted font-medium mt-0.5 leading-snug">Rasio: 0,0%</div>
         </div>
 
-        <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-rose-500">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold theme-muted uppercase">⚠️ Gangguan Teknis Murni</span>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-500">MAINTENANCE</span>
+        <div class="theme-card p-3 sm:p-4 rounded-2xl shadow-sm border border-t-4 border-t-rose-500">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <span class="text-[10px] sm:text-xs font-bold theme-muted uppercase">⚠️ Gangguan</span>
+            <span class="text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-500">MAINT</span>
           </div>
-          <div id="d-nonpsb" class="text-2xl font-extrabold text-rose-500 mt-1.5">0</div>
-          <div id="d-nonpsb-sub" class="text-xs theme-muted font-medium mt-1">Gangguan Murni: 0,0% | Admin/Isolir: 0</div>
+          <div id="d-nonpsb" class="text-xl sm:text-2xl font-extrabold text-rose-500 mt-1">0</div>
+          <div id="d-nonpsb-sub" class="text-[10px] sm:text-xs theme-muted font-medium mt-0.5 leading-snug">Murni: 0,0%</div>
         </div>
 
-        <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-cyan-500">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold theme-muted uppercase">📦 Pemakaian Kabel DC</span>
-            <span id="d-kabel-audit-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600">0 PSB 0M</span>
+        <div class="theme-card p-3 sm:p-4 rounded-2xl shadow-sm border border-t-4 border-t-cyan-500">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <span class="text-[10px] sm:text-xs font-bold theme-muted uppercase">📦 Kabel DC</span>
+            <span id="d-kabel-audit-badge" class="text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600">0 PSB 0M</span>
           </div>
-          <div id="d-kabel" class="text-2xl font-extrabold text-cyan-600 mt-1.5">0 M</div>
-          <div id="d-kabel-sub" class="text-xs theme-muted font-medium mt-1">PSB: 0 M | Maint: 0 M</div>
+          <div id="d-kabel" class="text-xl sm:text-2xl font-extrabold text-cyan-600 mt-1">0 M</div>
+          <div id="d-kabel-sub" class="text-[10px] sm:text-xs theme-muted font-medium mt-0.5 leading-snug">PSB: 0 M | Maint: 0 M</div>
         </div>
       </div>
 
       <!-- Visualisasi Grafik Operasional -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <div class="theme-card p-4 rounded-2xl shadow-sm border lg:col-span-2">
+        <div class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border lg:col-span-2">
           <div class="text-xs font-bold uppercase mb-2">📈 Tren Bulanan Kronologis: Aktivasi PSB vs Gangguan Teknis Murni</div>
           <div class="relative h-56 w-full">
             <canvas id="chart-tren"></canvas>
           </div>
         </div>
-        <div class="theme-card p-4 rounded-2xl shadow-sm border">
+        <div class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border">
           <div class="text-xs font-bold uppercase mb-2">🍩 Komposisi 4 Klasifikasi Layanan</div>
           <div class="relative h-56 w-full flex items-center justify-center">
             <canvas id="chart-kategori"></canvas>
@@ -274,18 +326,18 @@
       <!-- ===================================================================== -->
       <!-- PANEL: TREN KONSUMEN SERING KOMPLAIN GANGGUAN (PER BULAN)             -->
       <!-- ===================================================================== -->
-      <div class="theme-card p-4 rounded-2xl shadow-sm border space-y-3 border-t-4 border-t-rose-600">
+      <div class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border space-y-3 border-t-4 border-t-rose-600">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
           <div>
-            <h3 class="text-xs font-bold uppercase flex items-center gap-1.5">
+            <h3 class="text-xs font-bold uppercase flex flex-wrap items-center gap-1.5">
               <span>🔁 Tren Konsumen Sering Komplain Gangguan Teknis (Per Bulan)</span>
               <span id="repeat-badge-summary" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600">0 Konsumen Berulang</span>
             </h3>
             <p class="text-[11px] theme-muted mt-0.5">Mendeteksi pelanggan dengan laporan gangguan teknis berulang (&ge; 2 laporan) serta tren jumlah laporan gangguan masuk tiap bulan.</p>
           </div>
-          <div class="flex items-center gap-2">
-            <label class="text-[11px] font-semibold theme-muted">Minimal Komplain:</label>
-            <select id="repeat-min-filter" onchange="renderDashboard()" class="theme-subtle border rounded-lg px-2.5 py-1 text-xs font-semibold">
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <label class="text-[11px] font-semibold theme-muted shrink-0">Minimal Komplain:</label>
+            <select id="repeat-min-filter" onchange="renderDashboard()" class="w-full sm:w-auto theme-subtle border rounded-lg px-2.5 py-1.5 text-xs font-semibold">
               <option value="2" selected>&ge; 2x Laporan Gangguan</option>
               <option value="3">&ge; 3x Laporan Gangguan</option>
               <option value="1">Semua Pelanggan (Top 10)</option>
@@ -304,12 +356,12 @@
 
           <!-- Tabel Konsumen Sering Komplain + Rincian per Bulan -->
           <div class="lg:col-span-7 border rounded-xl overflow-hidden">
-            <div class="bg-rose-900 text-white px-3.5 py-2 text-xs font-bold uppercase flex justify-between items-center">
+            <div class="bg-rose-900 text-white px-3.5 py-2 text-xs font-bold uppercase flex flex-wrap justify-between items-center gap-1">
               <span>Daftar Konsumen Sering Komplain & Sebaran Bulanan</span>
-              <span class="text-[10px] font-normal text-rose-200">Klik nama untuk filter di Operasional Tiket</span>
+              <span class="text-[10px] font-normal text-rose-200">Tap nama untuk lihat tiket</span>
             </div>
             <div class="overflow-x-auto max-h-72">
-              <table class="w-full text-xs">
+              <table class="w-full text-xs min-w-[540px]">
                 <thead class="theme-subtle theme-muted border-b sticky top-0">
                   <tr>
                     <th class="text-left py-2 px-3">Pelanggan (ID)</th>
@@ -330,44 +382,50 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top 5 Area Gangguan Teknis Murni</div>
-          <table class="w-full text-xs">
-            <thead class="theme-subtle theme-muted border-b">
-              <tr>
-                <th class="text-left py-2 px-3">Area</th>
-                <th class="text-right py-2 px-3">Tiket</th>
-                <th class="text-right py-2 px-3">Porsi %</th>
-              </tr>
-            </thead>
-            <tbody id="tbl-top-area-gangguan" class="divide-y divide-slate-200/50"></tbody>
-          </table>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="theme-subtle theme-muted border-b">
+                <tr>
+                  <th class="text-left py-2 px-3">Area</th>
+                  <th class="text-right py-2 px-3">Tiket</th>
+                  <th class="text-right py-2 px-3">Porsi %</th>
+                </tr>
+              </thead>
+              <tbody id="tbl-top-area-gangguan" class="divide-y divide-slate-200/50"></tbody>
+            </table>
+          </div>
         </div>
 
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top 5 Root Cause Gangguan</div>
-          <table class="w-full text-xs">
-            <thead class="theme-subtle theme-muted border-b">
-              <tr>
-                <th class="text-left py-2 px-3">Root Cause</th>
-                <th class="text-right py-2 px-3">Tiket</th>
-                <th class="text-right py-2 px-3">Porsi %</th>
-              </tr>
-            </thead>
-            <tbody id="tbl-top-root" class="divide-y divide-slate-200/50"></tbody>
-          </table>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="theme-subtle theme-muted border-b">
+                <tr>
+                  <th class="text-left py-2 px-3">Root Cause</th>
+                  <th class="text-right py-2 px-3">Tiket</th>
+                  <th class="text-right py-2 px-3">Porsi %</th>
+                </tr>
+              </thead>
+              <tbody id="tbl-top-root" class="divide-y divide-slate-200/50"></tbody>
+            </table>
+          </div>
         </div>
 
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">4 Klasifikasi Layanan & Status</div>
-          <table class="w-full text-xs">
-            <thead class="theme-subtle theme-muted border-b">
-              <tr>
-                <th class="text-left py-2 px-3">Klasifikasi / Status</th>
-                <th class="text-right py-2 px-3">Tiket</th>
-                <th class="text-right py-2 px-3">Porsi %</th>
-              </tr>
-            </thead>
-            <tbody id="tbl-kategori-status" class="divide-y divide-slate-200/50"></tbody>
-          </table>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="theme-subtle theme-muted border-b">
+                <tr>
+                  <th class="text-left py-2 px-3">Klasifikasi / Status</th>
+                  <th class="text-right py-2 px-3">Tiket</th>
+                  <th class="text-right py-2 px-3">Porsi %</th>
+                </tr>
+              </thead>
+              <tbody id="tbl-kategori-status" class="divide-y divide-slate-200/50"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -375,57 +433,63 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-indigo-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top Area Aktivasi (PSB)</div>
-          <table class="w-full text-xs">
-            <thead class="theme-subtle theme-muted border-b">
-              <tr>
-                <th class="text-left py-2 px-3">Area</th>
-                <th class="text-right py-2 px-3">Total PSB</th>
-                <th class="text-right py-2 px-3">Kabel (M)</th>
-              </tr>
-            </thead>
-            <tbody id="tbl-top-psb" class="divide-y divide-slate-200/50"></tbody>
-          </table>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="theme-subtle theme-muted border-b">
+                <tr>
+                  <th class="text-left py-2 px-3">Area</th>
+                  <th class="text-right py-2 px-3">Total PSB</th>
+                  <th class="text-right py-2 px-3">Kabel (M)</th>
+                </tr>
+              </thead>
+              <tbody id="tbl-top-psb" class="divide-y divide-slate-200/50"></tbody>
+            </table>
+          </div>
         </div>
 
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-blue-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Rekap Bulanan Kronologis</div>
-          <table class="w-full text-xs">
-            <thead class="theme-subtle theme-muted border-b">
-              <tr>
-                <th class="text-left py-2 px-3">Bulan</th>
-                <th class="text-right py-2 px-3">PSB</th>
-                <th class="text-right py-2 px-3">Ggn</th>
-                <th class="text-right py-2 px-3">Lain</th>
-              </tr>
-            </thead>
-            <tbody id="tbl-bulanan" class="divide-y divide-slate-200/50"></tbody>
-          </table>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="theme-subtle theme-muted border-b">
+                <tr>
+                  <th class="text-left py-2 px-3">Bulan</th>
+                  <th class="text-right py-2 px-3">PSB</th>
+                  <th class="text-right py-2 px-3">Ggn</th>
+                  <th class="text-right py-2 px-3">Lain</th>
+                </tr>
+              </thead>
+              <tbody id="tbl-bulanan" class="divide-y divide-slate-200/50"></tbody>
+            </table>
+          </div>
         </div>
 
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-emerald-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Performa & SLA Teknisi</div>
-          <table class="w-full text-xs">
-            <thead class="theme-subtle theme-muted border-b">
-              <tr>
-                <th class="text-left py-2 px-3">Teknisi</th>
-                <th class="text-right py-2 px-3">Total</th>
-                <th class="text-right py-2 px-3">Selesai</th>
-                <th class="text-right py-2 px-3">SLA %</th>
-              </tr>
-            </thead>
-            <tbody id="tbl-teknisi" class="divide-y divide-slate-200/50"></tbody>
-          </table>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="theme-subtle theme-muted border-b">
+                <tr>
+                  <th class="text-left py-2 px-3">Teknisi</th>
+                  <th class="text-right py-2 px-3">Total</th>
+                  <th class="text-right py-2 px-3">Selesai</th>
+                  <th class="text-right py-2 px-3">SLA %</th>
+                </tr>
+              </thead>
+              <tbody id="tbl-teknisi" class="divide-y divide-slate-200/50"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
       <!-- Analisis Penggunaan Kabel Dropcore -->
-      <div class="theme-card p-4 rounded-2xl shadow-sm border space-y-3">
+      <div class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border space-y-3">
         <div class="border-b pb-2 flex flex-wrap items-center justify-between gap-2">
           <h3 class="text-xs font-bold uppercase">📦 Audit Penggunaan Kabel Dropcore (Dihitung Hanya dari Tiket Terisi &gt; 0 M)</h3>
           <span id="k-unlogged-info" class="text-[11px] font-semibold text-amber-600 bg-amber-500/10 px-2.5 py-0.5 rounded-full">0 tiket PSB selesai belum input kabel</span>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
           <div class="theme-subtle p-3 rounded-xl border">
             <div class="text-[11px] font-bold theme-muted">🔌 KABEL DC - AKTIVASI (PSB)</div>
             <div id="k-psb-m" class="text-lg font-extrabold text-blue-600 mt-0.5">0 M</div>
@@ -446,31 +510,35 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
           <div class="border rounded-xl overflow-hidden">
             <div class="theme-subtle px-3 py-2 text-xs font-bold border-b">📊 Metrik Tiket & Efisiensi Kabel Valid</div>
-            <table class="w-full text-xs">
-              <thead class="theme-subtle theme-muted border-b">
-                <tr>
-                  <th class="text-left py-2 px-3">Kategori Layanan</th>
-                  <th class="text-right py-2 px-3">Tkt Terisi</th>
-                  <th class="text-right py-2 px-3">Total (M)</th>
-                  <th class="text-right py-2 px-3">Rata2 (M)</th>
-                </tr>
-              </thead>
-              <tbody id="tbl-kabel-efisiensi" class="divide-y divide-slate-200/50"></tbody>
-            </table>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="theme-subtle theme-muted border-b">
+                  <tr>
+                    <th class="text-left py-2 px-3">Kategori Layanan</th>
+                    <th class="text-right py-2 px-3">Tkt Terisi</th>
+                    <th class="text-right py-2 px-3">Total (M)</th>
+                    <th class="text-right py-2 px-3">Rata2 (M)</th>
+                  </tr>
+                </thead>
+                <tbody id="tbl-kabel-efisiensi" class="divide-y divide-slate-200/50"></tbody>
+              </table>
+            </div>
           </div>
 
           <div class="border rounded-xl overflow-hidden">
             <div class="theme-subtle px-3 py-2 text-xs font-bold border-b">🗺️ Rincian Kabel PSB vs Maint per Area</div>
-            <table class="w-full text-xs">
-              <thead class="theme-subtle theme-muted border-b">
-                <tr>
-                  <th class="text-left py-2 px-3">Area Operasional</th>
-                  <th class="text-right py-2 px-3">Kabel PSB (M)</th>
-                  <th class="text-right py-2 px-3">Kabel Maint (M)</th>
-                </tr>
-              </thead>
-              <tbody id="tbl-kabel-area" class="divide-y divide-slate-200/50"></tbody>
-            </table>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="theme-subtle theme-muted border-b">
+                  <tr>
+                    <th class="text-left py-2 px-3">Area Operasional</th>
+                    <th class="text-right py-2 px-3">Kabel PSB (M)</th>
+                    <th class="text-right py-2 px-3">Kabel Maint (M)</th>
+                  </tr>
+                </thead>
+                <tbody id="tbl-kabel-area" class="divide-y divide-slate-200/50"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -479,28 +547,28 @@
     <!-- ===================================================================== -->
     <!-- TAB 2: OPERASIONAL & DAFTAR TIKET                                     -->
     <!-- ===================================================================== -->
-    <section id="view-tickets" class="hidden space-y-4">
-      <div class="theme-card p-3 rounded-2xl shadow-sm border grid grid-cols-1 md:grid-cols-5 gap-2.5">
+    <section id="view-tickets" class="hidden space-y-3.5 sm:space-y-4">
+      <div class="theme-card p-3 rounded-2xl shadow-sm border grid grid-cols-2 md:grid-cols-5 gap-2 sm:gap-2.5">
         <input type="text" id="filter-search" oninput="renderTickets()" placeholder="Cari nama, ID pelanggan, tiket..."
-          class="theme-subtle border rounded-xl px-3 py-2 text-sm md:col-span-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        <select id="filter-status" onchange="renderTickets()" class="theme-subtle border rounded-xl px-3 py-2 text-sm">
+          class="theme-subtle border rounded-xl px-3 py-2.5 sm:py-2 text-sm col-span-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <select id="filter-status" onchange="renderTickets()" class="theme-subtle border rounded-xl px-2.5 py-2.5 sm:py-2 text-xs sm:text-sm col-span-2 md:col-span-1 font-semibold">
           <option value="ACTIVE">Status: OPEN & PENDING</option>
           <option value="ALL">Semua Status</option>
           <option value="OPEN">OPEN Saja</option>
           <option value="PENDING">PENDING Saja</option>
           <option value="SELESAI">SELESAI Saja</option>
         </select>
-        <select id="filter-area" onchange="renderTickets()" class="theme-subtle border rounded-xl px-3 py-2 text-sm">
+        <select id="filter-area" onchange="renderTickets()" class="theme-subtle border rounded-xl px-2.5 py-2.5 sm:py-2 text-xs sm:text-sm">
           <option value="">Semua Area</option>
         </select>
-        <select id="filter-teknisi" onchange="renderTickets()" class="theme-subtle border rounded-xl px-3 py-2 text-sm">
+        <select id="filter-teknisi" onchange="renderTickets()" class="theme-subtle border rounded-xl px-2.5 py-2.5 sm:py-2 text-xs sm:text-sm">
           <option value="">Semua Teknisi</option>
         </select>
       </div>
 
       <div class="flex items-center justify-between text-xs theme-muted px-1">
         <span id="filter-info">Menampilkan 0 tiket</span>
-        <button onclick="exportCsvBackup()" class="text-blue-600 hover:underline font-semibold">⬇ Unduh Backup CSV</button>
+        <button onclick="exportCsvBackup()" class="text-blue-600 hover:underline font-semibold">⬇ Unduh CSV</button>
       </div>
 
       <div id="ticket-list" class="space-y-2.5"></div>
@@ -510,8 +578,8 @@
     <!-- TAB 3: PUSAT LAPORAN RAPAT & OTOMATISASI WHATSAPP                     -->
     <!-- ===================================================================== -->
     <section id="view-reports" class="hidden space-y-4">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="theme-card p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
+        <div class="theme-card p-4 sm:p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4">
           <div class="space-y-2">
             <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center text-lg font-bold">📄</div>
             <h3 class="font-bold text-base">Executive PDF Rapat (4 Halaman)</h3>
@@ -519,12 +587,12 @@
               Menghasilkan dokumen PDF A4 tervalidasi berisi narasi analisa, 6 KPI + SLA %, rapor lengkap seluruh teknisi (termasuk MTTR & SLA), audit kabel DC, daftar backlog, dan pengesahan Supervisor.
             </p>
           </div>
-          <button onclick="openReportModal()" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition">
+          <button onclick="openReportModal()" class="w-full py-3 sm:py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition">
             Buat & Unduh PDF Rapat
           </button>
         </div>
 
-        <div class="theme-card p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4">
+        <div class="theme-card p-4 sm:p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4">
           <div class="space-y-2">
             <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center text-lg font-bold">📲</div>
             <h3 class="font-bold text-base">Kirim Rekap Evaluasi ke Grup WA</h3>
@@ -533,16 +601,16 @@
             </p>
           </div>
           <div class="flex gap-2">
-            <button onclick="sendWeeklyReportNow()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition">
+            <button onclick="sendWeeklyReportNow()" class="w-full py-3 sm:py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition">
               📤 Kirim Sekarang
             </button>
-            <button onclick="openWaSettingsModal()" class="py-2.5 px-3 rounded-xl border theme-subtle text-xs font-semibold">
+            <button onclick="openWaSettingsModal()" class="py-3 sm:py-2.5 px-3.5 rounded-xl border theme-subtle text-xs font-semibold">
               ⚙ Jadwal
             </button>
           </div>
         </div>
 
-        <div class="theme-card p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4">
+        <div class="theme-card p-4 sm:p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4">
           <div class="space-y-2">
             <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-600 flex items-center justify-center text-lg font-bold">📊</div>
             <h3 class="font-bold text-base">Backup Dataset Lengkap (CSV)</h3>
@@ -550,8 +618,19 @@
               Mengunduh seluruh database tiket beserta kolom hasil klasifikasi layanan & durasi penyelesaian (jam) dalam format CSV siap audit Excel.
             </p>
           </div>
-          <button onclick="exportCsvBackup()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow transition">
+          <button onclick="exportCsvBackup()" class="w-full py-3 sm:py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow transition">
             ⬇ Unduh File CSV
+          </button>
+        </div>
+
+        <!-- Kartu Branding Logo di Tab Laporan (Mudah diakses dari HP) -->
+        <div class="md:hidden theme-card p-4 rounded-2xl shadow-sm border flex items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-sm">🖼️ Branding & Logo Rajasa Network</h3>
+            <p class="text-[11px] theme-muted">Atur logo perusahaan untuk header & kop PDF rapat.</p>
+          </div>
+          <button onclick="openLogoModal()" class="px-3.5 py-2.5 rounded-xl border theme-subtle text-xs font-bold shrink-0">
+            Atur Logo
           </button>
         </div>
       </div>
@@ -561,15 +640,15 @@
     <!-- TAB 4: MASTER DATA (TEKNISI, KATEGORI/KPI, & AREA)                    -->
     <!-- ===================================================================== -->
     <section id="view-master" class="hidden space-y-4">
-      <div class="theme-card p-4 rounded-2xl shadow-sm border flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
           <h2 class="font-bold text-sm">Pengelolaan Master Data Operasional</h2>
           <p class="text-xs theme-muted">Perubahan target KPI (Jam) di sini langsung memperbarui perhitungan SLA % pada Dashboard dan PDF Rapat.</p>
         </div>
         <div class="flex items-center gap-2">
           <input type="password" id="master-admin-pin" placeholder="Masukkan PIN Admin"
-            class="theme-subtle border rounded-xl px-3 py-2 text-xs w-44 focus:outline-none focus:ring-2 focus:ring-blue-500">
-          <span class="text-[11px] theme-muted">(Default: 123456)</span>
+            class="theme-subtle border rounded-xl px-3 py-2 text-xs w-full sm:w-44 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <span class="text-[11px] theme-muted shrink-0">(Default: 123456)</span>
         </div>
       </div>
 
@@ -582,8 +661,8 @@
 
           <form onsubmit="addMasterTeknisi(event)" class="p-3 theme-subtle border-b flex gap-2">
             <input type="text" id="new-tek-nama" required placeholder="Nama teknisi baru..."
-              class="w-full border rounded-xl px-3 py-1.5 text-xs uppercase bg-white text-slate-900">
-            <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">
+              class="w-full border rounded-xl px-3 py-2 sm:py-1.5 text-xs uppercase bg-white text-slate-900">
+            <button type="submit" class="px-3.5 py-2 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">
               + Tambah
             </button>
           </form>
@@ -610,11 +689,11 @@
 
           <form onsubmit="addMasterKategori(event)" class="p-3 theme-subtle border-b grid grid-cols-12 gap-1.5">
             <input type="text" id="new-kat-kode" required placeholder="Kode"
-              class="col-span-3 border rounded-xl px-2.5 py-1.5 text-xs uppercase bg-white text-slate-900">
+              class="col-span-3 border rounded-xl px-2.5 py-2 sm:py-1.5 text-xs uppercase bg-white text-slate-900">
             <input type="text" id="new-kat-nama" required placeholder="Nama kategori..."
-              class="col-span-5 border rounded-xl px-2.5 py-1.5 text-xs uppercase bg-white text-slate-900">
-            <input type="number" id="new-kat-kpi" required min="1" placeholder="KPI (Jam)"
-              class="col-span-2 border rounded-xl px-2.5 py-1.5 text-xs bg-white text-slate-900">
+              class="col-span-5 border rounded-xl px-2.5 py-2 sm:py-1.5 text-xs uppercase bg-white text-slate-900">
+            <input type="number" id="new-kat-kpi" required min="1" placeholder="KPI"
+              class="col-span-2 border rounded-xl px-2 py-2 sm:py-1.5 text-xs bg-white text-slate-900">
             <button type="submit" class="col-span-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
               +
             </button>
@@ -643,8 +722,8 @@
 
           <form onsubmit="addMasterArea(event)" class="p-3 theme-subtle border-b flex gap-2">
             <input type="text" id="new-area-nama" required placeholder="Nama area / cluster baru..."
-              class="w-full border rounded-xl px-3 py-1.5 text-xs uppercase bg-white text-slate-900">
-            <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">
+              class="w-full border rounded-xl px-3 py-2 sm:py-1.5 text-xs uppercase bg-white text-slate-900">
+            <button type="submit" class="px-3.5 py-2 sm:py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">
               + Tambah
             </button>
           </form>
@@ -666,40 +745,40 @@
   </main>
 
   <!-- MODAL LOGO -->
-  <div id="logo-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3">
-    <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl">
+  <div id="logo-modal" class="fixed inset-0 bg-slate-900/60 hidden items-end sm:items-center justify-center z-50 p-0 sm:p-3">
+    <div class="bg-white text-slate-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
-        <h2 class="font-bold text-base">Branding & Logo Perusahaan</h2>
-        <button onclick="closeModal('logo-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+        <h2 class="font-bold text-base">Branding & Logo Rajasa Network</h2>
+        <button onclick="closeModal('logo-modal')" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
       </div>
       <div class="space-y-3 text-xs">
-        <p class="text-slate-600">Unggah logo <b>PT RSK Solusi Digital</b> (PNG/JPG). Logo tampil di header web dan disematkan pada <b>Executive PDF Rapat</b>.</p>
+        <p class="text-slate-600">Unggah logo <b>Rajasa Network (PT Rajasa Sinergi Komunikasi)</b> (PNG/JPG). Logo tampil di header web dan disematkan pada <b>Executive PDF Rapat</b>.</p>
         <div class="flex items-center gap-4 bg-slate-50 p-3 rounded-xl border">
           <div class="w-16 h-16 rounded-xl bg-white border flex items-center justify-center overflow-hidden shrink-0">
             <img id="preview-logo-img" src="" class="w-full h-full object-contain p-1 hidden">
-            <span id="preview-logo-text" class="font-extrabold text-blue-700 text-sm">RSK</span>
+            <span id="preview-logo-text" class="font-extrabold text-blue-700 text-xs text-center leading-tight">RAJASA<br>NET</span>
           </div>
-          <div class="space-y-2">
+          <div class="space-y-2 min-w-0">
             <input type="file" id="logo-file-input" accept="image/png, image/jpeg" onchange="handleLogoUpload(event)" class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer">
             <button type="button" onclick="removeCustomLogo()" class="text-rose-600 hover:underline font-medium">Hapus Logo Kustom</button>
           </div>
         </div>
         <div class="flex justify-end pt-2 border-t">
-          <button onclick="closeModal('logo-modal')" class="px-4 py-2 rounded-lg bg-slate-800 text-white font-semibold">Selesai</button>
+          <button onclick="closeModal('logo-modal')" class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-slate-800 text-white font-semibold">Selesai</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- MODAL EXPORT EXECUTIVE PDF RAPAT -->
-  <div id="report-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3">
-    <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl">
+  <div id="report-modal" class="fixed inset-0 bg-slate-900/60 hidden items-end sm:items-center justify-center z-50 p-0 sm:p-3">
+    <div class="bg-white text-slate-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
         <div>
           <h2 class="font-bold text-base">Generate Executive PDF Rapat</h2>
           <p class="text-xs text-slate-500">Dokumen A4 4 Halaman Tervalidasi (SLA, MTTR & Audit Kabel)</p>
         </div>
-        <button onclick="closeModal('report-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+        <button onclick="closeModal('report-modal')" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
       </div>
       <div class="space-y-3 text-xs">
         <div class="bg-blue-50 border border-blue-200 text-blue-900 p-3 rounded-xl space-y-1">
@@ -713,22 +792,22 @@
           <label class="block font-semibold text-slate-700 mb-1">Agenda / Arahan Rapat (Tercetak di Hal. 1):</label>
           <textarea id="input-meeting-notes" rows="4" placeholder="Contoh:&#10;1. Evaluasi tiket gangguan LOS berulang di area Ciemas & Cihaur.&#10;2. Target penyelesaian seluruh tiket PENDING maksimal Senin pukul 17.00 WIB.&#10;3. Kewajiban input meter kabel pada setiap tiket PSB selesai." class="w-full border rounded-xl p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
-        <div class="flex justify-end gap-2 pt-2 border-t">
-          <button onclick="closeModal('report-modal')" class="px-4 py-2 rounded-lg border text-slate-600">Batal</button>
-          <button onclick="generateExecutivePdf()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shadow">
-            ⬇ Unduh Executive PDF
+        <div class="grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-2 border-t">
+          <button onclick="closeModal('report-modal')" class="px-4 py-2.5 sm:py-2 rounded-xl border text-slate-600 font-semibold">Batal</button>
+          <button onclick="generateExecutivePdf()" class="px-4 py-2.5 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow">
+            ⬇ Unduh PDF
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL FORM TIKET -->
-  <div id="ticket-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-40 p-3 overflow-y-auto">
-    <div class="bg-white text-slate-800 rounded-2xl max-w-lg w-full p-5 shadow-xl my-auto">
-      <div class="flex justify-between items-center border-b pb-3 mb-4">
+  <!-- MODAL FORM TIKET (BOTTOM SHEET / FULL MOBILE FRIENDLY) -->
+  <div id="ticket-modal" class="fixed inset-0 bg-slate-900/60 hidden items-end sm:items-center justify-center z-40 p-0 sm:p-3 overflow-y-auto">
+    <div class="bg-white text-slate-800 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-xl max-h-[94vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-3 mb-3.5 sticky top-0 bg-white z-10">
         <h2 id="modal-title" class="font-bold text-base text-slate-800">Tiket Baru</h2>
-        <button onclick="closeModal('ticket-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+        <button onclick="closeModal('ticket-modal')" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none px-1">&times;</button>
       </div>
 
       <form id="ticket-form" onsubmit="saveTicket(event)" class="space-y-3 text-sm">
@@ -736,81 +815,81 @@
         <input type="hidden" id="f-id">
         <input type="hidden" id="f-id-tiket">
 
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Nama Pelanggan *</label>
-            <input type="text" id="f-nama" required class="w-full border rounded-lg px-3 py-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pelanggan *</label>
+            <input type="text" id="f-nama" required class="w-full border rounded-xl px-3 py-2.5 sm:py-2">
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">ID Pelanggan</label>
-            <input type="text" id="f-id-pel" class="w-full border rounded-lg px-3 py-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ID Pelanggan</label>
+            <input type="text" id="f-id-pel" class="w-full border rounded-xl px-3 py-2.5 sm:py-2">
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Area *</label>
-            <input type="text" id="f-area" list="area-options" required class="w-full border rounded-lg px-3 py-2 uppercase">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Area *</label>
+            <input type="text" id="f-area" list="area-options" required class="w-full border rounded-xl px-3 py-2.5 sm:py-2 uppercase">
             <datalist id="area-options"></datalist>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Dilaporkan Oleh</label>
-            <input type="text" id="f-pengirim" value="PELANGGAN" class="w-full border rounded-lg px-3 py-2 uppercase">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Dilaporkan Oleh</label>
+            <input type="text" id="f-pengirim" value="PELANGGAN" class="w-full border rounded-xl px-3 py-2.5 sm:py-2 uppercase">
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Keluhan Pelanggan *</label>
-          <input type="text" id="f-keluhan" required placeholder="Contoh: KONEKSI TERPUTUS / PSB / WIFI LEMOT" class="w-full border rounded-lg px-3 py-2 uppercase">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Keluhan Pelanggan *</label>
+          <input type="text" id="f-keluhan" required placeholder="Contoh: KONEKSI TERPUTUS / PSB / WIFI LEMOT" class="w-full border rounded-xl px-3 py-2.5 sm:py-2 uppercase">
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Kategori / Root Cause *</label>
-            <select id="f-root" required class="w-full border rounded-lg px-3 py-2 bg-white"></select>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori / Root Cause *</label>
+            <select id="f-root" required class="w-full border rounded-xl px-3 py-2.5 sm:py-2 bg-white"></select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Penugasan Teknisi *</label>
-            <select id="f-teknisi" required class="w-full border rounded-lg px-3 py-2 bg-white"></select>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Penugasan Teknisi *</label>
+            <select id="f-teknisi" required class="w-full border rounded-xl px-3 py-2.5 sm:py-2 bg-white"></select>
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-2.5">
+        <div class="grid grid-cols-3 gap-2">
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Status</label>
-            <select id="f-status" class="w-full border rounded-lg px-3 py-2 bg-white font-semibold">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+            <select id="f-status" class="w-full border rounded-xl px-2.5 py-2.5 sm:py-2 bg-white font-semibold">
               <option value="OPEN">OPEN</option>
               <option value="PENDING">PENDING</option>
               <option value="SELESAI">SELESAI</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Prioritas</label>
-            <select id="f-prioritas" class="w-full border rounded-lg px-3 py-2 bg-white">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Prioritas</label>
+            <select id="f-prioritas" class="w-full border rounded-xl px-2.5 py-2.5 sm:py-2 bg-white">
               <option value="MEDIUM">MEDIUM</option>
               <option value="HIGH">HIGH</option>
               <option value="LOW">LOW</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Kabel DC (Meter)</label>
-            <input type="number" id="f-kabel" min="0" placeholder="0" class="w-full border rounded-lg px-3 py-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kabel (M)</label>
+            <input type="number" id="f-kabel" min="0" placeholder="0" class="w-full border rounded-xl px-2.5 py-2.5 sm:py-2">
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Tindakan / Solusi</label>
-          <input type="text" id="f-solusi" placeholder="Contoh: SPLIS ULANG / GANTI MODEM / AKTIVASI" class="w-full border rounded-lg px-3 py-2 uppercase">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tindakan / Solusi</label>
+          <input type="text" id="f-solusi" placeholder="Contoh: SPLIS ULANG / GANTI MODEM / AKTIVASI" class="w-full border rounded-xl px-3 py-2.5 sm:py-2 uppercase">
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Keterangan Tambahan</label>
-          <textarea id="f-ket" rows="2" class="w-full border rounded-lg px-3 py-2"></textarea>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan Tambahan</label>
+          <textarea id="f-ket" rows="2" class="w-full border rounded-xl px-3 py-2"></textarea>
         </div>
 
-        <div class="flex justify-end gap-2 pt-2 border-t">
-          <button type="button" onclick="closeModal('ticket-modal')" class="px-4 py-2 rounded-lg border text-slate-600">Batal</button>
-          <button type="submit" id="btn-save-tkt" class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold">
+        <div class="grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-3 border-t sticky bottom-0 bg-white">
+          <button type="button" onclick="closeModal('ticket-modal')" class="px-4 py-3 sm:py-2 rounded-xl border text-slate-600 font-semibold">Batal</button>
+          <button type="submit" id="btn-save-tkt" class="px-5 py-3 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow">
             Simpan Tiket
           </button>
         </div>
@@ -819,78 +898,78 @@
   </div>
 
   <!-- MODAL PENGATURAN WABLAS -->
-  <div id="wa-settings-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3 overflow-y-auto">
-    <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl my-auto">
+  <div id="wa-settings-modal" class="fixed inset-0 bg-slate-900/60 hidden items-end sm:items-center justify-center z-50 p-0 sm:p-3 overflow-y-auto">
+    <div class="bg-white text-slate-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
         <div>
           <h2 class="font-bold text-base text-slate-800">Wablas & Laporan Terjadwal WA</h2>
           <p class="text-xs text-slate-500">Notifikasi real-time & rekap mingguan otomatis ke grup</p>
         </div>
-        <button onclick="closeModal('wa-settings-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+        <button onclick="closeModal('wa-settings-modal')" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
       </div>
 
       <form onsubmit="saveWaSettings(event)" class="space-y-3 text-sm">
         <div class="space-y-2 bg-slate-50 p-3 rounded-xl border">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <div>
               <div class="font-semibold text-xs text-slate-700">Auto-Kirim Notifikasi Tiket</div>
               <div class="text-[11px] text-slate-500">Kirim otomatis saat tiket dibuat / status berubah</div>
             </div>
-            <input type="checkbox" id="s-enabled" class="w-5 h-5 accent-emerald-600 cursor-pointer">
+            <input type="checkbox" id="s-enabled" class="w-5 h-5 accent-emerald-600 cursor-pointer shrink-0">
           </div>
-          <div class="flex items-center justify-between pt-2 border-t border-slate-200">
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
             <div>
               <div class="font-semibold text-xs text-slate-700">Auto-Laporan Mingguan (Senin Pagi)</div>
               <div class="text-[11px] text-slate-500">Kirim rekap KPI & rapor teknisi ke grup setiap Senin</div>
             </div>
-            <input type="checkbox" id="s-auto-report" class="w-5 h-5 accent-blue-600 cursor-pointer">
+            <input type="checkbox" id="s-auto-report" class="w-5 h-5 accent-blue-600 cursor-pointer shrink-0">
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">Provider</label>
-            <select id="s-provider" onchange="toggleDomainField()" class="w-full border rounded-lg px-3 py-2 bg-white">
+            <select id="s-provider" onchange="toggleDomainField()" class="w-full border rounded-xl px-3 py-2 bg-white">
               <option value="WABLAS">WABLAS</option>
               <option value="FONNTE">FONNTE</option>
             </select>
           </div>
           <div id="domain-wrapper">
             <label class="block text-xs font-medium text-slate-600 mb-1">Domain Server Wablas</label>
-            <input type="url" id="s-domain" placeholder="https://solo.wablas.com" class="w-full border rounded-lg px-3 py-2">
+            <input type="url" id="s-domain" placeholder="https://solo.wablas.com" class="w-full border rounded-xl px-3 py-2">
           </div>
         </div>
 
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">Token API Wablas / Fonnte</label>
-          <input type="text" id="s-token" placeholder="Masukkan token API device" class="w-full border rounded-lg px-3 py-2 font-mono text-xs">
+          <input type="text" id="s-token" placeholder="Masukkan token API device" class="w-full border rounded-xl px-3 py-2 font-mono text-xs">
         </div>
 
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">ID Grup WhatsApp Tujuan</label>
-          <input type="text" id="s-group" placeholder="Contoh: 12036304xxxxxxx@g.us" class="w-full border rounded-lg px-3 py-2 font-mono text-xs">
+          <input type="text" id="s-group" placeholder="Contoh: 12036304xxxxxxx@g.us" class="w-full border rounded-xl px-3 py-2 font-mono text-xs">
         </div>
 
         <div class="border-t pt-3 grid grid-cols-2 gap-2.5 bg-amber-50/70 p-3 rounded-xl border-amber-200">
           <div>
             <label class="block text-xs font-semibold text-amber-900 mb-1">PIN Admin *</label>
-            <input type="password" id="s-pin" required placeholder="Default: 123456" class="w-full border border-amber-300 rounded-lg px-3 py-1.5 bg-white">
+            <input type="password" id="s-pin" required placeholder="Default: 123456" class="w-full border border-amber-300 rounded-xl px-3 py-2 sm:py-1.5 bg-white">
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-600 mb-1">Ubah PIN Baru</label>
-            <input type="password" id="s-new-pin" placeholder="Opsional" class="w-full border rounded-lg px-3 py-1.5 bg-white">
+            <input type="password" id="s-new-pin" placeholder="Opsional" class="w-full border rounded-xl px-3 py-2 sm:py-1.5 bg-white">
           </div>
         </div>
 
-        <div class="flex flex-wrap justify-between gap-2 pt-2 border-t">
-          <button type="button" onclick="sendWeeklyReportNow()" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
+        <div class="flex flex-col sm:flex-row sm:justify-between gap-2 pt-2 border-t">
+          <button type="button" onclick="sendWeeklyReportNow()" class="w-full sm:w-auto px-3 py-2.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
             📤 Kirim Rekap Sekarang
           </button>
-          <div class="flex gap-1.5">
-            <button type="submit" onclick="document.getElementById('s-test').value='0'" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
+          <div class="grid grid-cols-2 sm:flex gap-1.5">
+            <button type="submit" onclick="document.getElementById('s-test').value='0'" class="px-3.5 py-2.5 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
               Simpan
             </button>
-            <button type="submit" onclick="document.getElementById('s-test').value='1'" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
+            <button type="submit" onclick="document.getElementById('s-test').value='1'" class="px-3.5 py-2.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
               Simpan & Tes
             </button>
           </div>
@@ -901,23 +980,23 @@
   </div>
 
   <!-- MODAL SHARE WA -->
-  <div id="wa-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3">
-    <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl">
+  <div id="wa-modal" class="fixed inset-0 bg-slate-900/60 hidden items-end sm:items-center justify-center z-50 p-0 sm:p-3">
+    <div class="bg-white text-slate-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl">
       <div class="flex items-center justify-between mb-2">
         <h3 class="font-bold text-base text-emerald-700">Format Laporan Tiket</h3>
         <span id="wa-badge" class="text-xs px-2 py-0.5 rounded font-medium"></span>
       </div>
-      <textarea id="wa-text" rows="11" readonly class="w-full border rounded-lg p-3 text-xs font-mono bg-slate-50 mb-3"></textarea>
-      <div class="flex justify-end gap-2">
-        <button onclick="closeModal('wa-modal')" class="px-4 py-2 rounded-lg border text-sm">Tutup</button>
-        <button onclick="copyWaText()" class="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-semibold">Salin Teks WA</button>
+      <textarea id="wa-text" rows="11" readonly class="w-full border rounded-xl p-3 text-xs font-mono bg-slate-50 mb-3"></textarea>
+      <div class="grid grid-cols-2 sm:flex sm:justify-end gap-2">
+        <button onclick="closeModal('wa-modal')" class="px-4 py-2.5 sm:py-2 rounded-xl border text-sm font-semibold">Tutup</button>
+        <button onclick="copyWaText()" class="px-4 py-2.5 sm:py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">Salin Teks WA</button>
       </div>
     </div>
   </div>
 
   <script>
     // =========================================================================
-    // KREDENSIAL SUPABASE PERMANEN (ISI SEKALI DI SINI - TANPA POPUP UNTUK TIM)
+    // KREDENSIAL SUPABASE PERMANEN (PT RAJASA SINERGI KOMUNIKASI / RAJASA NETWORK)
     // =========================================================================
     const SUPABASE_URL = 'https://ijxlrcinsqrzsiimlzxg.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30';
@@ -1079,7 +1158,6 @@
             res.areaGangguan[m.area] = (res.areaGangguan[m.area] || 0) + 1;
             res.rootCause[m.rc] = (res.rootCause[m.rc] || 0) + 1;
 
-            // Pelacakan Konsumen Sering Komplain Gangguan per Bulan
             const rawName = String(t.nama_pelanggan || 'TANPA NAMA').trim().toUpperCase();
             const rawId = String(t.id_pelanggan || '').trim().toUpperCase();
             const custKey = (rawId && rawId !== '-' && rawId !== 'NON-ID' && rawId !== 'NULL')
@@ -1159,17 +1237,29 @@
     }
 
     // =========================================================================
-    // NAVIGATION 4 TAB
+    // NAVIGATION 4 TAB (SINKRON DESKTOP TOP BAR & MOBILE BOTTOM BAR)
     // =========================================================================
     function switchTab(tab) {
       ['dashboard', 'tickets', 'reports', 'master'].forEach(t => {
         const isCurrent = t === tab;
         document.getElementById('view-' + t).classList.toggle('hidden', !isCurrent);
-        document.getElementById('tab-btn-' + t).className = isCurrent
-          ? 'py-2.5 border-b-2 border-white text-white flex items-center gap-1.5 transition'
-          : 'py-2.5 border-b-2 border-transparent text-white/70 hover:text-white flex items-center gap-1.5 transition';
+
+        const deskBtn = document.getElementById('tab-btn-' + t);
+        if (deskBtn) {
+          deskBtn.className = isCurrent
+            ? 'py-2.5 border-b-2 border-white text-white flex items-center gap-1.5 transition'
+            : 'py-2.5 border-b-2 border-transparent text-white/70 hover:text-white flex items-center gap-1.5 transition';
+        }
+
+        const mobBtn = document.getElementById('mob-btn-' + t);
+        if (mobBtn) {
+          mobBtn.className = isCurrent
+            ? 'relative flex flex-col items-center justify-center gap-0.5 text-blue-600 font-extrabold transition'
+            : 'relative flex flex-col items-center justify-center gap-0.5 theme-muted transition';
+        }
       });
       if (tab === 'master') renderMasterData();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function jumpToCustomerTickets(customerName) {
@@ -1177,7 +1267,6 @@
       document.getElementById('filter-status').value = 'ALL';
       document.getElementById('filter-search').value = customerName;
       renderTickets();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     // =========================================================================
@@ -1244,13 +1333,13 @@
       document.getElementById('cnt-master-tek').textContent = state.allTechnicians.length;
       document.getElementById('tbl-master-teknisi').innerHTML = state.allTechnicians.map(t => `
         <tr>
-          <td class="py-2 px-3 font-semibold">${t.nama_teknisi}</td>
-          <td class="py-2 px-3 text-center">
+          <td class="py-2.5 sm:py-2 px-3 font-semibold">${t.nama_teknisi}</td>
+          <td class="py-2.5 sm:py-2 px-3 text-center">
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.aktif ? 'bg-emerald-500/15 text-emerald-600' : 'bg-slate-500/15 text-slate-500'}">
               ${t.aktif ? 'AKTIF' : 'NONAKTIF'}
             </span>
           </td>
-          <td class="py-2 px-3 text-right">
+          <td class="py-2.5 sm:py-2 px-3 text-right">
             <button onclick="toggleTeknisiStatus(${t.id}, ${!t.aktif})"
               class="text-xs font-semibold ${t.aktif ? 'text-rose-600 hover:underline' : 'text-emerald-600 hover:underline'}">
               ${t.aktif ? 'Nonaktifkan' : 'Aktifkan'}
@@ -1262,10 +1351,10 @@
       document.getElementById('cnt-master-kat').textContent = state.categories.length;
       document.getElementById('tbl-master-kategori').innerHTML = state.categories.map(c => `
         <tr>
-          <td class="py-2 px-3 font-mono font-bold text-blue-600">${c.kode}</td>
-          <td class="py-2 px-3 font-medium">${c.nama_kategori}</td>
-          <td class="py-2 px-3 text-right font-semibold">${c.kpi_jam}j</td>
-          <td class="py-2 px-3 text-right">
+          <td class="py-2.5 sm:py-2 px-3 font-mono font-bold text-blue-600">${c.kode}</td>
+          <td class="py-2.5 sm:py-2 px-3 font-medium">${c.nama_kategori}</td>
+          <td class="py-2.5 sm:py-2 px-3 text-right font-semibold">${c.kpi_jam}j</td>
+          <td class="py-2.5 sm:py-2 px-3 text-right">
             <button onclick="editKategoriKpi('${c.kode}', ${c.kpi_jam})" class="text-blue-600 hover:underline font-semibold">Edit KPI</button>
           </td>
         </tr>
@@ -1280,8 +1369,8 @@
       document.getElementById('cnt-master-area').textContent = state.areas.length;
       document.getElementById('tbl-master-area').innerHTML = state.areas.map(a => `
         <tr>
-          <td class="py-2 px-3 font-medium">${a}</td>
-          <td class="py-2 px-3 text-right font-semibold theme-muted">${(areaCountMap[a] || 0).toLocaleString('id-ID')} tkt</td>
+          <td class="py-2.5 sm:py-2 px-3 font-medium">${a}</td>
+          <td class="py-2.5 sm:py-2 px-3 text-right font-semibold theme-muted">${(areaCountMap[a] || 0).toLocaleString('id-ID')} tkt</td>
         </tr>
       `).join('');
     }
@@ -1350,7 +1439,7 @@
     }
 
     // =========================================================================
-    // EXECUTIVE PDF GENERATOR (4 HALAMAN TERVALIDASI)
+    // EXECUTIVE PDF GENERATOR (PT RAJASA SINERGI KOMUNIKASI / RAJASA NETWORK)
     // =========================================================================
     function openReportModal() { openModal('report-modal'); }
 
@@ -1381,35 +1470,35 @@
 
       const drawHeader = (pageTitle, pageNum) => {
         doc.setFillColor(15, 23, 42);
-        doc.rect(0, 0, 210, 24, 'F');
+        doc.rect(0, 0, 210, 25, 'F');
         doc.setFillColor(37, 99, 235);
-        doc.rect(0, 24, 210, 1.5, 'F');
+        doc.rect(0, 25, 210, 1.5, 'F');
 
         if (logoData) {
-          try { doc.addImage(logoData, 'PNG', 12, 4, 15, 15); } catch (e) {}
+          try { doc.addImage(logoData, 'PNG', 12, 4.5, 16, 16); } catch (e) {}
         } else {
           doc.setFillColor(37, 99, 235);
-          doc.roundedRect(12, 5, 14, 14, 2, 2, 'F');
+          doc.roundedRect(12, 5, 15, 15, 2, 2, 'F');
           doc.setTextColor(255, 255, 255);
-          doc.setFontSize(9);
+          doc.setFontSize(8.5);
           doc.setFont('helvetica', 'bold');
-          doc.text('RSK', 19, 13.5, { align: 'center' });
+          doc.text('RSK', 19.5, 13.8, { align: 'center' });
         }
 
         doc.setTextColor(255, 255, 255);
-        doc.setFontSize(12);
+        doc.setFontSize(11.5);
         doc.setFont('helvetica', 'bold');
-        doc.text('PT RSK SOLUSI DIGITAL', 30, 10.5);
+        doc.text('RAJASA NETWORK — PT RAJASA SINERGI KOMUNIKASI', 31, 10.5);
 
-        doc.setFontSize(8);
+        doc.setFontSize(7.8);
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(203, 213, 225);
-        doc.text(`LAPORAN EVALUASI OPERASIONAL & PERFORMA TEKNISI — ${pageTitle}`, 30, 15.5);
-        doc.text(`Filter: Area [${fArea}] | Periode [${fBulan}] | Layanan [${fKat}]`, 30, 20);
+        doc.text(`LAPORAN EVALUASI OPERASIONAL & PERFORMA TEKNISI — ${pageTitle}`, 31, 15.8);
+        doc.text(`Filter: Area [${fArea}] | Periode [${fBulan}] | Layanan [${fKat}]`, 31, 20.5);
 
         doc.setFontSize(7.5);
         doc.text(`Hal. ${pageNum} / 4`, 198, 10.5, { align: 'right' });
-        doc.text(printDate, 198, 15.5, { align: 'right' });
+        doc.text(printDate, 198, 15.8, { align: 'right' });
       };
 
       const totalKabel = stats.kabelPsb + stats.kabelMaint;
@@ -1421,22 +1510,22 @@
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(10.5);
       doc.setFont('helvetica', 'bold');
-      doc.text('1. RINGKASAN EKSEKUTIF OPERASIONAL (TERVALIDASI)', 12, 34);
+      doc.text('1. RINGKASAN EKSEKUTIF OPERASIONAL RAJASA NETWORK', 12, 35);
 
-      const narrative = `Pada cakupan laporan ini tercatat sebanyak ${stats.total.toLocaleString('id-ID')} tiket layanan dengan tingkat penyelesaian (Completion Rate) sebesar ${pct(stats.selesai, stats.total)} (${stats.selesai.toLocaleString('id-ID')} selesai), rata-rata waktu penyelesaian (MTTR) ${stats.mttrHours.toFixed(1).replace('.', ',')} jam, dan kepatuhan SLA ${stats.slaRate.toFixed(1).replace('.', ',')}%. Terdapat ${(stats.open + stats.pending).toLocaleString('id-ID')} tiket backlog aktif (${stats.open} OPEN, ${stats.pending} PENDING). Gangguan teknis murni tercatat ${stats.gangguan.toLocaleString('id-ID')} tiket dengan titik tertinggi di area ${topAreaEntry[0]} (${topAreaEntry[1]} tiket) dan penyebab dominan ${topRootEntry[0]}.`;
+      const narrative = `Pada cakupan laporan operasional Rajasa Network (PT Rajasa Sinergi Komunikasi) ini tercatat sebanyak ${stats.total.toLocaleString('id-ID')} tiket layanan dengan tingkat penyelesaian (Completion Rate) sebesar ${pct(stats.selesai, stats.total)} (${stats.selesai.toLocaleString('id-ID')} selesai), rata-rata waktu penyelesaian (MTTR) ${stats.mttrHours.toFixed(1).replace('.', ',')} jam, dan kepatuhan SLA ${stats.slaRate.toFixed(1).replace('.', ',')}%. Terdapat ${(stats.open + stats.pending).toLocaleString('id-ID')} tiket backlog aktif (${stats.open} OPEN, ${stats.pending} PENDING). Gangguan teknis murni tercatat ${stats.gangguan.toLocaleString('id-ID')} tiket dengan titik tertinggi di area ${topAreaEntry[0]} (${topAreaEntry[1]} tiket) dan penyebab dominan ${topRootEntry[0]}.`;
 
       doc.setFillColor(248, 250, 252);
       doc.setDrawColor(203, 213, 225);
-      doc.roundedRect(12, 37, 186, 27, 2, 2, 'FD');
+      doc.roundedRect(12, 38, 186, 28, 2, 2, 'FD');
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
+      doc.setFontSize(8.4);
       doc.setTextColor(51, 65, 85);
-      doc.text(doc.splitTextToSize(narrative, 178), 16, 43);
+      doc.text(doc.splitTextToSize(narrative, 178), 16, 44);
 
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(10.5);
       doc.setFont('helvetica', 'bold');
-      doc.text('2. SCORECARD INDIKATOR KINERJA UTAMA (KPI)', 12, 73);
+      doc.text('2. SCORECARD INDIKATOR KINERJA UTAMA (KPI)', 12, 74);
 
       const kpis = [
         { title: 'TOTAL TIKET & KEPATUHAN SLA', val: `${stats.total.toLocaleString('id-ID')} (SLA ${stats.slaRate.toFixed(1).replace('.', ',')}%)`, sub: `MTTR Penyelesaian: ${stats.mttrHours.toFixed(1).replace('.', ',')} Jam`, color: [37, 99, 235] },
@@ -1451,7 +1540,7 @@
         const col = idx % 3;
         const row = Math.floor(idx / 3);
         const x = 12 + col * 63;
-        const y = 77 + row * 26;
+        const y = 78 + row * 26;
 
         doc.setFillColor(255, 255, 255);
         doc.setDrawColor(203, 213, 225);
@@ -1477,10 +1566,10 @@
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(10.5);
       doc.setFont('helvetica', 'bold');
-      doc.text('3. RINGKASAN KOMPOSISI 4 KLASIFIKASI LAYANAN & STATUS', 12, 138);
+      doc.text('3. RINGKASAN KOMPOSISI 4 KLASIFIKASI LAYANAN & STATUS', 12, 139);
 
       doc.autoTable({
-        startY: 141,
+        startY: 142,
         margin: { left: 12, right: 12 },
         head: [['Klasifikasi / Status Tiket', 'Jumlah Tiket', 'Persentase', 'Keterangan Validasi']],
         body: [
@@ -1511,13 +1600,13 @@
         doc.text(doc.splitTextToSize(notes, 178), 16, ny + 8.5);
       }
 
-      // HALAMAN 2: RAPOR LENGKAP TEKNISI (TERMASUK MTTR & SLA %)
+      // HALAMAN 2: RAPOR LENGKAP TEKNISI
       doc.addPage();
       drawHeader('RAPOR PERFORMA, MTTR & KEPATUHAN SLA TEKNISI', 2);
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(10.5);
       doc.setFont('helvetica', 'bold');
-      doc.text('EVALUASI PRODUKTIVITAS & KECEPATAN PENYELESAIAN PER TEKNISI', 12, 34);
+      doc.text('EVALUASI PRODUKTIVITAS & KECEPATAN PENYELESAIAN PER TEKNISI', 12, 35);
 
       const tekBody = Object.entries(stats.teknisi)
         .sort((a, b) => b[1].total - a[1].total)
@@ -1539,7 +1628,7 @@
         });
 
       doc.autoTable({
-        startY: 38,
+        startY: 39,
         margin: { left: 12, right: 12 },
         head: [['No', 'Nama Teknisi', 'Total', 'PSB', 'Ggn', 'Selesai', 'Backlog', 'MTTR', 'SLA %', 'Kabel DC']],
         body: tekBody,
@@ -1565,11 +1654,11 @@
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
-      doc.text('A. TOP 10 AREA GANGGUAN TEKNIS MURNI', 12, 34);
+      doc.text('A. TOP 10 AREA GANGGUAN TEKNIS MURNI', 12, 35);
 
       const areaGangguanBody = Object.entries(stats.areaGangguan).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([ar, cnt], idx) => [idx + 1, ar, cnt, pct(cnt, stats.gangguan)]);
       doc.autoTable({
-        startY: 37,
+        startY: 38,
         margin: { left: 12, right: 108 },
         head: [['#', 'Area Operasional', 'Tiket', 'Porsi']],
         body: areaGangguanBody,
@@ -1578,10 +1667,10 @@
         bodyStyles: { fontSize: 7.5 }
       });
 
-      doc.text('B. TOP 10 ROOT CAUSE GANGGUAN', 108, 34);
+      doc.text('B. TOP 10 ROOT CAUSE GANGGUAN', 108, 35);
       const rootBody = Object.entries(stats.rootCause).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([rc, cnt], idx) => [idx + 1, rc, cnt, pct(cnt, stats.gangguan)]);
       doc.autoTable({
-        startY: 37,
+        startY: 38,
         margin: { left: 108, right: 12 },
         head: [['#', 'Kategori / Penyebab', 'Tiket', 'Porsi']],
         body: rootBody,
@@ -1620,7 +1709,7 @@
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
-      doc.text(`DAFTAR TIKET BELUM SELESAI / BACKLOG (${stats.backlog.length} TIKET AKTIF)`, 12, 34);
+      doc.text(`DAFTAR TIKET BELUM SELESAI / BACKLOG (${stats.backlog.length} TIKET AKTIF)`, 12, 35);
 
       const backlogBody = stats.backlog
         .sort((a, b) => b._m.ageDays - a._m.ageDays)
@@ -1628,7 +1717,7 @@
         .map(t => [t.id_tiket, `${t._m.ageDays} hr`, t.nama_pelanggan, t._m.area, t.keluhan_pelanggan, t._m.status, t.penugasan_kepada || '-']);
 
       doc.autoTable({
-        startY: 38,
+        startY: 39,
         margin: { left: 12, right: 12 },
         head: [['ID Tiket', 'Umur', 'Pelanggan', 'Area', 'Keluhan', 'Status', 'Teknisi']],
         body: backlogBody.length ? backlogBody : [['-', '-', 'Seluruh tiket pada filter ini sudah SELESAI (0 Backlog)', '-', '-', '-', '-']],
@@ -1645,7 +1734,7 @@
       doc.text('Disusun Oleh (NOC / Admin),', 42, sigY, { align: 'center' });
       doc.line(18, sigY + 18, 66, sigY + 18);
       doc.setFont('helvetica', 'bold');
-      doc.text('Admin Ticketing', 42, sigY + 23, { align: 'center' });
+      doc.text('Admin Rajasa Network', 42, sigY + 23, { align: 'center' });
 
       doc.setFont('helvetica', 'normal');
       doc.text('Mengetahui,', 105, sigY, { align: 'center' });
@@ -1660,7 +1749,7 @@
       doc.text('Supervisor Operasional', 168, sigY + 23, { align: 'center' });
 
       closeModal('report-modal');
-      doc.save(`Executive_Report_Valid_RSK_${fArea}_${fBulan}_${new Date().toISOString().slice(0, 10)}.pdf`);
+      doc.save(`Executive_Report_RajasaNetwork_${fArea}_${fBulan}_${new Date().toISOString().slice(0, 10)}.pdf`);
     }
 
     // =========================================================================
@@ -1727,6 +1816,8 @@
         const activeCount = state.tickets.filter(t => normalizeStatus(t.status) !== 'SELESAI').length;
         const badgeActive = document.getElementById('badge-active-count');
         if (badgeActive) badgeActive.textContent = activeCount;
+        const mobBadgeActive = document.getElementById('mob-badge-active-count');
+        if (mobBadgeActive) mobBadgeActive.textContent = activeCount;
 
         populateDropdowns();
         renderDashboard();
@@ -1817,25 +1908,24 @@
 
       document.getElementById('d-total').textContent = stats.total.toLocaleString('id-ID');
       document.getElementById('d-sla-badge').textContent = `SLA: ${stats.slaRate.toFixed(1).replace('.', ',')}%`;
-      document.getElementById('d-total-sub').textContent = `MTTR Penyelesaian: ${stats.mttrHours.toFixed(1).replace('.', ',')} Jam (${stats.durationCount} tkt terukur)`;
+      document.getElementById('d-total-sub').textContent = `MTTR: ${stats.mttrHours.toFixed(1).replace('.', ',')} Jam (${stats.durationCount} tkt)`;
 
       document.getElementById('d-selesai').textContent = stats.selesai.toLocaleString('id-ID');
-      document.getElementById('d-selesai-sub').textContent = `Tingkat Selesai: ${pct(stats.selesai, stats.total)}`;
+      document.getElementById('d-selesai-sub').textContent = `Rate: ${pct(stats.selesai, stats.total)}`;
 
       document.getElementById('d-proses').textContent = (stats.open + stats.pending).toLocaleString('id-ID');
       document.getElementById('d-proses-sub').textContent = `Open: ${stats.open} | Pending: ${stats.pending}`;
 
       document.getElementById('d-psb').textContent = stats.psb.toLocaleString('id-ID');
-      document.getElementById('d-psb-sub').textContent = `Rasio PSB: ${pct(stats.psb, stats.total)} | Perubahan Layanan: ${stats.perubahan}`;
+      document.getElementById('d-psb-sub').textContent = `Rasio: ${pct(stats.psb, stats.total)} | Ubah: ${stats.perubahan}`;
 
       document.getElementById('d-nonpsb').textContent = stats.gangguan.toLocaleString('id-ID');
-      document.getElementById('d-nonpsb-sub').textContent = `Gangguan Murni: ${pct(stats.gangguan, stats.total)} | Admin/Isolir: ${stats.admin}`;
+      document.getElementById('d-nonpsb-sub').textContent = `Murni: ${pct(stats.gangguan, stats.total)} | Isolir: ${stats.admin}`;
 
       document.getElementById('d-kabel').textContent = `${totalKabel.toLocaleString('id-ID')} M`;
       document.getElementById('d-kabel-audit-badge').textContent = `${stats.psbSelesaiTanpaKabel} PSB 0M`;
-      document.getElementById('d-kabel-sub').textContent = `PSB: ${stats.kabelPsb.toLocaleString('id-ID')} M (${pct(stats.kabelPsb, totalKabel)}) | Maint: ${stats.kabelMaint.toLocaleString('id-ID')} M (${pct(stats.kabelMaint, totalKabel)})`;
+      document.getElementById('d-kabel-sub').textContent = `PSB: ${stats.kabelPsb.toLocaleString('id-ID')}M | Maint: ${stats.kabelMaint.toLocaleString('id-ID')}M`;
 
-      // Render Panel Konsumen Sering Komplain Gangguan per Bulan
       renderRepeatComplaintsSection(stats);
 
       const topAreaGangguan = Object.entries(stats.areaGangguan).sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -1971,7 +2061,6 @@
         `;
       }).join('') || `<tr><td colspan="5" class="py-6 text-center theme-muted">Tidak ada konsumen dengan minimal ${minThreshold}x laporan gangguan pada filter ini.</td></tr>`;
 
-      // Render Grafik Tren Bulanan: Total Laporan Gangguan Masuk (Merah) + Komplain Berulang >=2x/bln (Kuning) + Konsumen Unik Terdampak (Garis Biru)
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
       const textColor = isDark ? '#cbd5e1' : '#475569';
       const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(203, 213, 225, 0.5)';
@@ -2131,16 +2220,16 @@
         const badge = status === 'OPEN' ? 'bg-rose-500/15 text-rose-600' :
                       status === 'PENDING' ? 'bg-amber-500/15 text-amber-600' : 'bg-emerald-500/15 text-emerald-600';
         return `
-          <div class="theme-card p-4 rounded-2xl shadow-sm border flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div class="space-y-1">
-              <div class="flex flex-wrap items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span class="px-2 py-0.5 rounded-md text-xs font-bold ${badge}">${status}</span>
                 <span class="text-xs font-mono theme-muted">${t.id_tiket}</span>
                 <span class="text-xs theme-subtle px-2 py-0.5 rounded-md font-semibold border">${t.area}</span>
                 <span class="text-[10px] px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 font-bold">${cls}</span>
               </div>
-              <div class="font-bold">${t.nama_pelanggan} <span class="font-normal text-xs theme-muted">(${t.id_pelanggan || 'Non-ID'})</span></div>
-              <div class="text-xs theme-muted">
+              <div class="font-bold text-sm sm:text-base">${t.nama_pelanggan} <span class="font-normal text-xs theme-muted">(${t.id_pelanggan || 'Non-ID'})</span></div>
+              <div class="text-xs theme-muted leading-relaxed">
                 <span class="font-semibold">Keluhan:</span> ${t.keluhan_pelanggan} &bull;
                 <span class="font-semibold">Root Cause:</span> ${t.root_cause || '-'}
                 ${t.solusi ? ` &bull; <span class="font-semibold">Solusi:</span> ${t.solusi}` : ''}
@@ -2150,11 +2239,11 @@
                 ${Number(t.material_kabel_dc) > 0 ? ` &bull; Kabel: <strong class="text-blue-600">${t.material_kabel_dc}m</strong>` : ''}
               </div>
             </div>
-            <div class="flex gap-2 shrink-0">
-              <button onclick="openWaShare(${t.id})" class="px-3 py-1.5 rounded-xl border border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10 text-xs font-semibold">
+            <div class="grid grid-cols-2 md:flex gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-200/50">
+              <button onclick="openWaShare(${t.id})" class="px-3 py-2 md:py-1.5 rounded-xl border border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10 text-xs font-semibold text-center">
                 Copy WA
               </button>
-              <button onclick="openTicketModal('EDIT', ${t.id})" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
+              <button onclick="openTicketModal('EDIT', ${t.id})" class="px-3.5 py-2 md:py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold text-center shadow-sm">
                 Update
               </button>
             </div>
@@ -2323,7 +2412,7 @@
       document.getElementById('wa-dot').className = waOk ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-rose-400';
 
       if (document.getElementById('s-test').value === '1') {
-        const sent = await triggerWaWebhook('✅ *TEST KONEKSI WABLAS - RSK TICKETING*\nPengaturan Wablas & Laporan Terjadwal berhasil disimpan.', true);
+        const sent = await triggerWaWebhook('✅ *TEST KONEKSI WABLAS - RAJASA NETWORK*\nPengaturan Wablas & Laporan Terjadwal berhasil disimpan.', true);
         alert(sent ? 'Pengaturan tersimpan & pesan tes terkirim ke grup WA!' : 'Pengaturan tersimpan, namun tes kirim gagal.');
       } else {
         alert('Pengaturan berhasil disimpan.');
@@ -2359,7 +2448,7 @@
 
     function buildWaText(t) {
       return [
-        `*INFO TIKET [${normalizeStatus(t.status)}]*`,
+        `*RAJASA NETWORK — INFO TIKET [${normalizeStatus(t.status)}]*`,
         `*ID Tiket:* ${t.id_tiket}`,
         `*Pelanggan:* ${t.nama_pelanggan} (${t.id_pelanggan || '-'})`,
         `*Area:* ${t.area}`,
@@ -2418,7 +2507,7 @@
       const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `RSK_TICKETING_VALIDATED_${new Date().toISOString().slice(0,10)}.csv`;
+      a.download = `RajasaNetwork_Ticketing_${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
     }
 
