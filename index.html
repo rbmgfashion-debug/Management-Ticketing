@@ -175,16 +175,17 @@
         <div>
           <label class="block text-[11px] font-bold theme-muted uppercase mb-1">Filter Periode / Bulan</label>
           <select id="dash-filter-bulan" onchange="renderDashboard()" class="w-full theme-subtle border rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none">
-            <option value="ALL">SEMUA PERIODE (2026)</option>
+            <option value="ALL">SEMUA PERIODE</option>
           </select>
         </div>
         <div>
-          <label class="block text-[11px] font-bold theme-muted uppercase mb-1">Filter Kategori Tiket</label>
+          <label class="block text-[11px] font-bold theme-muted uppercase mb-1">Filter Klasifikasi Layanan</label>
           <select id="dash-filter-kategori" onchange="renderDashboard()" class="w-full theme-subtle border rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none">
-            <option value="ALL">SEMUA KATEGORI</option>
-            <option value="PSB">AKTIVASI PELANGGAN (PSB)</option>
-            <option value="GANGGUAN">GANGGUAN TEKNIS JARINGAN</option>
-            <option value="ADMIN">ADMINISTRASI / ISOLIR</option>
+            <option value="ALL">SEMUA KLASIFIKASI</option>
+            <option value="PSB">1. AKTIVASI BARU (PSB)</option>
+            <option value="GANGGUAN">2. GANGGUAN TEKNIS MURNI</option>
+            <option value="PERUBAHAN">3. PERUBAHAN LAYANAN (RELOKASI/UPGRADE/CABUT)</option>
+            <option value="ADMIN">4. ADMINISTRASI / ISOLIR</option>
           </select>
         </div>
         <div class="flex gap-2">
@@ -201,11 +202,11 @@
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-blue-600">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold theme-muted uppercase">📊 Total Tiket Masuk</span>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600">ALL LAYANAN</span>
+            <span class="text-xs font-bold theme-muted uppercase">📊 Total Tiket & Kepatuhan SLA</span>
+            <span id="d-sla-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600">SLA: 0,0%</span>
           </div>
           <div id="d-total" class="text-2xl font-extrabold mt-1.5">0</div>
-          <div class="text-xs theme-muted mt-1">Akumulasi Seluruh Tiket Layanan</div>
+          <div id="d-total-sub" class="text-xs theme-muted mt-1">MTTR Penyelesaian: 0,0 Jam</div>
         </div>
 
         <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-emerald-500">
@@ -219,8 +220,8 @@
 
         <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-amber-500">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold theme-muted uppercase">⏳ Tiket Dalam Proses</span>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600">BACKLOG</span>
+            <span class="text-xs font-bold theme-muted uppercase">⏳ Tiket Aktif (Backlog)</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600">OPEN & PENDING</span>
           </div>
           <div id="d-proses" class="text-2xl font-extrabold text-amber-500 mt-1.5">0</div>
           <div id="d-proses-sub" class="text-xs theme-muted font-medium mt-1">Open: 0 | Pending: 0</div>
@@ -232,38 +233,38 @@
             <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500">GROWTH</span>
           </div>
           <div id="d-psb" class="text-2xl font-extrabold text-indigo-500 mt-1.5">0</div>
-          <div id="d-psb-sub" class="text-xs theme-muted font-medium mt-1">Rasio PSB: 0,0% dari Total Tiket</div>
+          <div id="d-psb-sub" class="text-xs theme-muted font-medium mt-1">Rasio PSB: 0,0% | Perubahan Layanan: 0</div>
         </div>
 
         <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-rose-500">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold theme-muted uppercase">⚠️ Gangguan (Non-PSB)</span>
+            <span class="text-xs font-bold theme-muted uppercase">⚠️ Gangguan Teknis Murni</span>
             <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-500">MAINTENANCE</span>
           </div>
           <div id="d-nonpsb" class="text-2xl font-extrabold text-rose-500 mt-1.5">0</div>
-          <div id="d-nonpsb-sub" class="text-xs theme-muted font-medium mt-1">Rasio Gangguan: 0,0% dari Total Tiket</div>
+          <div id="d-nonpsb-sub" class="text-xs theme-muted font-medium mt-1">Gangguan Murni: 0,0% | Admin/Isolir: 0</div>
         </div>
 
         <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-cyan-500">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold theme-muted uppercase">📦 Pemakaian Kabel DC</span>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600">MATERIAL</span>
+            <span id="d-kabel-audit-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600">0 PSB 0M</span>
           </div>
           <div id="d-kabel" class="text-2xl font-extrabold text-cyan-600 mt-1.5">0 M</div>
-          <div id="d-kabel-sub" class="text-xs theme-muted font-medium mt-1">PSB: 0 M (0,0%) | Maint: 0 M (0,0%)</div>
+          <div id="d-kabel-sub" class="text-xs theme-muted font-medium mt-1">PSB: 0 M | Maint: 0 M</div>
         </div>
       </div>
 
       <!-- Visualisasi Grafik Operasional -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div class="theme-card p-4 rounded-2xl shadow-sm border lg:col-span-2">
-          <div class="text-xs font-bold uppercase mb-2">📈 Tren Bulanan: Aktivasi PSB vs Gangguan Non-PSB (2026)</div>
+          <div class="text-xs font-bold uppercase mb-2">📈 Tren Bulanan Kronologis: Aktivasi PSB vs Gangguan Teknis Murni</div>
           <div class="h-56">
             <canvas id="chart-tren"></canvas>
           </div>
         </div>
         <div class="theme-card p-4 rounded-2xl shadow-sm border">
-          <div class="text-xs font-bold uppercase mb-2">🍩 Komposisi Kategori Layanan</div>
+          <div class="text-xs font-bold uppercase mb-2">🍩 Komposisi 4 Klasifikasi Layanan</div>
           <div class="h-56 flex items-center justify-center">
             <canvas id="chart-kategori"></canvas>
           </div>
@@ -273,7 +274,7 @@
       <!-- Tabel Rekapitulasi Baris 1 -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
-          <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top 5 Area Gangguan (Non-PSB)</div>
+          <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top 5 Area Gangguan Teknis Murni</div>
           <table class="w-full text-xs">
             <thead class="theme-subtle theme-muted border-b">
               <tr>
@@ -287,7 +288,7 @@
         </div>
 
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
-          <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top 5 Root Cause (Penyebab)</div>
+          <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top 5 Root Cause Gangguan</div>
           <table class="w-full text-xs">
             <thead class="theme-subtle theme-muted border-b">
               <tr>
@@ -301,7 +302,7 @@
         </div>
 
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
-          <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Kategori & Status Tiket</div>
+          <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">4 Klasifikasi Layanan & Status</div>
           <table class="w-full text-xs">
             <thead class="theme-subtle theme-muted border-b">
               <tr>
@@ -332,13 +333,14 @@
         </div>
 
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
-          <div class="bg-blue-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Rekap Bulanan (Periode 2026)</div>
+          <div class="bg-blue-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Rekap Bulanan Kronologis</div>
           <table class="w-full text-xs">
             <thead class="theme-subtle theme-muted border-b">
               <tr>
                 <th class="text-left py-2 px-3">Bulan</th>
                 <th class="text-right py-2 px-3">PSB</th>
-                <th class="text-right py-2 px-3">Non-PSB</th>
+                <th class="text-right py-2 px-3">Ggn</th>
+                <th class="text-right py-2 px-3">Lain</th>
               </tr>
             </thead>
             <tbody id="tbl-bulanan" class="divide-y divide-slate-200/50"></tbody>
@@ -346,13 +348,14 @@
         </div>
 
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
-          <div class="bg-emerald-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Performa Teknisi Lapangan</div>
+          <div class="bg-emerald-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Performa & SLA Teknisi</div>
           <table class="w-full text-xs">
             <thead class="theme-subtle theme-muted border-b">
               <tr>
                 <th class="text-left py-2 px-3">Teknisi</th>
-                <th class="text-right py-2 px-3">Ditangani</th>
-                <th class="text-right py-2 px-3">Share %</th>
+                <th class="text-right py-2 px-3">Total</th>
+                <th class="text-right py-2 px-3">Selesai</th>
+                <th class="text-right py-2 px-3">SLA %</th>
               </tr>
             </thead>
             <tbody id="tbl-teknisi" class="divide-y divide-slate-200/50"></tbody>
@@ -362,36 +365,37 @@
 
       <!-- Analisis Penggunaan Kabel Dropcore -->
       <div class="theme-card p-4 rounded-2xl shadow-sm border space-y-3">
-        <div class="border-b pb-2">
-          <h3 class="text-xs font-bold uppercase">📦 Analisis & Rincian Penggunaan Kabel Dropcore (PSB vs Maintenance)</h3>
+        <div class="border-b pb-2 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xs font-bold uppercase">📦 Audit Penggunaan Kabel Dropcore (Dihitung Hanya dari Tiket Terisi &gt; 0 M)</h3>
+          <span id="k-unlogged-info" class="text-[11px] font-semibold text-amber-600 bg-amber-500/10 px-2.5 py-0.5 rounded-full">0 tiket PSB selesai belum input kabel</span>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div class="theme-subtle p-3 rounded-xl border">
             <div class="text-[11px] font-bold theme-muted">🔌 KABEL DC - AKTIVASI (PSB)</div>
             <div id="k-psb-m" class="text-lg font-extrabold text-blue-600 mt-0.5">0 M</div>
-            <div id="k-psb-sub" class="text-[11px] theme-muted mt-0.5">Tiket: 0 | Rata2: 0,0 M/Tkt (0,0%)</div>
+            <div id="k-psb-sub" class="text-[11px] theme-muted mt-0.5">Terisi Kabel: 0 tkt | Rata2: 0,0 M/Tkt</div>
           </div>
           <div class="theme-subtle p-3 rounded-xl border">
-            <div class="text-[11px] font-bold theme-muted">🛠️ KABEL DC - MAINTENANCE (GANGGUAN)</div>
+            <div class="text-[11px] font-bold theme-muted">🛠️ KABEL DC - MAINTENANCE & PERUBAHAN</div>
             <div id="k-maint-m" class="text-lg font-extrabold text-amber-600 mt-0.5">0 M</div>
-            <div id="k-maint-sub" class="text-[11px] theme-muted mt-0.5">Tiket: 0 | Rata2: 0,0 M/Tkt (0,0%)</div>
+            <div id="k-maint-sub" class="text-[11px] theme-muted mt-0.5">Terisi Kabel: 0 tkt | Rata2: 0,0 M/Tkt</div>
           </div>
           <div class="theme-subtle p-3 rounded-xl border">
-            <div class="text-[11px] font-bold theme-muted">📦 TOTAL KABEL DROPCORE</div>
+            <div class="text-[11px] font-bold theme-muted">📦 TOTAL KABEL DROPCORE TERCATAT</div>
             <div id="k-tot-m" class="text-lg font-extrabold mt-0.5">0 M</div>
-            <div id="k-tot-sub" class="text-[11px] theme-muted mt-0.5">Tiket: 0 | Rata2: 0,0 M/Tkt (100%)</div>
+            <div id="k-tot-sub" class="text-[11px] theme-muted mt-0.5">Total Terisi: 0 tkt | Rata2: 0,0 M/Tkt</div>
           </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
           <div class="border rounded-xl overflow-hidden">
-            <div class="theme-subtle px-3 py-2 text-xs font-bold border-b">📊 Metrik Tiket & Efisiensi Kabel</div>
+            <div class="theme-subtle px-3 py-2 text-xs font-bold border-b">📊 Metrik Tiket & Efisiensi Kabel Valid</div>
             <table class="w-full text-xs">
               <thead class="theme-subtle theme-muted border-b">
                 <tr>
                   <th class="text-left py-2 px-3">Kategori Layanan</th>
-                  <th class="text-right py-2 px-3">Jml Tiket</th>
+                  <th class="text-right py-2 px-3">Tkt Terisi</th>
                   <th class="text-right py-2 px-3">Total (M)</th>
                   <th class="text-right py-2 px-3">Rata2 (M)</th>
                 </tr>
@@ -452,13 +456,12 @@
     <!-- ===================================================================== -->
     <section id="view-reports" class="hidden space-y-4">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <!-- Card 1: Executive PDF 4 Halaman -->
         <div class="theme-card p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4">
           <div class="space-y-2">
             <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center text-lg font-bold">📄</div>
             <h3 class="font-bold text-base">Executive PDF Rapat (4 Halaman)</h3>
             <p class="text-xs theme-muted leading-relaxed">
-              Menghasilkan dokumen PDF A4 terstruktur berisi narasi analisa, 6 KPI, rapor performa seluruh teknisi, audit kabel DC per area, daftar tiket backlog, dan kolom pengesahan Supervisor.
+              Menghasilkan dokumen PDF A4 tervalidasi berisi narasi analisa, 6 KPI + SLA %, rapor lengkap seluruh teknisi (termasuk MTTR & SLA), audit kabel DC, daftar backlog, dan pengesahan Supervisor.
             </p>
           </div>
           <button onclick="openReportModal()" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition">
@@ -466,13 +469,12 @@
           </button>
         </div>
 
-        <!-- Card 2: Rekap Grup WhatsApp -->
         <div class="theme-card p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4">
           <div class="space-y-2">
             <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center text-lg font-bold">📲</div>
             <h3 class="font-bold text-base">Kirim Rekap Evaluasi ke Grup WA</h3>
             <p class="text-xs theme-muted leading-relaxed">
-              Mengirimkan ringkasan performa mingguan/harian (Completion Rate, Backlog, Top Area Gangguan, & Ranking Teknisi) langsung ke grup WhatsApp Supervisor & Teknisi via Wablas.
+              Mengirimkan ringkasan performa mingguan/harian dengan rumus tervalidasi langsung ke grup WhatsApp Supervisor & Teknisi via Wablas.
             </p>
           </div>
           <div class="flex gap-2">
@@ -485,13 +487,12 @@
           </div>
         </div>
 
-        <!-- Card 3: Export Data Mentah CSV -->
         <div class="theme-card p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4">
           <div class="space-y-2">
             <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-600 flex items-center justify-center text-lg font-bold">📊</div>
             <h3 class="font-bold text-base">Backup Dataset Lengkap (CSV)</h3>
             <p class="text-xs theme-muted leading-relaxed">
-              Mengunduh seluruh database tiket (1.245+ baris) dalam format CSV standar yang siap dibuka di Microsoft Excel untuk audit lanjutan maupun arsip bulanan.
+              Mengunduh seluruh database tiket beserta kolom hasil klasifikasi layanan & durasi penyelesaian (jam) dalam format CSV siap audit Excel.
             </p>
           </div>
           <button onclick="exportCsvBackup()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow transition">
@@ -505,11 +506,10 @@
     <!-- TAB 4: MASTER DATA (TEKNISI, KATEGORI/KPI, & AREA)                    -->
     <!-- ===================================================================== -->
     <section id="view-master" class="hidden space-y-4">
-      <!-- Banner Proteksi PIN Admin -->
       <div class="theme-card p-4 rounded-2xl shadow-sm border flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
           <h2 class="font-bold text-sm">Pengelolaan Master Data Operasional</h2>
-          <p class="text-xs theme-muted">Perubahan di sini langsung memperbarui pilihan dropdown pada form tiket dan perhitungan laporan.</p>
+          <p class="text-xs theme-muted">Perubahan target KPI (Jam) di sini langsung memperbarui perhitungan SLA % pada Dashboard dan PDF Rapat.</p>
         </div>
         <div class="flex items-center gap-2">
           <input type="password" id="master-admin-pin" placeholder="Masukkan PIN Admin"
@@ -519,7 +519,6 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <!-- KOLOM 1: MASTER TEKNISI -->
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden flex flex-col">
           <div class="bg-emerald-800 text-white px-4 py-3 text-xs font-bold uppercase flex justify-between items-center">
             <span>👷 Master Teknisi Lapangan</span>
@@ -548,7 +547,6 @@
           </div>
         </div>
 
-        <!-- KOLOM 2: MASTER KATEGORI & KPI -->
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden flex flex-col">
           <div class="bg-blue-800 text-white px-4 py-3 text-xs font-bold uppercase flex justify-between items-center">
             <span>🏷️ Master Kategori & Target KPI</span>
@@ -561,7 +559,7 @@
             <input type="text" id="new-kat-nama" required placeholder="Nama kategori..."
               class="col-span-5 border rounded-xl px-2.5 py-1.5 text-xs uppercase bg-white text-slate-900">
             <input type="number" id="new-kat-kpi" required min="1" placeholder="KPI (Jam)"
-              class="col-span-2 border rounded-xl px-2 py-1.5 text-xs bg-white text-slate-900">
+              class="col-span-2 border rounded-xl px-2.5 py-1.5 text-xs bg-white text-slate-900">
             <button type="submit" class="col-span-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
               +
             </button>
@@ -582,7 +580,6 @@
           </div>
         </div>
 
-        <!-- KOLOM 3: MASTER AREA OPERASIONAL -->
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden flex flex-col">
           <div class="bg-indigo-800 text-white px-4 py-3 text-xs font-bold uppercase flex justify-between items-center">
             <span>📍 Daftar Area / Wilayah Layanan</span>
@@ -613,9 +610,7 @@
     </section>
   </main>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL LOGO PERUSAHAAN                                                 -->
-  <!-- ===================================================================== -->
+  <!-- MODAL LOGO -->
   <div id="logo-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3">
     <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
@@ -623,7 +618,7 @@
         <button onclick="closeModal('logo-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
       </div>
       <div class="space-y-3 text-xs">
-        <p class="text-slate-600">Unggah logo <b>PT RSK Solusi Digital</b> (PNG/JPG). Logo akan tampil di header web dan otomatis disematkan pada <b>Executive PDF Rapat</b>.</p>
+        <p class="text-slate-600">Unggah logo <b>PT RSK Solusi Digital</b> (PNG/JPG). Logo tampil di header web dan disematkan pada <b>Executive PDF Rapat</b>.</p>
         <div class="flex items-center gap-4 bg-slate-50 p-3 rounded-xl border">
           <div class="w-16 h-16 rounded-xl bg-white border flex items-center justify-center overflow-hidden shrink-0">
             <img id="preview-logo-img" src="" class="w-full h-full object-contain p-1 hidden">
@@ -641,29 +636,27 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL EXPORT EXECUTIVE PDF RAPAT (4 HALAMAN)                          -->
-  <!-- ===================================================================== -->
+  <!-- MODAL EXPORT EXECUTIVE PDF RAPAT -->
   <div id="report-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3">
     <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
         <div>
           <h2 class="font-bold text-base">Generate Executive PDF Rapat</h2>
-          <p class="text-xs text-slate-500">Dokumen A4 4 Halaman siap bagikan ke Supervisor & Teknisi</p>
+          <p class="text-xs text-slate-500">Dokumen A4 4 Halaman Tervalidasi (SLA, MTTR & Audit Kabel)</p>
         </div>
         <button onclick="closeModal('report-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
       </div>
       <div class="space-y-3 text-xs">
         <div class="bg-blue-50 border border-blue-200 text-blue-900 p-3 rounded-xl space-y-1">
-          <div class="font-bold">Struktur Dokumen Otomatis:</div>
-          <div>• <b>Hal 1:</b> Executive Summary, Narasi Analisa & 6 KPI Utama</div>
-          <div>• <b>Hal 2:</b> Rapor Lengkap Performa Seluruh Teknisi</div>
-          <div>• <b>Hal 3:</b> Hotspot Area Gangguan, Root Cause & Audit Kabel DC</div>
+          <div class="font-bold">Struktur Dokumen Tervalidasi:</div>
+          <div>• <b>Hal 1:</b> Executive Summary, Narasi Analisa, 6 KPI & Skor SLA</div>
+          <div>• <b>Hal 2:</b> Rapor Teknisi Lengkap (PSB, Gangguan, MTTR Jam & SLA %)</div>
+          <div>• <b>Hal 3:</b> Hotspot Gangguan Teknis Murni, Root Cause & Audit Kabel</div>
           <div>• <b>Hal 4:</b> Daftar Tiket Backlog (OPEN/PENDING) & Pengesahan</div>
         </div>
         <div>
           <label class="block font-semibold text-slate-700 mb-1">Agenda / Arahan Rapat (Tercetak di Hal. 1):</label>
-          <textarea id="input-meeting-notes" rows="4" placeholder="Contoh:&#10;1. Evaluasi tiket gangguan LOS berulang di area Ciemas & Cihaur.&#10;2. Target penyelesaian seluruh tiket PENDING maksimal Senin pukul 17.00 WIB.&#10;3. Audit pemakaian kabel dropcore PSB > 150 meter." class="w-full border rounded-xl p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <textarea id="input-meeting-notes" rows="4" placeholder="Contoh:&#10;1. Evaluasi tiket gangguan LOS berulang di area Ciemas & Cihaur.&#10;2. Target penyelesaian seluruh tiket PENDING maksimal Senin pukul 17.00 WIB.&#10;3. Kewajiban input meter kabel pada setiap tiket PSB selesai." class="w-full border rounded-xl p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         <div class="flex justify-end gap-2 pt-2 border-t">
           <button onclick="closeModal('report-modal')" class="px-4 py-2 rounded-lg border text-slate-600">Batal</button>
@@ -675,7 +668,7 @@
     </div>
   </div>
 
-  <!-- Modal Form Tiket (Buat / Update) -->
+  <!-- MODAL FORM TIKET -->
   <div id="ticket-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-40 p-3 overflow-y-auto">
     <div class="bg-white text-slate-800 rounded-2xl max-w-lg w-full p-5 shadow-xl my-auto">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
@@ -770,7 +763,7 @@
     </div>
   </div>
 
-  <!-- Modal Pengaturan Wablas & Scheduled Weekly Report -->
+  <!-- MODAL PENGATURAN WABLAS -->
   <div id="wa-settings-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3 overflow-y-auto">
     <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl my-auto">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
@@ -852,7 +845,7 @@
     </div>
   </div>
 
-  <!-- Modal Share WA -->
+  <!-- MODAL SHARE WA -->
   <div id="wa-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3">
     <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl">
       <div class="flex items-center justify-between mb-2">
@@ -871,8 +864,8 @@
     // =========================================================================
     // KREDENSIAL SUPABASE PERMANEN (ISI SEKALI DI SINI - TANPA POPUP UNTUK TIM)
     // =========================================================================
-    const SUPABASE_URL = 'https://ijxlrcinsqrzsiimlzxg.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30';
+    const SUPABASE_URL = 'https://ISI_KODE_PROJECT_ANDA.supabase.co';
+    const SUPABASE_ANON_KEY = 'ISI_ANON_PUBLIC_KEY_ANDA';
 
     const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     let trenChartInstance = null;
@@ -881,18 +874,203 @@
     let state = {
       tickets: [],
       categories: [],
-      allTechnicians: [], // Menyimpan objek lengkap { id, nama_teknisi, aktif }
-      technicians: [],    // Hanya teknisi yang aktif: true
+      kpiMap: {},
+      allTechnicians: [],
+      technicians: [],
       areas: ['MEKARJAYA', 'CIHAUR', 'CIEMAS', 'CIBENDA', 'CIGARU', 'CIKANGKUNG', 'SUKARAJA', 'PERUM TIARA 11', 'PERUM TIARA 13'],
       settings: { wa_enabled: true, auto_report_enabled: true, wa_provider: 'WABLAS', wablas_domain: 'https://solo.wablas.com', wa_token: '', wa_group_id: '', admin_pin: '123456' }
     };
 
     // =========================================================================
+    // MESIN EKSTRAKSI & NORMALISASI TERVALIDASI (SINGLE SOURCE OF TRUTH)
+    // =========================================================================
+    function normalizeStatus(rawStatus) {
+      const s = String(rawStatus || '').trim().toUpperCase();
+      if (['SELESAI', 'CLOSED', 'DONE', 'COMPLETED', 'FINISH', 'RESOLVED'].includes(s)) return 'SELESAI';
+      if (['PENDING', 'PROSES', 'ON PROGRESS', 'IN PROGRESS', 'HOLD', 'MENUNGGU'].includes(s)) return 'PENDING';
+      return 'OPEN';
+    }
+
+    function parseFlexibleDate(rawDate) {
+      if (!rawDate) return null;
+      const str = String(rawDate).trim();
+      const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+      if (dmy) {
+        const day = Number(dmy[1]), month = Number(dmy[2]) - 1, year = Number(dmy[3]);
+        const hr = Number(dmy[4] || 0), mn = Number(dmy[5] || 0), sc = Number(dmy[6] || 0);
+        const dt = new Date(year, month, day, hr, mn, sc);
+        return isNaN(dt.getTime()) ? null : dt;
+      }
+      const d = new Date(str);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    function getChronologicalMonthInfo(rawDate) {
+      const d = parseFlexibleDate(rawDate);
+      if (!d) return { key: 'Tanpa Tanggal', sortVal: 999999 };
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const y = d.getFullYear();
+      const m = d.getMonth();
+      return {
+        key: `${months[m]}-${y}`,
+        sortVal: y * 100 + m
+      };
+    }
+
+    function classifyTicket(t) {
+      const rc = String(t.root_cause || '').trim().toUpperCase();
+      const kl = String(t.keluhan_pelanggan || '').trim().toUpperCase();
+      const sol = String(t.solusi || '').trim().toUpperCase();
+      const combined = `${rc} ${kl} ${sol}`;
+
+      if (/(ISOLIR|TAGIHAN|BILLING|BAYAR|LUNAS|ADMIN|ADMINISTRASI)/.test(combined)) {
+        return 'ADMIN';
+      }
+      if (/(RELOKASI|PINDAH|UPGRADE|DOWNGRADE|GANTI PAKET|DISMANTLE|CABUT|BERHENTI|SURVEY|MIGRASI)/.test(combined)) {
+        return 'PERUBAHAN';
+      }
+      if (/(PSB|PASANG BARU|AKTIVASI|INSTALASI BARU|PEMASANGAN BARU)/.test(combined)) {
+        return 'PSB';
+      }
+      return 'GANGGUAN';
+    }
+
+    function splitTechnicians(rawTek) {
+      const str = String(rawTek || '').trim().toUpperCase();
+      if (!str || str === '-' || str === 'NULL') return ['BELUM DITUGASKAN'];
+      const parts = str.split(/\s*(?:&|\/|,|\+|DAN)\s*/).map(s => s.trim()).filter(Boolean);
+      return parts.length ? parts : ['BELUM DITUGASKAN'];
+    }
+
+    function computeTicketMetrics(t) {
+      const status = normalizeStatus(t.status);
+      const cls = classifyTicket(t);
+      const area = String(t.area || 'TANPA AREA').trim().toUpperCase();
+      const rc = String(t.root_cause || 'BELUM DIKATEGORIKAN').trim().toUpperCase();
+      const kabel = Math.max(0, Number(t.material_kabel_dc) || 0);
+      const laporDate = parseFlexibleDate(t.waktu_lapor);
+      const selesaiDate = parseFlexibleDate(t.tanggal_selesai);
+      const monthInfo = getChronologicalMonthInfo(t.waktu_lapor);
+      const tekList = splitTechnicians(t.penugasan_kepada);
+
+      let durationHours = null;
+      let slaMet = null;
+      const targetKpiHours = state.kpiMap[rc] || 24;
+
+      if (status === 'SELESAI' && laporDate && selesaiDate && selesaiDate >= laporDate) {
+        durationHours = (selesaiDate.getTime() - laporDate.getTime()) / 3600000;
+        slaMet = durationHours <= targetKpiHours;
+      }
+
+      const ageDays = status !== 'SELESAI' && laporDate
+        ? Math.max(0, Math.floor((Date.now() - laporDate.getTime()) / 86400000))
+        : 0;
+
+      return { status, cls, area, rc, kabel, laporDate, selesaiDate, monthInfo, tekList, durationHours, slaMet, targetKpiHours, ageDays };
+    }
+
+    function runAnalytics(rows) {
+      const res = {
+        total: rows.length,
+        selesai: 0, open: 0, pending: 0,
+        psb: 0, gangguan: 0, perubahan: 0, admin: 0,
+        kabelPsb: 0, kabelMaint: 0,
+        tktKabelPsb: 0, tktKabelMaint: 0,
+        psbSelesaiTanpaKabel: 0,
+        slaEvaluated: 0, slaPassed: 0,
+        totalDurationHours: 0, durationCount: 0,
+        areaGangguan: {}, rootCause: {}, areaPsb: {}, areaKabel: {},
+        teknisi: {}, backlog: []
+      };
+
+      rows.forEach(t => {
+        const m = computeTicketMetrics(t);
+
+        if (m.status === 'SELESAI') {
+          res.selesai++;
+          if (m.durationHours !== null) {
+            res.totalDurationHours += m.durationHours;
+            res.durationCount++;
+            res.slaEvaluated++;
+            if (m.slaMet) res.slaPassed++;
+          }
+        } else {
+          if (m.status === 'PENDING') res.pending++;
+          else res.open++;
+          res.backlog.push({ ...t, _m: m });
+        }
+
+        if (!res.areaKabel[m.area]) res.areaKabel[m.area] = { psb: 0, maint: 0, cntPsb: 0, cntMaint: 0 };
+
+        if (m.cls === 'PSB') {
+          res.psb++;
+          res.kabelPsb += m.kabel;
+          if (m.kabel > 0) {
+            res.tktKabelPsb++;
+            res.areaKabel[m.area].cntPsb++;
+          } else if (m.status === 'SELESAI') {
+            res.psbSelesaiTanpaKabel++;
+          }
+          if (!res.areaPsb[m.area]) res.areaPsb[m.area] = { count: 0, kabel: 0 };
+          res.areaPsb[m.area].count++;
+          res.areaPsb[m.area].kabel += m.kabel;
+          res.areaKabel[m.area].psb += m.kabel;
+        } else {
+          if (m.cls === 'GANGGUAN') {
+            res.gangguan++;
+            res.areaGangguan[m.area] = (res.areaGangguan[m.area] || 0) + 1;
+            res.rootCause[m.rc] = (res.rootCause[m.rc] || 0) + 1;
+          } else if (m.cls === 'PERUBAHAN') {
+            res.perubahan++;
+          } else {
+            res.admin++;
+          }
+
+          res.kabelMaint += m.kabel;
+          if (m.kabel > 0) {
+            res.tktKabelMaint++;
+            res.areaKabel[m.area].cntMaint++;
+          }
+          res.areaKabel[m.area].maint += m.kabel;
+        }
+
+        const shareFactor = 1 / m.tekList.length;
+        m.tekList.forEach(tk => {
+          if (!res.teknisi[tk]) {
+            res.teknisi[tk] = { total: 0, psb: 0, gangguan: 0, lainnya: 0, selesai: 0, backlog: 0, kabel: 0, durSum: 0, durCnt: 0, slaEval: 0, slaPass: 0 };
+          }
+          const d = res.teknisi[tk];
+          d.total += shareFactor;
+          d.kabel += m.kabel * shareFactor;
+
+          if (m.cls === 'PSB') d.psb += shareFactor;
+          else if (m.cls === 'GANGGUAN') d.gangguan += shareFactor;
+          else d.lainnya += shareFactor;
+
+          if (m.status === 'SELESAI') {
+            d.selesai += shareFactor;
+            if (m.durationHours !== null) {
+              d.durSum += m.durationHours;
+              d.durCnt++;
+              d.slaEval++;
+              if (m.slaMet) d.slaPass++;
+            }
+          } else {
+            d.backlog += shareFactor;
+          }
+        });
+      });
+
+      res.mttrHours = res.durationCount ? (res.totalDurationHours / res.durationCount) : 0;
+      res.slaRate = res.slaEvaluated ? ((res.slaPassed / res.slaEvaluated) * 100) : 0;
+      return res;
+    }
+
+    // =========================================================================
     // NAVIGATION 4 TAB
     // =========================================================================
     function switchTab(tab) {
-      const tabs = ['dashboard', 'tickets', 'reports', 'master'];
-      tabs.forEach(t => {
+      ['dashboard', 'tickets', 'reports', 'master'].forEach(t => {
         const isCurrent = t === tab;
         document.getElementById('view-' + t).classList.toggle('hidden', !isCurrent);
         document.getElementById('tab-btn-' + t).className = isCurrent
@@ -931,19 +1109,13 @@
       }
     }
 
-    function openLogoModal() {
-      applyStoredLogo();
-      openModal('logo-modal');
-    }
+    function openLogoModal() { applyStoredLogo(); openModal('logo-modal'); }
 
     function handleLogoUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function(evt) {
-        localStorage.setItem('rsk_custom_logo', evt.target.result);
-        applyStoredLogo();
-      };
+      reader.onload = evt => { localStorage.setItem('rsk_custom_logo', evt.target.result); applyStoredLogo(); };
       reader.readAsDataURL(file);
     }
 
@@ -954,7 +1126,7 @@
     }
 
     // =========================================================================
-    // TAB 4: MASTER DATA (TEKNISI, KATEGORI & AREA)
+    // TAB 4: MASTER DATA
     // =========================================================================
     function verifyMasterPin() {
       const inputPin = document.getElementById('master-admin-pin').value.trim();
@@ -964,15 +1136,11 @@
         document.getElementById('master-admin-pin').focus();
         return false;
       }
-      if (inputPin !== currentPin) {
-        alert('PIN Admin salah! Perubahan ditolak.');
-        return false;
-      }
+      if (inputPin !== currentPin) { alert('PIN Admin salah! Perubahan ditolak.'); return false; }
       return true;
     }
 
     function renderMasterData() {
-      // 1. Render Teknisi
       document.getElementById('cnt-master-tek').textContent = state.allTechnicians.length;
       document.getElementById('tbl-master-teknisi').innerHTML = state.allTechnicians.map(t => `
         <tr>
@@ -991,7 +1159,6 @@
         </tr>
       `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Belum ada data teknisi</td></tr>';
 
-      // 2. Render Kategori & KPI
       document.getElementById('cnt-master-kat').textContent = state.categories.length;
       document.getElementById('tbl-master-kategori').innerHTML = state.categories.map(c => `
         <tr>
@@ -999,17 +1166,14 @@
           <td class="py-2 px-3 font-medium">${c.nama_kategori}</td>
           <td class="py-2 px-3 text-right font-semibold">${c.kpi_jam}j</td>
           <td class="py-2 px-3 text-right">
-            <button onclick="editKategoriKpi('${c.kode}', ${c.kpi_jam})" class="text-blue-600 hover:underline font-semibold">
-              Edit KPI
-            </button>
+            <button onclick="editKategoriKpi('${c.kode}', ${c.kpi_jam})" class="text-blue-600 hover:underline font-semibold">Edit KPI</button>
           </td>
         </tr>
       `).join('') || '<tr><td colspan="4" class="py-4 text-center theme-muted">Belum ada kategori</td></tr>';
 
-      // 3. Render Area Operasional
       const areaCountMap = {};
       state.tickets.forEach(t => {
-        const a = (t.area || '').toUpperCase();
+        const a = String(t.area || '').trim().toUpperCase();
         if (a) areaCountMap[a] = (areaCountMap[a] || 0) + 1;
       });
 
@@ -1025,13 +1189,10 @@
     async function addMasterTeknisi(e) {
       e.preventDefault();
       if (!verifyMasterPin()) return;
-
       const nama = document.getElementById('new-tek-nama').value.trim().toUpperCase();
       if (!nama) return;
-
       const { error } = await sbClient.from('master_teknisi').upsert([{ nama_teknisi: nama, aktif: true }], { onConflict: 'nama_teknisi' });
       if (error) return alert('Gagal menambah teknisi: ' + error.message);
-
       document.getElementById('new-tek-nama').value = '';
       await loadAllData();
       renderMasterData();
@@ -1039,10 +1200,8 @@
 
     async function toggleTeknisiStatus(id, newStatus) {
       if (!verifyMasterPin()) return;
-
       const { error } = await sbClient.from('master_teknisi').update({ aktif: newStatus }).eq('id', id);
       if (error) return alert('Gagal mengubah status teknisi: ' + error.message);
-
       await loadAllData();
       renderMasterData();
     }
@@ -1050,14 +1209,11 @@
     async function addMasterKategori(e) {
       e.preventDefault();
       if (!verifyMasterPin()) return;
-
       const kode = document.getElementById('new-kat-kode').value.trim().toUpperCase();
       const nama = document.getElementById('new-kat-nama').value.trim().toUpperCase();
       const kpi = Number(document.getElementById('new-kat-kpi').value) || 24;
-
       const { error } = await sbClient.from('master_kategori').upsert([{ kode, nama_kategori: nama, kpi_jam: kpi }], { onConflict: 'kode' });
       if (error) return alert('Gagal menyimpan kategori: ' + error.message);
-
       document.getElementById('new-kat-kode').value = '';
       document.getElementById('new-kat-nama').value = '';
       document.getElementById('new-kat-kpi').value = '';
@@ -1071,10 +1227,8 @@
       if (val === null) return;
       const kpiNum = Number(val);
       if (isNaN(kpiNum) || kpiNum <= 0) return alert('Angka KPI tidak valid.');
-
       const { error } = await sbClient.from('master_kategori').update({ kpi_jam: kpiNum }).eq('kode', kode);
       if (error) return alert('Gagal memperbarui KPI: ' + error.message);
-
       await loadAllData();
       renderMasterData();
     }
@@ -1082,32 +1236,23 @@
     function addMasterArea(e) {
       e.preventDefault();
       if (!verifyMasterPin()) return;
-
       const areaBaru = document.getElementById('new-area-nama').value.trim().toUpperCase();
       if (!areaBaru) return;
-
       const customAreas = JSON.parse(localStorage.getItem('rsk_custom_areas') || '[]');
       if (!customAreas.includes(areaBaru)) {
         customAreas.push(areaBaru);
         localStorage.setItem('rsk_custom_areas', JSON.stringify(customAreas));
       }
-
-      if (!state.areas.includes(areaBaru)) {
-        state.areas.push(areaBaru);
-        state.areas.sort();
-      }
-
+      if (!state.areas.includes(areaBaru)) { state.areas.push(areaBaru); state.areas.sort(); }
       document.getElementById('new-area-nama').value = '';
       populateDropdowns();
       renderMasterData();
     }
 
     // =========================================================================
-    // EXECUTIVE PDF GENERATOR (4 HALAMAN TERSTRUKTUR UNTUK RAPAT)
+    // EXECUTIVE PDF GENERATOR (4 HALAMAN TERVALIDASI)
     // =========================================================================
-    function openReportModal() {
-      openModal('report-modal');
-    }
+    function openReportModal() { openModal('report-modal'); }
 
     function getFilteredDashboardRows() {
       const fArea = document.getElementById('dash-filter-area').value;
@@ -1115,8 +1260,8 @@
       const fKat = document.getElementById('dash-filter-kategori').value;
 
       return state.tickets.filter(t => {
-        if (fArea !== 'ALL' && (t.area || '').toUpperCase() !== fArea) return false;
-        if (fBulan !== 'ALL' && getMonthKey(t.waktu_lapor) !== fBulan) return false;
+        if (fArea !== 'ALL' && String(t.area || '').trim().toUpperCase() !== fArea) return false;
+        if (fBulan !== 'ALL' && getChronologicalMonthInfo(t.waktu_lapor).key !== fBulan) return false;
         if (fKat !== 'ALL' && classifyTicket(t) !== fKat) return false;
         return true;
       });
@@ -1126,6 +1271,7 @@
       const { jsPDF } = window.jspdf;
       const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const rows = getFilteredDashboardRows();
+      const stats = runAnalytics(rows);
       const fArea = document.getElementById('dash-filter-area').value;
       const fBulan = document.getElementById('dash-filter-bulan').value;
       const fKat = document.getElementById('dash-filter-kategori').value;
@@ -1159,81 +1305,29 @@
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(203, 213, 225);
         doc.text(`LAPORAN EVALUASI OPERASIONAL & PERFORMA TEKNISI — ${pageTitle}`, 30, 15.5);
-        doc.text(`Filter: Area [${fArea}] | Periode [${fBulan}] | Kategori [${fKat}]`, 30, 20);
+        doc.text(`Filter: Area [${fArea}] | Periode [${fBulan}] | Layanan [${fKat}]`, 30, 20);
 
         doc.setFontSize(7.5);
         doc.text(`Hal. ${pageNum} / 4`, 198, 10.5, { align: 'right' });
         doc.text(printDate, 198, 15.5, { align: 'right' });
       };
 
-      const total = rows.length;
-      let selesai = 0, open = 0, pending = 0, psbCount = 0, gangguanCount = 0, adminCount = 0;
-      let kabelPsb = 0, kabelMaint = 0;
-      const tekDetail = {};
-      const areaGangguan = {};
-      const rootCauseMap = {};
-      const areaKabel = {};
-      const backlogRows = [];
+      const totalKabel = stats.kabelPsb + stats.kabelMaint;
+      const topAreaEntry = Object.entries(stats.areaGangguan).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
+      const topRootEntry = Object.entries(stats.rootCause).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
 
-      rows.forEach(t => {
-        const st = (t.status || 'OPEN').toUpperCase();
-        const cls = classifyTicket(t);
-        const area = (t.area || 'LAINNYA').toUpperCase();
-        const rc = (t.root_cause || 'LAINNYA').toUpperCase();
-        const tek = (t.penugasan_kepada || 'BELUM DITUGASKAN').toUpperCase();
-        const kbl = Number(t.material_kabel_dc) || 0;
-
-        if (!tekDetail[tek]) tekDetail[tek] = { total: 0, psb: 0, maint: 0, selesai: 0, backlog: 0, kabel: 0 };
-        tekDetail[tek].total++;
-        tekDetail[tek].kabel += kbl;
-
-        if (!areaKabel[area]) areaKabel[area] = { psb: 0, maint: 0, cntPsb: 0, cntMaint: 0 };
-
-        if (st === 'SELESAI') {
-          selesai++;
-          tekDetail[tek].selesai++;
-        } else {
-          if (st === 'PENDING') pending++; else open++;
-          tekDetail[tek].backlog++;
-          const laporDate = t.waktu_lapor ? new Date(t.waktu_lapor) : null;
-          const ageDays = laporDate && !isNaN(laporDate) ? Math.max(0, Math.floor((Date.now() - laporDate.getTime()) / 86400000)) : 0;
-          backlogRows.push({ ...t, ageDays });
-        }
-
-        if (cls === 'PSB') {
-          psbCount++;
-          kabelPsb += kbl;
-          tekDetail[tek].psb++;
-          areaKabel[area].psb += kbl;
-          areaKabel[area].cntPsb++;
-        } else {
-          if (cls === 'ADMIN') adminCount++; else gangguanCount++;
-          kabelMaint += kbl;
-          tekDetail[tek].maint++;
-          areaGangguan[area] = (areaGangguan[area] || 0) + 1;
-          rootCauseMap[rc] = (rootCauseMap[rc] || 0) + 1;
-          areaKabel[area].maint += kbl;
-          areaKabel[area].cntMaint++;
-        }
-      });
-
-      const nonPsbCount = total - psbCount;
-      const totalKabel = kabelPsb + kabelMaint;
-      const topAreaEntry = Object.entries(areaGangguan).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
-      const topRootEntry = Object.entries(rootCauseMap).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
-
-      // HALAMAN 1
+      // HALAMAN 1: EXECUTIVE SUMMARY
       drawHeader('EXECUTIVE SUMMARY', 1);
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(10.5);
       doc.setFont('helvetica', 'bold');
-      doc.text('1. RINGKASAN EKSEKUTIF OPERASIONAL', 12, 34);
+      doc.text('1. RINGKASAN EKSEKUTIF OPERASIONAL (TERVALIDASI)', 12, 34);
 
-      const narrative = `Pada cakupan laporan ini tercatat sebanyak ${total.toLocaleString('id-ID')} tiket layanan dengan tingkat penyelesaian (Completion Rate) sebesar ${pct(selesai, total)} (${selesai.toLocaleString('id-ID')} selesai). Saat ini terdapat ${(open + pending).toLocaleString('id-ID')} tiket aktif/backlog yang memerlukan tindak lanjut lapangan (${open} OPEN dan ${pending} PENDING). Dari sisi komposisi layanan, aktivasi baru (PSB) menyumbang ${psbCount.toLocaleString('id-ID')} tiket (${pct(psbCount, total)}), sedangkan gangguan & maintenance sebesar ${nonPsbCount.toLocaleString('id-ID')} tiket (${pct(nonPsbCount, total)}) dengan titik gangguan tertinggi di area ${topAreaEntry[0]} (${topAreaEntry[1]} tiket) dan penyebab dominan ${topRootEntry[0]}.`;
+      const narrative = `Pada cakupan laporan ini tercatat sebanyak ${stats.total.toLocaleString('id-ID')} tiket layanan dengan tingkat penyelesaian (Completion Rate) sebesar ${pct(stats.selesai, stats.total)} (${stats.selesai.toLocaleString('id-ID')} selesai), rata-rata waktu penyelesaian (MTTR) ${stats.mttrHours.toFixed(1).replace('.', ',')} jam, dan kepatuhan SLA ${stats.slaRate.toFixed(1).replace('.', ',')}%. Terdapat ${(stats.open + stats.pending).toLocaleString('id-ID')} tiket backlog aktif (${stats.open} OPEN, ${stats.pending} PENDING). Gangguan teknis murni tercatat ${stats.gangguan.toLocaleString('id-ID')} tiket dengan titik tertinggi di area ${topAreaEntry[0]} (${topAreaEntry[1]} tiket) dan penyebab dominan ${topRootEntry[0]}.`;
 
       doc.setFillColor(248, 250, 252);
       doc.setDrawColor(203, 213, 225);
-      doc.roundedRect(12, 37, 186, 26, 2, 2, 'FD');
+      doc.roundedRect(12, 37, 186, 27, 2, 2, 'FD');
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.5);
       doc.setTextColor(51, 65, 85);
@@ -1242,22 +1336,22 @@
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(10.5);
       doc.setFont('helvetica', 'bold');
-      doc.text('2. SCORECARD INDIKATOR KINERJA UTAMA (KPI)', 12, 72);
+      doc.text('2. SCORECARD INDIKATOR KINERJA UTAMA (KPI)', 12, 73);
 
       const kpis = [
-        { title: 'TOTAL TIKET MASUK', val: total.toLocaleString('id-ID'), sub: 'Akumulasi Seluruh Layanan', color: [37, 99, 235] },
-        { title: 'TIKET SELESAI (RESOLVED)', val: `${selesai.toLocaleString('id-ID')} (${pct(selesai, total)})`, sub: 'Tingkat Penyelesaian Tim', color: [5, 150, 105] },
-        { title: 'BACKLOG (OPEN / PENDING)', val: (open + pending).toLocaleString('id-ID'), sub: `Open: ${open} | Pending: ${pending}`, color: [217, 119, 6] },
-        { title: 'AKTIVASI BARU (PSB)', val: `${psbCount.toLocaleString('id-ID')} (${pct(psbCount, total)})`, sub: 'Pertumbuhan Pelanggan Baru', color: [79, 70, 229] },
-        { title: 'GANGGUAN & MAINTENANCE', val: `${nonPsbCount.toLocaleString('id-ID')} (${pct(nonPsbCount, total)})`, sub: `Teknis: ${gangguanCount} | Admin: ${adminCount}`, color: [225, 29, 72] },
-        { title: 'TOTAL PEMAKAIAN KABEL DC', val: `${totalKabel.toLocaleString('id-ID')} M`, sub: `PSB: ${kabelPsb.toLocaleString('id-ID')} M | Maint: ${kabelMaint.toLocaleString('id-ID')} M`, color: [8, 145, 178] }
+        { title: 'TOTAL TIKET & KEPATUHAN SLA', val: `${stats.total.toLocaleString('id-ID')} (SLA ${stats.slaRate.toFixed(1).replace('.', ',')}%)`, sub: `MTTR Penyelesaian: ${stats.mttrHours.toFixed(1).replace('.', ',')} Jam`, color: [37, 99, 235] },
+        { title: 'TIKET SELESAI (RESOLVED)', val: `${stats.selesai.toLocaleString('id-ID')} (${pct(stats.selesai, stats.total)})`, sub: 'Tingkat Penyelesaian Tim', color: [5, 150, 105] },
+        { title: 'BACKLOG AKTIF (OPEN / PENDING)', val: (stats.open + stats.pending).toLocaleString('id-ID'), sub: `Open: ${stats.open} | Pending: ${stats.pending}`, color: [217, 119, 6] },
+        { title: 'AKTIVASI BARU (PSB)', val: `${stats.psb.toLocaleString('id-ID')} (${pct(stats.psb, stats.total)})`, sub: `Perubahan Layanan: ${stats.perubahan} tiket`, color: [79, 70, 229] },
+        { title: 'GANGGUAN TEKNIS MURNI', val: `${stats.gangguan.toLocaleString('id-ID')} (${pct(stats.gangguan, stats.total)})`, sub: `Administrasi / Isolir: ${stats.admin} tiket`, color: [225, 29, 72] },
+        { title: 'TOTAL PEMAKAIAN KABEL DC', val: `${totalKabel.toLocaleString('id-ID')} M`, sub: `PSB: ${stats.kabelPsb.toLocaleString('id-ID')} M | Maint: ${stats.kabelMaint.toLocaleString('id-ID')} M`, color: [8, 145, 178] }
       ];
 
       kpis.forEach((k, idx) => {
         const col = idx % 3;
         const row = Math.floor(idx / 3);
         const x = 12 + col * 63;
-        const y = 76 + row * 26;
+        const y = 77 + row * 26;
 
         doc.setFillColor(255, 255, 255);
         doc.setDrawColor(203, 213, 225);
@@ -1270,7 +1364,7 @@
         doc.setTextColor(100, 116, 139);
         doc.text(k.title, x + 3, y + 6.5);
 
-        doc.setFontSize(11);
+        doc.setFontSize(10.5);
         doc.setTextColor(...k.color);
         doc.text(k.val, x + 3, y + 13.5);
 
@@ -1283,83 +1377,97 @@
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(10.5);
       doc.setFont('helvetica', 'bold');
-      doc.text('3. RINGKASAN KOMPOSISI LAYANAN & STATUS', 12, 137);
+      doc.text('3. RINGKASAN KOMPOSISI 4 KLASIFIKASI LAYANAN & STATUS', 12, 138);
 
       doc.autoTable({
-        startY: 140,
+        startY: 141,
         margin: { left: 12, right: 12 },
-        head: [['Klasifikasi / Status Tiket', 'Jumlah Tiket', 'Persentase', 'Keterangan Operasional']],
+        head: [['Klasifikasi / Status Tiket', 'Jumlah Tiket', 'Persentase', 'Keterangan Validasi']],
         body: [
-          ['Aktivasi Pelanggan Baru (PSB)', psbCount, pct(psbCount, total), `Total penarikan kabel baru: ${kabelPsb.toLocaleString('id-ID')} Meter`],
-          ['Gangguan Teknis Jaringan', gangguanCount, pct(gangguanCount, total), `Perbaikan dropcore, redaman/LOS, perangkat ONT`],
-          ['Administrasi / Isolir / Tagihan', adminCount, pct(adminCount, total), `Buka isolir & penyesuaian administrasi pelanggan`],
-          ['Status: SELESAI', selesai, pct(selesai, total), 'Tiket telah ditutup dan dikonfirmasi selesai'],
-          ['Status: OPEN & PENDING (Backlog)', open + pending, pct(open + pending, total), `${open} tiket Open (antrean baru), ${pending} tiket Pending`]
+          ['1. Aktivasi Pelanggan Baru (PSB)', stats.psb, pct(stats.psb, stats.total), `Kabel PSB: ${stats.kabelPsb.toLocaleString('id-ID')} M (${stats.psbSelesaiTanpaKabel} tkt selesai tanpa input kabel)`],
+          ['2. Gangguan Teknis Murni', stats.gangguan, pct(stats.gangguan, stats.total), `Kerusakan jaringan/ONT/redaman (Kabel Maint: ${stats.kabelMaint.toLocaleString('id-ID')} M)`],
+          ['3. Perubahan Layanan (Relokasi/Upgrade/Cabut)', stats.perubahan, pct(stats.perubahan, stats.total), 'Dipisahkan dari gangguan agar rasio gangguan murni akurat'],
+          ['4. Administrasi / Isolir / Billing', stats.admin, pct(stats.admin, stats.total), 'Buka isolir & konfirmasi pembayaran pelanggan'],
+          ['Status: SELESAI', stats.selesai, pct(stats.selesai, stats.total), `Rata-rata waktu penyelesaian: ${stats.mttrHours.toFixed(1).replace('.', ',')} jam`],
+          ['Status: OPEN & PENDING (Backlog)', stats.open + stats.pending, pct(stats.open + stats.pending, stats.total), `${stats.open} tiket Open, ${stats.pending} tiket Pending`]
         ],
         theme: 'grid',
-        headStyles: { fillColor: [30, 41, 59], fontSize: 8 },
-        bodyStyles: { fontSize: 8 }
+        headStyles: { fillColor: [30, 41, 59], fontSize: 7.8 },
+        bodyStyles: { fontSize: 7.8 }
       });
 
       if (notes) {
-        const ny = doc.lastAutoTable.finalY + 8;
-        doc.setFontSize(10);
+        const ny = doc.lastAutoTable.finalY + 7;
+        doc.setFontSize(9.5);
         doc.setFont('helvetica', 'bold');
         doc.setTextColor(15, 23, 42);
         doc.text('4. AGENDA & ARAHAN RAPAT', 12, ny);
         doc.setFillColor(254, 252, 232);
         doc.setDrawColor(253, 224, 71);
-        doc.roundedRect(12, ny + 3, 186, 32, 2, 2, 'FD');
-        doc.setFontSize(8.5);
+        doc.roundedRect(12, ny + 3, 186, 28, 2, 2, 'FD');
+        doc.setFontSize(8.2);
         doc.setFont('helvetica', 'normal');
         doc.setTextColor(66, 32, 6);
-        doc.text(doc.splitTextToSize(notes, 178), 16, ny + 9);
+        doc.text(doc.splitTextToSize(notes, 178), 16, ny + 8.5);
       }
 
-      // HALAMAN 2
+      // HALAMAN 2: RAPOR LENGKAP TEKNISI (TERMASUK MTTR & SLA %)
       doc.addPage();
-      drawHeader('RAPOR PERFORMA & BEBAN KERJA TEKNISI', 2);
+      drawHeader('RAPOR PERFORMA, MTTR & KEPATUHAN SLA TEKNISI', 2);
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(10.5);
       doc.setFont('helvetica', 'bold');
-      doc.text('EVALUASI PRODUKTIVITAS & PENYELESAIAN TIKET PER TEKNISI', 12, 34);
+      doc.text('EVALUASI PRODUKTIVITAS & KECEPATAN PENYELESAIAN PER TEKNISI', 12, 34);
 
-      const tekBody = Object.entries(tekDetail)
+      const tekBody = Object.entries(stats.teknisi)
         .sort((a, b) => b[1].total - a[1].total)
-        .map(([nama, d], i) => [
-          i + 1, nama, d.total, pct(d.total, total), d.psb, d.maint, d.selesai, d.backlog, pct(d.selesai, d.total), `${d.kabel.toLocaleString('id-ID')} M`
-        ]);
+        .map(([nama, d], i) => {
+          const avgHr = d.durCnt ? `${(d.durSum / d.durCnt).toFixed(1).replace('.', ',')}j` : '-';
+          const slaPct = d.slaEval ? `${((d.slaPass / d.slaEval) * 100).toFixed(0)}%` : '-';
+          return [
+            i + 1,
+            nama,
+            Number.isInteger(d.total) ? d.total : d.total.toFixed(1),
+            Number.isInteger(d.psb) ? d.psb : d.psb.toFixed(1),
+            Number.isInteger(d.gangguan) ? d.gangguan : d.gangguan.toFixed(1),
+            Number.isInteger(d.selesai) ? d.selesai : d.selesai.toFixed(1),
+            Number.isInteger(d.backlog) ? d.backlog : d.backlog.toFixed(1),
+            avgHr,
+            slaPct,
+            `${Math.round(d.kabel).toLocaleString('id-ID')} M`
+          ];
+        });
 
       doc.autoTable({
         startY: 38,
         margin: { left: 12, right: 12 },
-        head: [['No', 'Nama Teknisi', 'Total', 'Share', 'PSB', 'Maint', 'Selesai', 'Backlog', 'Rate %', 'Kabel DC']],
+        head: [['No', 'Nama Teknisi', 'Total', 'PSB', 'Ggn', 'Selesai', 'Backlog', 'MTTR', 'SLA %', 'Kabel DC']],
         body: tekBody,
         theme: 'striped',
-        headStyles: { fillColor: [6, 95, 70], fontSize: 7.8 },
-        bodyStyles: { fontSize: 7.8 },
+        headStyles: { fillColor: [6, 95, 70], fontSize: 7.5 },
+        bodyStyles: { fontSize: 7.5 },
         columnStyles: {
           0: { halign: 'center', width: 9 },
           2: { halign: 'right', fontStyle: 'bold' },
           3: { halign: 'right' },
           4: { halign: 'right' },
-          5: { halign: 'right' },
-          6: { halign: 'right', textColor: [5, 150, 105] },
-          7: { halign: 'right', textColor: [225, 29, 72] },
-          8: { halign: 'right', fontStyle: 'bold' },
+          5: { halign: 'right', textColor: [5, 150, 105] },
+          6: { halign: 'right', textColor: [225, 29, 72] },
+          7: { halign: 'right' },
+          8: { halign: 'right', fontStyle: 'bold', textColor: [37, 99, 235] },
           9: { halign: 'right' }
         }
       });
 
-      // HALAMAN 3
+      // HALAMAN 3: HOTSPOT GANGGUAN MURNI, ROOT CAUSE & AUDIT KABEL
       doc.addPage();
-      drawHeader('ANALISA AREA GANGGUAN, ROOT CAUSE & AUDIT MATERIAL', 3);
+      drawHeader('ANALISA GANGGUAN MURNI, ROOT CAUSE & AUDIT MATERIAL', 3);
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
-      doc.text('A. TOP 10 AREA GANGGUAN JARINGAN (NON-PSB)', 12, 34);
+      doc.text('A. TOP 10 AREA GANGGUAN TEKNIS MURNI', 12, 34);
 
-      const areaGangguanBody = Object.entries(areaGangguan).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([ar, cnt], idx) => [idx + 1, ar, cnt, pct(cnt, nonPsbCount)]);
+      const areaGangguanBody = Object.entries(stats.areaGangguan).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([ar, cnt], idx) => [idx + 1, ar, cnt, pct(cnt, stats.gangguan)]);
       doc.autoTable({
         startY: 37,
         margin: { left: 12, right: 108 },
@@ -1370,8 +1478,8 @@
         bodyStyles: { fontSize: 7.5 }
       });
 
-      doc.text('B. TOP 10 ROOT CAUSE (PENYEBAB GANGGUAN)', 108, 34);
-      const rootBody = Object.entries(rootCauseMap).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([rc, cnt], idx) => [idx + 1, rc, cnt, pct(cnt, nonPsbCount)]);
+      doc.text('B. TOP 10 ROOT CAUSE GANGGUAN', 108, 34);
+      const rootBody = Object.entries(stats.rootCause).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([rc, cnt], idx) => [idx + 1, rc, cnt, pct(cnt, stats.gangguan)]);
       doc.autoTable({
         startY: 37,
         margin: { left: 108, right: 12 },
@@ -1385,9 +1493,9 @@
       const auditY = Math.max(doc.lastAutoTable.finalY + 10, 132);
       doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
-      doc.text('C. AUDIT PEMAKAIAN KABEL DROPCORE PER AREA (PSB VS MAINTENANCE)', 12, auditY);
+      doc.text('C. AUDIT PEMAKAIAN KABEL DROPCORE PER AREA (HANYA TIKET TERISI > 0 M)', 12, auditY);
 
-      const kabelAreaBody = Object.entries(areaKabel)
+      const kabelAreaBody = Object.entries(stats.areaKabel)
         .filter(([, v]) => v.psb > 0 || v.maint > 0)
         .sort((a, b) => (b[1].psb + b[1].maint) - (a[1].psb + a[1].maint))
         .slice(0, 12)
@@ -1406,18 +1514,18 @@
         bodyStyles: { fontSize: 7.8 }
       });
 
-      // HALAMAN 4
+      // HALAMAN 4: BACKLOG & PENGESAHAN
       doc.addPage();
       drawHeader('DAFTAR TINDAK LANJUT TIKET BACKLOG & PENGESAHAN', 4);
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(10);
       doc.setFont('helvetica', 'bold');
-      doc.text(`DAFTAR TIKET BELUM SELESAI / BACKLOG (${backlogRows.length} TIKET AKTIF)`, 12, 34);
+      doc.text(`DAFTAR TIKET BELUM SELESAI / BACKLOG (${stats.backlog.length} TIKET AKTIF)`, 12, 34);
 
-      const backlogBody = backlogRows
-        .sort((a, b) => b.ageDays - a.ageDays)
+      const backlogBody = stats.backlog
+        .sort((a, b) => b._m.ageDays - a._m.ageDays)
         .slice(0, 35)
-        .map(t => [t.id_tiket, `${t.ageDays} hr`, t.nama_pelanggan, t.area, t.keluhan_pelanggan, (t.status || 'OPEN').toUpperCase(), t.penugasan_kepada || '-']);
+        .map(t => [t.id_tiket, `${t._m.ageDays} hr`, t.nama_pelanggan, t._m.area, t.keluhan_pelanggan, t._m.status, t.penugasan_kepada || '-']);
 
       doc.autoTable({
         startY: 38,
@@ -1452,7 +1560,7 @@
       doc.text('Supervisor Operasional', 168, sigY + 23, { align: 'center' });
 
       closeModal('report-modal');
-      doc.save(`Executive_Report_RSK_${fArea}_${fBulan}_${new Date().toISOString().slice(0, 10)}.pdf`);
+      doc.save(`Executive_Report_Valid_RSK_${fArea}_${fBulan}_${new Date().toISOString().slice(0, 10)}.pdf`);
     }
 
     // =========================================================================
@@ -1491,6 +1599,11 @@
 
         document.getElementById('db-dot').className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
         state.categories = resKat.data || [];
+        state.kpiMap = {};
+        state.categories.forEach(c => {
+          state.kpiMap[String(c.nama_kategori || '').trim().toUpperCase()] = Number(c.kpi_jam) || 24;
+        });
+
         state.allTechnicians = resTek.data || [];
         state.technicians = state.allTechnicians.filter(t => t.aktif).map(t => t.nama_teknisi);
         if (resSet.data) state.settings = resSet.data;
@@ -1498,7 +1611,7 @@
 
         const customAreas = JSON.parse(localStorage.getItem('rsk_custom_areas') || '[]');
         const areaSet = new Set([...state.areas, ...customAreas]);
-        state.tickets.forEach(t => { if (t.area) areaSet.add(t.area.toUpperCase()); });
+        state.tickets.forEach(t => { if (t.area) areaSet.add(String(t.area).trim().toUpperCase()); });
         state.areas = Array.from(areaSet).sort();
 
         const waOk = state.settings.wa_enabled && state.settings.wa_token && state.settings.wa_group_id;
@@ -1506,7 +1619,7 @@
           ? 'w-2 h-2 rounded-full bg-emerald-400'
           : 'w-2 h-2 rounded-full bg-rose-400';
 
-        const activeCount = state.tickets.filter(t => (t.status || '').toUpperCase() !== 'SELESAI').length;
+        const activeCount = state.tickets.filter(t => normalizeStatus(t.status) !== 'SELESAI').length;
         document.getElementById('badge-active-count').textContent = activeCount;
 
         populateDropdowns();
@@ -1522,22 +1635,6 @@
     // =========================================================================
     // EXECUTIVE DASHBOARD RENDERING
     // =========================================================================
-    function classifyTicket(t) {
-      const rc = (t.root_cause || '').toUpperCase();
-      const kl = (t.keluhan_pelanggan || '').toUpperCase();
-      if (rc.includes('AKTIVASI') || kl.includes('PSB')) return 'PSB';
-      if (rc.includes('ISOLIR') || rc.includes('ADMIN') || kl.includes('ISOLIR') || kl.includes('TAGIHAN')) return 'ADMIN';
-      return 'GANGGUAN';
-    }
-
-    function getMonthKey(iso) {
-      if (!iso) return 'Unknown';
-      const d = new Date(iso);
-      if (isNaN(d)) return 'Unknown';
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-      return `${months[d.getMonth()]}-${d.getFullYear()}`;
-    }
-
     function populateDropdowns() {
       const fArea = document.getElementById('filter-area');
       const dArea = document.getElementById('area-options');
@@ -1560,13 +1657,15 @@
 
       const dashBulan = document.getElementById('dash-filter-bulan');
       const prevDashBulan = dashBulan.value;
-      const monthSet = new Set();
+      const monthMap = new Map();
       state.tickets.forEach(t => {
-        const mk = getMonthKey(t.waktu_lapor);
-        if (mk !== 'Unknown') monthSet.add(mk);
+        const info = getChronologicalMonthInfo(t.waktu_lapor);
+        if (!monthMap.has(info.key)) monthMap.set(info.key, info.sortVal);
       });
-      dashBulan.innerHTML = '<option value="ALL">SEMUA PERIODE (2026)</option>';
-      Array.from(monthSet).forEach(m => {
+      const sortedMonths = Array.from(monthMap.entries()).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+
+      dashBulan.innerHTML = '<option value="ALL">SEMUA PERIODE</option>';
+      sortedMonths.forEach(m => {
         dashBulan.innerHTML += `<option value="${m}">${m}</option>`;
       });
       dashBulan.value = prevDashBulan || 'ALL';
@@ -1604,133 +1703,110 @@
     function renderDashboard() {
       const fArea = document.getElementById('dash-filter-area').value;
       const rows = getFilteredDashboardRows();
+      const stats = runAnalytics(rows);
+      const totalKabel = stats.kabelPsb + stats.kabelMaint;
+      const totalTktKabel = stats.tktKabelPsb + stats.tktKabelMaint;
 
-      const total = rows.length;
-      let selesai = 0, open = 0, pending = 0;
-      let psbCount = 0, gangguanCount = 0, adminCount = 0;
-      let kabelPsb = 0, kabelMaint = 0;
-      let tiketKabelPsb = 0, tiketKabelMaint = 0;
+      document.getElementById('d-total').textContent = stats.total.toLocaleString('id-ID');
+      document.getElementById('d-sla-badge').textContent = `SLA: ${stats.slaRate.toFixed(1).replace('.', ',')}%`;
+      document.getElementById('d-total-sub').textContent = `MTTR Penyelesaian: ${stats.mttrHours.toFixed(1).replace('.', ',')} Jam (${stats.durationCount} tkt terukur)`;
 
-      const areaGangguanMap = {};
-      const rootCauseMap = {};
-      const areaPsbMap = {};
-      const areaKabelMap = {};
-      const teknisiMap = {};
+      document.getElementById('d-selesai').textContent = stats.selesai.toLocaleString('id-ID');
+      document.getElementById('d-selesai-sub').textContent = `Tingkat Selesai: ${pct(stats.selesai, stats.total)}`;
 
-      rows.forEach(t => {
-        const st = (t.status || 'OPEN').toUpperCase();
-        if (st === 'SELESAI') selesai++;
-        else if (st === 'PENDING') pending++;
-        else open++;
+      document.getElementById('d-proses').textContent = (stats.open + stats.pending).toLocaleString('id-ID');
+      document.getElementById('d-proses-sub').textContent = `Open: ${stats.open} | Pending: ${stats.pending}`;
 
-        const cls = classifyTicket(t);
-        const area = (t.area || 'LAINNYA').toUpperCase();
-        const rc = (t.root_cause || 'LAINNYA').toUpperCase();
-        const tek = (t.penugasan_kepada || 'BELUM DITUGASKAN').toUpperCase();
-        const kbl = Number(t.material_kabel_dc) || 0;
+      document.getElementById('d-psb').textContent = stats.psb.toLocaleString('id-ID');
+      document.getElementById('d-psb-sub').textContent = `Rasio PSB: ${pct(stats.psb, stats.total)} | Perubahan Layanan: ${stats.perubahan}`;
 
-        if (!areaKabelMap[area]) areaKabelMap[area] = { psb: 0, maint: 0 };
+      document.getElementById('d-nonpsb').textContent = stats.gangguan.toLocaleString('id-ID');
+      document.getElementById('d-nonpsb-sub').textContent = `Gangguan Murni: ${pct(stats.gangguan, stats.total)} | Admin/Isolir: ${stats.admin}`;
 
-        if (cls === 'PSB') {
-          psbCount++;
-          kabelPsb += kbl;
-          if (kbl > 0) tiketKabelPsb++;
-          if (!areaPsbMap[area]) areaPsbMap[area] = { count: 0, kabel: 0 };
-          areaPsbMap[area].count++;
-          areaPsbMap[area].kabel += kbl;
-          areaKabelMap[area].psb += kbl;
-        } else {
-          if (cls === 'ADMIN') adminCount++;
-          else gangguanCount++;
-
-          kabelMaint += kbl;
-          if (kbl > 0) tiketKabelMaint++;
-          areaGangguanMap[area] = (areaGangguanMap[area] || 0) + 1;
-          rootCauseMap[rc] = (rootCauseMap[rc] || 0) + 1;
-          areaKabelMap[area].maint += kbl;
-        }
-
-        teknisiMap[tek] = (teknisiMap[tek] || 0) + 1;
-      });
-
-      const nonPsbCount = total - psbCount;
-      const totalKabel = kabelPsb + kabelMaint;
-      const totalTiketKabel = tiketKabelPsb + tiketKabelMaint;
-
-      document.getElementById('d-total').textContent = total.toLocaleString('id-ID');
-      document.getElementById('d-selesai').textContent = selesai.toLocaleString('id-ID');
-      document.getElementById('d-selesai-sub').textContent = `Tingkat Selesai: ${pct(selesai, total)}`;
-      document.getElementById('d-proses').textContent = (open + pending).toLocaleString('id-ID');
-      document.getElementById('d-proses-sub').textContent = `Open: ${open} | Pending: ${pending}`;
-      document.getElementById('d-psb').textContent = psbCount.toLocaleString('id-ID');
-      document.getElementById('d-psb-sub').textContent = `Rasio PSB: ${pct(psbCount, total)} dari Total Tiket`;
-      document.getElementById('d-nonpsb').textContent = nonPsbCount.toLocaleString('id-ID');
-      document.getElementById('d-nonpsb-sub').textContent = `Rasio Gangguan: ${pct(nonPsbCount, total)} dari Total Tiket`;
       document.getElementById('d-kabel').textContent = `${totalKabel.toLocaleString('id-ID')} M`;
-      document.getElementById('d-kabel-sub').textContent = `PSB: ${kabelPsb.toLocaleString('id-ID')} M (${pct(kabelPsb, totalKabel)}) | Maint: ${kabelMaint.toLocaleString('id-ID')} M (${pct(kabelMaint, totalKabel)})`;
+      document.getElementById('d-kabel-audit-badge').textContent = `${stats.psbSelesaiTanpaKabel} PSB 0M`;
+      document.getElementById('d-kabel-sub').textContent = `PSB: ${stats.kabelPsb.toLocaleString('id-ID')} M (${pct(stats.kabelPsb, totalKabel)}) | Maint: ${stats.kabelMaint.toLocaleString('id-ID')} M (${pct(stats.kabelMaint, totalKabel)})`;
 
-      const topAreaGangguan = Object.entries(areaGangguanMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const topAreaGangguan = Object.entries(stats.areaGangguan).sort((a, b) => b[1] - a[1]).slice(0, 5);
       document.getElementById('tbl-top-area-gangguan').innerHTML = topAreaGangguan.map(([ar, cnt]) => `
-        <tr><td class="py-2 px-3 font-medium">${ar}</td><td class="py-2 px-3 text-right font-semibold">${cnt}</td><td class="py-2 px-3 text-right theme-muted">${pct(cnt, nonPsbCount)}</td></tr>
+        <tr><td class="py-2 px-3 font-medium">${ar}</td><td class="py-2 px-3 text-right font-semibold">${cnt}</td><td class="py-2 px-3 text-right theme-muted">${pct(cnt, stats.gangguan)}</td></tr>
       `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
 
-      const topRoot = Object.entries(rootCauseMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const topRoot = Object.entries(stats.rootCause).sort((a, b) => b[1] - a[1]).slice(0, 5);
       document.getElementById('tbl-top-root').innerHTML = topRoot.map(([rc, cnt]) => `
-        <tr><td class="py-2 px-3 font-medium">${rc}</td><td class="py-2 px-3 text-right font-semibold">${cnt}</td><td class="py-2 px-3 text-right theme-muted">${pct(cnt, nonPsbCount)}</td></tr>
+        <tr><td class="py-2 px-3 font-medium">${rc}</td><td class="py-2 px-3 text-right font-semibold">${cnt}</td><td class="py-2 px-3 text-right theme-muted">${pct(cnt, stats.gangguan)}</td></tr>
       `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
 
       document.getElementById('tbl-kategori-status').innerHTML = `
-        <tr><td class="py-2 px-3">Aktivasi Pelanggan (PSB)</td><td class="py-2 px-3 text-right font-semibold">${psbCount}</td><td class="py-2 px-3 text-right theme-muted">${pct(psbCount, total)}</td></tr>
-        <tr><td class="py-2 px-3">Gangguan Teknis Jaringan</td><td class="py-2 px-3 text-right font-semibold">${gangguanCount}</td><td class="py-2 px-3 text-right theme-muted">${pct(gangguanCount, total)}</td></tr>
-        <tr><td class="py-2 px-3">Administrasi / Isolir</td><td class="py-2 px-3 text-right font-semibold">${adminCount}</td><td class="py-2 px-3 text-right theme-muted">${pct(adminCount, total)}</td></tr>
-        <tr class="bg-emerald-500/10"><td class="py-2 px-3 font-semibold text-emerald-600">Status: SELESAI</td><td class="py-2 px-3 text-right font-bold text-emerald-600">${selesai}</td><td class="py-2 px-3 text-right text-emerald-600">${pct(selesai, total)}</td></tr>
-        <tr class="bg-amber-500/10"><td class="py-2 px-3 font-semibold text-amber-600">Status: OPEN / PENDING</td><td class="py-2 px-3 text-right font-bold text-amber-600">${open + pending}</td><td class="py-2 px-3 text-right text-amber-600">${pct(open + pending, total)}</td></tr>
+        <tr><td class="py-2 px-3">Aktivasi Baru (PSB)</td><td class="py-2 px-3 text-right font-semibold">${stats.psb}</td><td class="py-2 px-3 text-right theme-muted">${pct(stats.psb, stats.total)}</td></tr>
+        <tr><td class="py-2 px-3">Gangguan Teknis Murni</td><td class="py-2 px-3 text-right font-semibold">${stats.gangguan}</td><td class="py-2 px-3 text-right theme-muted">${pct(stats.gangguan, stats.total)}</td></tr>
+        <tr><td class="py-2 px-3">Perubahan Layanan</td><td class="py-2 px-3 text-right font-semibold">${stats.perubahan}</td><td class="py-2 px-3 text-right theme-muted">${pct(stats.perubahan, stats.total)}</td></tr>
+        <tr><td class="py-2 px-3">Administrasi / Isolir</td><td class="py-2 px-3 text-right font-semibold">${stats.admin}</td><td class="py-2 px-3 text-right theme-muted">${pct(stats.admin, stats.total)}</td></tr>
+        <tr class="bg-emerald-500/10"><td class="py-2 px-3 font-semibold text-emerald-600">Status: SELESAI</td><td class="py-2 px-3 text-right font-bold text-emerald-600">${stats.selesai}</td><td class="py-2 px-3 text-right text-emerald-600">${pct(stats.selesai, stats.total)}</td></tr>
+        <tr class="bg-amber-500/10"><td class="py-2 px-3 font-semibold text-amber-600">Status: OPEN / PENDING</td><td class="py-2 px-3 text-right font-bold text-amber-600">${stats.open + stats.pending}</td><td class="py-2 px-3 text-right text-amber-600">${pct(stats.open + stats.pending, stats.total)}</td></tr>
       `;
 
-      const topPsb = Object.entries(areaPsbMap).sort((a, b) => b[1].count - a[1].count).slice(0, 6);
+      const topPsb = Object.entries(stats.areaPsb).sort((a, b) => b[1].count - a[1].count).slice(0, 6);
       document.getElementById('tbl-top-psb').innerHTML = topPsb.map(([ar, obj]) => `
         <tr><td class="py-2 px-3 font-medium">${ar}</td><td class="py-2 px-3 text-right font-semibold">${obj.count}</td><td class="py-2 px-3 text-right text-blue-600 font-semibold">${obj.kabel.toLocaleString('id-ID')} M</td></tr>
       `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
 
-      const bulanOrder = ['Jun-2026', 'Jul-2026', 'Agu-2026', 'Sep-2026', 'Okt-2026', 'Nov-2026', 'Des-2026'];
-      const bulanStats = {};
-      bulanOrder.forEach(b => bulanStats[b] = { psb: 0, nonPsb: 0 });
+      const bulanMap = new Map();
       state.tickets.forEach(t => {
-        if (fArea !== 'ALL' && (t.area || '').toUpperCase() !== fArea) return;
-        const mk = getMonthKey(t.waktu_lapor);
-        if (!bulanStats[mk]) bulanStats[mk] = { psb: 0, nonPsb: 0 };
-        if (classifyTicket(t) === 'PSB') bulanStats[mk].psb++;
-        else bulanStats[mk].nonPsb++;
+        if (fArea !== 'ALL' && String(t.area || '').trim().toUpperCase() !== fArea) return;
+        const info = getChronologicalMonthInfo(t.waktu_lapor);
+        if (!bulanMap.has(info.key)) bulanMap.set(info.key, { sortVal: info.sortVal, psb: 0, ggn: 0, lain: 0 });
+        const item = bulanMap.get(info.key);
+        const cls = classifyTicket(t);
+        if (cls === 'PSB') item.psb++;
+        else if (cls === 'GANGGUAN') item.ggn++;
+        else item.lain++;
       });
 
-      const activeMonths = Object.keys(bulanStats);
-      document.getElementById('tbl-bulanan').innerHTML = activeMonths.map(b => `
-        <tr><td class="py-2 px-3 font-medium">${b}</td><td class="py-2 px-3 text-right text-indigo-500 font-semibold">${bulanStats[b].psb}</td><td class="py-2 px-3 text-right text-rose-500 font-semibold">${bulanStats[b].nonPsb}</td></tr>
+      const sortedBulanEntries = Array.from(bulanMap.entries()).sort((a, b) => a[1].sortVal - b[1].sortVal);
+      document.getElementById('tbl-bulanan').innerHTML = sortedBulanEntries.map(([b, d]) => `
+        <tr>
+          <td class="py-2 px-3 font-medium">${b}</td>
+          <td class="py-2 px-3 text-right text-indigo-500 font-semibold">${d.psb}</td>
+          <td class="py-2 px-3 text-right text-rose-500 font-semibold">${d.ggn}</td>
+          <td class="py-2 px-3 text-right theme-muted">${d.lain}</td>
+        </tr>
       `).join('');
 
-      const topTek = Object.entries(teknisiMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
-      document.getElementById('tbl-teknisi').innerHTML = topTek.map(([tk, cnt]) => `
-        <tr><td class="py-2 px-3 font-medium">${tk}</td><td class="py-2 px-3 text-right font-semibold">${cnt}</td><td class="py-2 px-3 text-right theme-muted">${pct(cnt, total)}</td></tr>
-      `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
+      const topTek = Object.entries(stats.teknisi).sort((a, b) => b[1].total - a[1].total).slice(0, 8);
+      document.getElementById('tbl-teknisi').innerHTML = topTek.map(([tk, d]) => {
+        const slaTxt = d.slaEval ? `${((d.slaPass / d.slaEval) * 100).toFixed(0)}%` : '-';
+        const totTxt = Number.isInteger(d.total) ? d.total : d.total.toFixed(1);
+        const selTxt = Number.isInteger(d.selesai) ? d.selesai : d.selesai.toFixed(1);
+        return `
+          <tr>
+            <td class="py-2 px-3 font-medium">${tk}</td>
+            <td class="py-2 px-3 text-right font-semibold">${totTxt}</td>
+            <td class="py-2 px-3 text-right text-emerald-600 font-semibold">${selTxt}</td>
+            <td class="py-2 px-3 text-right text-blue-600 font-bold">${slaTxt}</td>
+          </tr>
+        `;
+      }).join('') || '<tr><td colspan="4" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
 
-      const avgPsb = tiketKabelPsb ? (kabelPsb / tiketKabelPsb).toFixed(1).replace('.', ',') : '0,0';
-      const avgMaint = tiketKabelMaint ? (kabelMaint / tiketKabelMaint).toFixed(1).replace('.', ',') : '0,0';
-      const avgTot = totalTiketKabel ? (totalKabel / totalTiketKabel).toFixed(1).replace('.', ',') : '0,0';
+      const avgPsb = stats.tktKabelPsb ? (stats.kabelPsb / stats.tktKabelPsb).toFixed(1).replace('.', ',') : '0,0';
+      const avgMaint = stats.tktKabelMaint ? (stats.kabelMaint / stats.tktKabelMaint).toFixed(1).replace('.', ',') : '0,0';
+      const avgTot = totalTktKabel ? (totalKabel / totalTktKabel).toFixed(1).replace('.', ',') : '0,0';
 
-      document.getElementById('k-psb-m').textContent = `${kabelPsb.toLocaleString('id-ID')} M`;
-      document.getElementById('k-psb-sub').textContent = `Tiket: ${tiketKabelPsb} | Rata2: ${avgPsb} M/Tkt (${pct(kabelPsb, totalKabel)})`;
-      document.getElementById('k-maint-m').textContent = `${kabelMaint.toLocaleString('id-ID')} M`;
-      document.getElementById('k-maint-sub').textContent = `Tiket: ${tiketKabelMaint} | Rata2: ${avgMaint} M/Tkt (${pct(kabelMaint, totalKabel)})`;
+      document.getElementById('k-unlogged-info').textContent = `${stats.psbSelesaiTanpaKabel} tiket PSB selesai belum diinput meter kabel (0 M)`;
+      document.getElementById('k-psb-m').textContent = `${stats.kabelPsb.toLocaleString('id-ID')} M`;
+      document.getElementById('k-psb-sub').textContent = `Terisi Kabel: ${stats.tktKabelPsb} tkt | Rata2: ${avgPsb} M/Tkt`;
+      document.getElementById('k-maint-m').textContent = `${stats.kabelMaint.toLocaleString('id-ID')} M`;
+      document.getElementById('k-maint-sub').textContent = `Terisi Kabel: ${stats.tktKabelMaint} tkt | Rata2: ${avgMaint} M/Tkt`;
       document.getElementById('k-tot-m').textContent = `${totalKabel.toLocaleString('id-ID')} M`;
-      document.getElementById('k-tot-sub').textContent = `Tiket: ${totalTiketKabel} | Rata2: ${avgTot} M/Tkt (100%)`;
+      document.getElementById('k-tot-sub').textContent = `Total Terisi: ${totalTktKabel} tkt | Rata2: ${avgTot} M/Tkt`;
 
       document.getElementById('tbl-kabel-efisiensi').innerHTML = `
-        <tr><td class="py-2 px-3">Aktivasi Pelanggan (PSB)</td><td class="py-2 px-3 text-right">${tiketKabelPsb}</td><td class="py-2 px-3 text-right font-semibold">${kabelPsb.toLocaleString('id-ID')} M</td><td class="py-2 px-3 text-right">${avgPsb} M</td></tr>
-        <tr><td class="py-2 px-3">Maintenance (Gangguan)</td><td class="py-2 px-3 text-right">${tiketKabelMaint}</td><td class="py-2 px-3 text-right font-semibold">${kabelMaint.toLocaleString('id-ID')} M</td><td class="py-2 px-3 text-right">${avgMaint} M</td></tr>
-        <tr class="theme-subtle font-bold"><td class="py-2 px-3">Total Pemakaian Kabel</td><td class="py-2 px-3 text-right">${totalTiketKabel}</td><td class="py-2 px-3 text-right">${totalKabel.toLocaleString('id-ID')} M</td><td class="py-2 px-3 text-right">${avgTot} M</td></tr>
+        <tr><td class="py-2 px-3">Aktivasi Pelanggan (PSB)</td><td class="py-2 px-3 text-right">${stats.tktKabelPsb}</td><td class="py-2 px-3 text-right font-semibold">${stats.kabelPsb.toLocaleString('id-ID')} M</td><td class="py-2 px-3 text-right">${avgPsb} M</td></tr>
+        <tr><td class="py-2 px-3">Maintenance & Perubahan</td><td class="py-2 px-3 text-right">${stats.tktKabelMaint}</td><td class="py-2 px-3 text-right font-semibold">${stats.kabelMaint.toLocaleString('id-ID')} M</td><td class="py-2 px-3 text-right">${avgMaint} M</td></tr>
+        <tr class="theme-subtle font-bold"><td class="py-2 px-3">Total Pemakaian Kabel</td><td class="py-2 px-3 text-right">${totalTktKabel}</td><td class="py-2 px-3 text-right">${totalKabel.toLocaleString('id-ID')} M</td><td class="py-2 px-3 text-right">${avgTot} M</td></tr>
       `;
 
-      const topKabelAreas = Object.entries(areaKabelMap)
+      const topKabelAreas = Object.entries(stats.areaKabel)
         .filter(([, v]) => v.psb > 0 || v.maint > 0)
         .sort((a, b) => (b[1].psb + b[1].maint) - (a[1].psb + a[1].maint))
         .slice(0, 6);
@@ -1739,23 +1815,24 @@
         <tr><td class="py-2 px-3 font-medium">${ar}</td><td class="py-2 px-3 text-right font-semibold text-blue-600">${v.psb.toLocaleString('id-ID')} M</td><td class="py-2 px-3 text-right font-semibold text-amber-600">${v.maint.toLocaleString('id-ID')} M</td></tr>
       `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Belum ada pemakaian kabel</td></tr>';
 
-      renderCharts(activeMonths, bulanStats, psbCount, gangguanCount, adminCount);
+      renderCharts(sortedBulanEntries, stats);
     }
 
-    function renderCharts(months, bulanStats, psbCount, gangguanCount, adminCount) {
+    function renderCharts(sortedBulanEntries, stats) {
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
       const textColor = isDark ? '#cbd5e1' : '#475569';
       const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(203, 213, 225, 0.5)';
 
+      const labels = sortedBulanEntries.map(x => x[0]);
       const ctxTren = document.getElementById('chart-tren');
       if (trenChartInstance) trenChartInstance.destroy();
       trenChartInstance = new Chart(ctxTren, {
         type: 'bar',
         data: {
-          labels: months,
+          labels,
           datasets: [
-            { label: 'Aktivasi PSB', data: months.map(m => bulanStats[m].psb), backgroundColor: '#4f46e5', borderRadius: 5 },
-            { label: 'Gangguan Non-PSB', data: months.map(m => bulanStats[m].nonPsb), backgroundColor: '#e11d48', borderRadius: 5 }
+            { label: 'Aktivasi PSB', data: sortedBulanEntries.map(x => x[1].psb), backgroundColor: '#4f46e5', borderRadius: 5 },
+            { label: 'Gangguan Teknis Murni', data: sortedBulanEntries.map(x => x[1].ggn), backgroundColor: '#e11d48', borderRadius: 5 }
           ]
         },
         options: {
@@ -1774,8 +1851,8 @@
       katChartInstance = new Chart(ctxKat, {
         type: 'doughnut',
         data: {
-          labels: ['Aktivasi PSB', 'Gangguan Teknis', 'Admin / Isolir'],
-          datasets: [{ data: [psbCount, gangguanCount, adminCount], backgroundColor: ['#4f46e5', '#e11d48', '#f59e0b'], borderWidth: 0 }]
+          labels: ['Aktivasi PSB', 'Gangguan Murni', 'Perubahan Layanan', 'Admin / Isolir'],
+          datasets: [{ data: [stats.psb, stats.gangguan, stats.perubahan, stats.admin], backgroundColor: ['#4f46e5', '#e11d48', '#0891b2', '#f59e0b'], borderWidth: 0 }]
         },
         options: {
           responsive: true,
@@ -1789,9 +1866,8 @@
     // OPERASIONAL TIKET & WABLAS
     // =========================================================================
     function formatDisplayTime(iso) {
-      if (!iso) return '-';
-      const d = new Date(iso);
-      if (isNaN(d)) return iso;
+      const d = parseFlexibleDate(iso);
+      if (!d) return iso || '-';
       return d.toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }).slice(0, 16);
     }
 
@@ -1802,11 +1878,11 @@
       const tk = document.getElementById('filter-teknisi').value;
 
       const filtered = state.tickets.filter(t => {
-        const status = (t.status || 'OPEN').toUpperCase();
+        const status = normalizeStatus(t.status);
         if (st === 'ACTIVE' && status === 'SELESAI') return false;
         if (st !== 'ALL' && st !== 'ACTIVE' && status !== st) return false;
-        if (ar && (t.area || '').toUpperCase() !== ar) return false;
-        if (tk && (t.penugasan_kepada || '').toUpperCase() !== tk) return false;
+        if (ar && String(t.area || '').trim().toUpperCase() !== ar) return false;
+        if (tk && !splitTechnicians(t.penugasan_kepada).includes(tk)) return false;
         if (q) {
           const hay = `${t.nama_pelanggan} ${t.id_pelanggan} ${t.id_tiket} ${t.keluhan_pelanggan} ${t.area}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -1823,7 +1899,8 @@
       }
 
       container.innerHTML = filtered.slice(0, 150).map(t => {
-        const status = (t.status || 'OPEN').toUpperCase();
+        const status = normalizeStatus(t.status);
+        const cls = classifyTicket(t);
         const badge = status === 'OPEN' ? 'bg-rose-500/15 text-rose-600' :
                       status === 'PENDING' ? 'bg-amber-500/15 text-amber-600' : 'bg-emerald-500/15 text-emerald-600';
         return `
@@ -1833,6 +1910,7 @@
                 <span class="px-2 py-0.5 rounded-md text-xs font-bold ${badge}">${status}</span>
                 <span class="text-xs font-mono theme-muted">${t.id_tiket}</span>
                 <span class="text-xs theme-subtle px-2 py-0.5 rounded-md font-semibold border">${t.area}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 font-bold">${cls}</span>
               </div>
               <div class="font-bold">${t.nama_pelanggan} <span class="font-normal text-xs theme-muted">(${t.id_pelanggan || 'Non-ID'})</span></div>
               <div class="text-xs theme-muted">
@@ -1879,7 +1957,7 @@
         document.getElementById('f-keluhan').value = t.keluhan_pelanggan;
         document.getElementById('f-root').value = t.root_cause || '';
         document.getElementById('f-teknisi').value = t.penugasan_kepada || '';
-        document.getElementById('f-status').value = (t.status || 'OPEN').toUpperCase();
+        document.getElementById('f-status').value = normalizeStatus(t.status);
         document.getElementById('f-prioritas').value = t.prioritas || 'MEDIUM';
         document.getElementById('f-kabel').value = t.material_kabel_dc || '';
         document.getElementById('f-solusi').value = t.solusi || '';
@@ -1900,7 +1978,7 @@
 
       try {
         const mode = document.getElementById('f-mode').value;
-        const statusVal = document.getElementById('f-status').value.toUpperCase();
+        const statusVal = normalizeStatus(document.getElementById('f-status').value);
         const nowIso = new Date().toISOString();
 
         if (mode === 'NEW') {
@@ -1954,7 +2032,7 @@
 
           const waText = buildWaText(data);
           let waSent = null;
-          if ((existing.status || '').toUpperCase() !== statusVal) {
+          if (normalizeStatus(existing.status) !== statusVal) {
             waSent = await triggerWaWebhook(waText);
           }
           closeModal('ticket-modal');
@@ -2054,7 +2132,7 @@
 
     function buildWaText(t) {
       return [
-        `*INFO TIKET [${(t.status || 'OPEN').toUpperCase()}]*`,
+        `*INFO TIKET [${normalizeStatus(t.status)}]*`,
         `*ID Tiket:* ${t.id_tiket}`,
         `*Pelanggan:* ${t.nama_pelanggan} (${t.id_pelanggan || '-'})`,
         `*Area:* ${t.area}`,
@@ -2062,7 +2140,7 @@
         `*Keluhan:* ${t.keluhan_pelanggan}`,
         `*Prioritas:* ${t.prioritas || 'MEDIUM'}`,
         `*Teknisi:* ${t.penugasan_kepada || '-'}`,
-        `*Status:* ${(t.status || 'OPEN').toUpperCase()}`,
+        `*Status:* ${normalizeStatus(t.status)}`,
         `*Root Cause:* ${t.root_cause || '-'}`,
         `*Solusi:* ${t.solusi || '-'}`
       ].join('\n');
@@ -2098,15 +2176,22 @@
 
     function exportCsvBackup() {
       if (!state.tickets.length) return;
-      const headers = ['no_urut','id_tiket','nama_pelanggan','id_pelanggan','waktu_lapor','dikirim_oleh','area','keluhan_pelanggan','root_cause','solusi','material_kabel_dc','prioritas','penugasan_kepada','status','tanggal_selesai','keterangan'];
+      const headers = ['no_urut','id_tiket','nama_pelanggan','id_pelanggan','waktu_lapor','dikirim_oleh','area','keluhan_pelanggan','klasifikasi_valid','root_cause','solusi','material_kabel_dc','prioritas','penugasan_kepada','status_valid','tanggal_selesai','durasi_jam','keterangan'];
       const rows = [headers.join(',')];
       state.tickets.forEach(t => {
-        rows.push(headers.map(h => `"${String(t[h] ?? '').replace(/"/g, '""')}"`).join(','));
+        const m = computeTicketMetrics(t);
+        const enriched = {
+          ...t,
+          klasifikasi_valid: m.cls,
+          status_valid: m.status,
+          durasi_jam: m.durationHours !== null ? m.durationHours.toFixed(2) : ''
+        };
+        rows.push(headers.map(h => `"${String(enriched[h] ?? '').replace(/"/g, '""')}"`).join(','));
       });
       const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `RSK_TICKETING_BACKUP_${new Date().toISOString().slice(0,10)}.csv`;
+      a.download = `RSK_TICKETING_VALIDATED_${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
     }
 
