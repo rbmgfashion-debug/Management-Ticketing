@@ -297,7 +297,7 @@
           <!-- Grafik Tren Laporan Gangguan Masuk & Komplain Berulang per Bulan -->
           <div class="lg:col-span-5 theme-subtle p-3 rounded-xl border">
             <div class="text-[11px] font-bold uppercase mb-2">📊 Tren Laporan Gangguan Masuk & Repeat Order per Bulan</div>
-            <div class="h-64">
+            <div class="relative h-64 w-full">
               <canvas id="chart-repeat-bulanan"></canvas>
             </div>
           </div>
@@ -1921,15 +1921,15 @@
       renderCharts(sortedBulanEntries, stats);
     }
 
-    function renderRepeatComplaintsSection(stats) {
+function renderRepeatComplaintsSection(stats) {
       const minThreshold = Number(document.getElementById('repeat-min-filter')?.value || 2);
-      const allCust = Object.values(stats.customerComplaints);
+      const allCust = Object.values(stats.customerComplaints || {});
       const repeatersCount = allCust.filter(c => c.total >= 2).length;
       document.getElementById('repeat-badge-summary').textContent = `${repeatersCount} Konsumen Komplain Berulang (>=2x)`;
 
       const filteredCust = allCust
         .filter(c => c.total >= minThreshold)
-        .sort((a, b) => b.total - a.total || (b.lastDate - a.lastDate))
+        .sort((a, b) => b.total - a.total || ((b.lastDate || 0) - (a.lastDate || 0)))
         .slice(0, 25);
 
       const tbody = document.getElementById('tbl-repeat-customers');
@@ -1942,11 +1942,11 @@
           }).join('');
 
         const topCause = Object.entries(c.causes).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
-        const escapedName = c.nama.replace(/'/g, "\'");
+        const escapedName = c.nama.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
         return `
           <tr class="hover:bg-slate-500/5">
             <td class="py-2 px-3">
-              <button onclick="jumpToCustomerTickets('${escapedName}')" class="text-left font-bold text-blue-600 hover:underline">
+              <button type="button" onclick="jumpToCustomerTickets('${escapedName}')" class="text-left font-bold text-blue-600 hover:underline">
                 ${c.nama}
               </button>
               <div class="text-[10px] theme-muted font-mono">${c.idPel}</div>
@@ -1961,6 +1961,81 @@
             <td class="py-2 px-3 text-[11px] theme-muted">${topCause}</td>
           </tr>
         `;
+      }).join('') || `<tr><td colspan="5" class="py-6 text-center theme-muted">Tidak ada konsumen dengan minimal ${minThreshold}x laporan gangguan pada filter ini.</td></tr>`;
+
+      // Render Grafik Tren Bulanan: Total Laporan Gangguan Masuk vs Konsumen Repeat Order (>=2x di bulan tsb)
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const textColor = isDark ? '#cbd5e1' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(203, 213, 225, 0.5)';
+
+      const sortedMonths = Object.entries(stats.monthlyComplaints || {})
+        .sort((a, b) => a[1].sortVal - b[1].sortVal);
+
+      const labels = sortedMonths.map(x => x[0]);
+      const totalReportsData = sortedMonths.map(x => x[1].totalReports);
+      const uniqueCustData = sortedMonths.map(x => Object.keys(x[1].customerCounts).length);
+      const repeatReportsData = sortedMonths.map(x => {
+        return Object.values(x[1].customerCounts)
+          .filter(cnt => cnt >= 2)
+          .reduce((sum, cnt) => sum + cnt, 0);
+      });
+
+      const ctxRep = document.getElementById('chart-repeat-bulanan');
+      if (!ctxRep) return;
+      if (repeatChartInstance) {
+        repeatChartInstance.destroy();
+        repeatChartInstance = null;
+      }
+
+      repeatChartInstance = new Chart(ctxRep, {
+        type: 'bar',
+        data: {
+          labels: labels.length ? labels : ['Belum Ada Data'],
+          datasets: [
+            {
+              type: 'line',
+              label: 'Konsumen Unik Terdampak',
+              data: uniqueCustData.length ? uniqueCustData : [0],
+              borderColor: '#2563eb',
+              backgroundColor: '#2563eb',
+              borderWidth: 2.5,
+              tension: 0.3,
+              pointRadius: 3.5,
+              fill: false,
+              order: 0
+            },
+            {
+              type: 'bar',
+              label: 'Laporan Komplain Berulang (>=2x/bln)',
+              data: repeatReportsData.length ? repeatReportsData : [0],
+              backgroundColor: '#f59e0b',
+              borderRadius: 4,
+              order: 1
+            },
+            {
+              type: 'bar',
+              label: 'Total Laporan Gangguan Masuk',
+              data: totalReportsData.length ? totalReportsData : [0],
+              backgroundColor: 'rgba(225, 29, 72, 0.82)',
+              borderRadius: 4,
+              order: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 10 } } }
+          },
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: textColor, font: { size: 10 }, precision: 0 }, grid: { color: gridColor } }
+          }
+        }
+      });
+    }
       }).join('') || `<tr><td colspan="5" class="py-6 text-center theme-muted">Tidak ada konsumen dengan minimal ${minThreshold}x laporan gangguan pada filter ini.</td></tr>`;
 
       // Render Grafik Tren Bulanan: Total Laporan Gangguan Masuk vs Konsumen Repeat Order (>=2x di bulan tsb)
