@@ -617,24 +617,45 @@
       if (initSupabase()) loadAllData();
     }
 
+   async function fetchAllTickets() {
+      let allRows = [];
+      let from = 0;
+      const step = 1000;
+
+      while (true) {
+        const { data, error } = await sbClient
+          .from('tickets')
+          .select('*')
+          .order('id', { ascending: false })
+          .range(from, from + step - 1);
+
+        if (error) throw error;
+        if (!data || data.length === 0) break;
+
+        allRows = allRows.concat(data);
+        if (data.length < step) break; // Sudah mencapai halaman terakhir
+        from += step;
+      }
+
+      return allRows;
+    }
+
     async function loadAllData() {
       if (!sbClient && !initSupabase()) return;
 
       try {
-        const [resKat, resTek, resSet, resTkt] = await Promise.all([
+        const [resKat, resTek, resSet, allTickets] = await Promise.all([
           sbClient.from('master_kategori').select('*').order('kode'),
           sbClient.from('master_teknisi').select('*').eq('aktif', true).order('nama_teknisi'),
           sbClient.from('app_settings').select('*').eq('id', 1).maybeSingle(),
-          sbClient.from('tickets').select('*').order('id', { ascending: false }).limit(3000)
+          fetchAllTickets()
         ]);
-
-        if (resTkt.error) throw resTkt.error;
 
         document.getElementById('db-dot').className = 'w-2 h-2 rounded-full bg-emerald-400';
         state.categories = resKat.data || [];
         state.technicians = (resTek.data || []).map(t => t.nama_teknisi);
         if (resSet.data) state.settings = resSet.data;
-        state.tickets = resTkt.data || [];
+        state.tickets = allTickets;
 
         const areaSet = new Set(state.areas);
         state.tickets.forEach(t => { if (t.area) areaSet.add(t.area.toUpperCase()); });
@@ -656,7 +677,7 @@
         alert('Gagal terhubung ke Supabase: ' + err.message);
       }
     }
-
+    
     function classifyTicket(t) {
       const rc = (t.root_cause || '').toUpperCase();
       const kl = (t.keluhan_pelanggan || '').toUpperCase();
