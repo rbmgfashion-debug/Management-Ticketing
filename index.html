@@ -271,6 +271,61 @@
         </div>
       </div>
 
+      <!-- ===================================================================== -->
+      <!-- PANEL BARU: TREN KONSUMEN SERING KOMPLAIN GANGGUAN (PER BULAN)        -->
+      <!-- ===================================================================== -->
+      <div class="theme-card p-4 rounded-2xl shadow-sm border space-y-3 border-t-4 border-t-rose-600">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
+          <div>
+            <h3 class="text-xs font-bold uppercase flex items-center gap-1.5">
+              <span>🔁 Tren Konsumen Sering Komplain Gangguan Teknis (Per Bulan)</span>
+              <span id="repeat-badge-summary" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600">0 Konsumen Berulang</span>
+            </h3>
+            <p class="text-[11px] theme-muted mt-0.5">Mendeteksi pelanggan dengan laporan gangguan teknis berulang (&ge; 2 laporan) serta tren jumlah laporan gangguan masuk tiap bulan.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-[11px] font-semibold theme-muted">Minimal Komplain:</label>
+            <select id="repeat-min-filter" onchange="renderDashboard()" class="theme-subtle border rounded-lg px-2.5 py-1 text-xs font-semibold">
+              <option value="2" selected>&ge; 2x Laporan Gangguan</option>
+              <option value="3">&ge; 3x Laporan Gangguan</option>
+              <option value="1">Semua Pelanggan (Top 10)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+          <!-- Grafik Tren Laporan Gangguan Masuk & Komplain Berulang per Bulan -->
+          <div class="lg:col-span-5 theme-subtle p-3 rounded-xl border">
+            <div class="text-[11px] font-bold uppercase mb-2">📊 Tren Laporan Gangguan Masuk & Repeat Order per Bulan</div>
+            <div class="h-64">
+              <canvas id="chart-repeat-bulanan"></canvas>
+            </div>
+          </div>
+
+          <!-- Tabel Konsumen Sering Komplain + Rincian per Bulan -->
+          <div class="lg:col-span-7 border rounded-xl overflow-hidden">
+            <div class="bg-rose-900 text-white px-3.5 py-2 text-xs font-bold uppercase flex justify-between items-center">
+              <span>Daftar Konsumen Sering Komplain & Sebaran Bulanan</span>
+              <span class="text-[10px] font-normal text-rose-200">Klik nama untuk filter di Operasional Tiket</span>
+            </div>
+            <div class="overflow-x-auto max-h-72">
+              <table class="w-full text-xs">
+                <thead class="theme-subtle theme-muted border-b sticky top-0">
+                  <tr>
+                    <th class="text-left py-2 px-3">Pelanggan (ID)</th>
+                    <th class="text-left py-2 px-3">Area</th>
+                    <th class="text-right py-2 px-3">Total Ggn</th>
+                    <th class="text-left py-2 px-3">Rincian Laporan per Bulan</th>
+                    <th class="text-left py-2 px-3">Keluhan / Root Cause Dominan</th>
+                  </tr>
+                </thead>
+                <tbody id="tbl-repeat-customers" class="divide-y divide-slate-200/50"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Tabel Rekapitulasi Baris 1 -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
@@ -864,15 +919,13 @@
     // =========================================================================
     // KREDENSIAL SUPABASE PERMANEN (ISI SEKALI DI SINI - TANPA POPUP UNTUK TIM)
     // =========================================================================
- // =========================================================================
-    // KREDENSIAL SUPABASE PERMANEN (ISI SEKALI DI SINI - TANPA POPUP UNTUK TIM)
-    // =========================================================================
     const SUPABASE_URL = 'https://ijxlrcinsqrzsiimlzxg.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30';
 
     const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     let trenChartInstance = null;
     let katChartInstance = null;
+    let repeatChartInstance = null;
 
     let state = {
       tickets: [],
@@ -944,6 +997,7 @@
       const parts = str.split(/\s*(?:&|\/|,|\+|\bDAN\b)\s*/).map(s => s.trim()).filter(Boolean);
       return parts.length ? parts : ['BELUM DITUGASKAN'];
     }
+
     function computeTicketMetrics(t) {
       const status = normalizeStatus(t.status);
       const cls = classifyTicket(t);
@@ -982,7 +1036,9 @@
         slaEvaluated: 0, slaPassed: 0,
         totalDurationHours: 0, durationCount: 0,
         areaGangguan: {}, rootCause: {}, areaPsb: {}, areaKabel: {},
-        teknisi: {}, backlog: []
+        teknisi: {}, backlog: [],
+        customerComplaints: {},
+        monthlyComplaints: {}
       };
 
       rows.forEach(t => {
@@ -1022,6 +1078,40 @@
             res.gangguan++;
             res.areaGangguan[m.area] = (res.areaGangguan[m.area] || 0) + 1;
             res.rootCause[m.rc] = (res.rootCause[m.rc] || 0) + 1;
+
+            // Pelacakan Konsumen Sering Komplain Gangguan per Bulan
+            const rawName = String(t.nama_pelanggan || 'TANPA NAMA').trim().toUpperCase();
+            const rawId = String(t.id_pelanggan || '').trim().toUpperCase();
+            const custKey = (rawId && rawId !== '-' && rawId !== 'NON-ID' && rawId !== 'NULL')
+              ? `${rawId}::${rawName}`
+              : `${rawName}::${m.area}`;
+
+            if (!res.customerComplaints[custKey]) {
+              res.customerComplaints[custKey] = {
+                nama: rawName,
+                idPel: rawId && rawId !== '-' ? rawId : 'Non-ID',
+                area: m.area,
+                total: 0,
+                byMonth: {},
+                causes: {},
+                lastDate: m.laporDate
+              };
+            }
+            const cObj = res.customerComplaints[custKey];
+            cObj.total++;
+            const mKey = m.monthInfo.key;
+            if (!cObj.byMonth[mKey]) cObj.byMonth[mKey] = { count: 0, sortVal: m.monthInfo.sortVal };
+            cObj.byMonth[mKey].count++;
+            cObj.causes[m.rc] = (cObj.causes[m.rc] || 0) + 1;
+            if (m.laporDate && (!cObj.lastDate || m.laporDate > cObj.lastDate)) {
+              cObj.lastDate = m.laporDate;
+            }
+
+            if (!res.monthlyComplaints[mKey]) {
+              res.monthlyComplaints[mKey] = { sortVal: m.monthInfo.sortVal, totalReports: 0, customerCounts: {} };
+            }
+            res.monthlyComplaints[mKey].totalReports++;
+            res.monthlyComplaints[mKey].customerCounts[custKey] = (res.monthlyComplaints[mKey].customerCounts[custKey] || 0) + 1;
           } else if (m.cls === 'PERUBAHAN') {
             res.perubahan++;
           } else {
@@ -1080,6 +1170,14 @@
           : 'py-2.5 border-b-2 border-transparent text-white/70 hover:text-white flex items-center gap-1.5 transition';
       });
       if (tab === 'master') renderMasterData();
+    }
+
+    function jumpToCustomerTickets(customerName) {
+      switchTab('tickets');
+      document.getElementById('filter-status').value = 'ALL';
+      document.getElementById('filter-search').value = customerName;
+      renderTickets();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     // =========================================================================
@@ -1729,6 +1827,9 @@
       document.getElementById('d-kabel-audit-badge').textContent = `${stats.psbSelesaiTanpaKabel} PSB 0M`;
       document.getElementById('d-kabel-sub').textContent = `PSB: ${stats.kabelPsb.toLocaleString('id-ID')} M (${pct(stats.kabelPsb, totalKabel)}) | Maint: ${stats.kabelMaint.toLocaleString('id-ID')} M (${pct(stats.kabelMaint, totalKabel)})`;
 
+      // Render Panel Konsumen Sering Komplain Gangguan per Bulan
+      renderRepeatComplaintsSection(stats);
+
       const topAreaGangguan = Object.entries(stats.areaGangguan).sort((a, b) => b[1] - a[1]).slice(0, 5);
       document.getElementById('tbl-top-area-gangguan').innerHTML = topAreaGangguan.map(([ar, cnt]) => `
         <tr><td class="py-2 px-3 font-medium">${ar}</td><td class="py-2 px-3 text-right font-semibold">${cnt}</td><td class="py-2 px-3 text-right theme-muted">${pct(cnt, stats.gangguan)}</td></tr>
@@ -1818,6 +1919,112 @@
       `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Belum ada pemakaian kabel</td></tr>';
 
       renderCharts(sortedBulanEntries, stats);
+    }
+
+    function renderRepeatComplaintsSection(stats) {
+      const minThreshold = Number(document.getElementById('repeat-min-filter')?.value || 2);
+      const allCust = Object.values(stats.customerComplaints);
+      const repeatersCount = allCust.filter(c => c.total >= 2).length;
+      document.getElementById('repeat-badge-summary').textContent = `${repeatersCount} Konsumen Komplain Berulang (>=2x)`;
+
+      const filteredCust = allCust
+        .filter(c => c.total >= minThreshold)
+        .sort((a, b) => b.total - a.total || (b.lastDate - a.lastDate))
+        .slice(0, 25);
+
+      const tbody = document.getElementById('tbl-repeat-customers');
+      tbody.innerHTML = filteredCust.map(c => {
+        const monthBadges = Object.entries(c.byMonth)
+          .sort((a, b) => a[1].sortVal - b[1].sortVal)
+          .map(([mName, info]) => {
+            const isHigh = info.count >= 2;
+            return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold mr-1 mb-1 ${isHigh ? 'bg-rose-500/15 text-rose-600 border border-rose-500/30' : 'theme-subtle border theme-muted'}">${mName}: <b>${info.count}x</b></span>`;
+          }).join('');
+
+        const topCause = Object.entries(c.causes).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
+        const escapedName = c.nama.replace(/'/g, "\'");
+        return `
+          <tr class="hover:bg-slate-500/5">
+            <td class="py-2 px-3">
+              <button onclick="jumpToCustomerTickets('${escapedName}')" class="text-left font-bold text-blue-600 hover:underline">
+                ${c.nama}
+              </button>
+              <div class="text-[10px] theme-muted font-mono">${c.idPel}</div>
+            </td>
+            <td class="py-2 px-3 font-medium">${c.area}</td>
+            <td class="py-2 px-3 text-right">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${c.total >= 3 ? 'bg-rose-600 text-white' : 'bg-amber-500/20 text-amber-700'}">
+                ${c.total}x
+              </span>
+            </td>
+            <td class="py-2 px-3">${monthBadges}</td>
+            <td class="py-2 px-3 text-[11px] theme-muted">${topCause}</td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="5" class="py-6 text-center theme-muted">Tidak ada konsumen dengan minimal ${minThreshold}x laporan gangguan pada filter ini.</td></tr>`;
+
+      // Render Grafik Tren Bulanan: Total Laporan Gangguan Masuk vs Konsumen Repeat Order (>=2x di bulan tsb)
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const textColor = isDark ? '#cbd5e1' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(203, 213, 225, 0.5)';
+
+      const sortedMonths = Object.entries(stats.monthlyComplaints)
+        .sort((a, b) => a[1].sortVal - b[1].sortVal);
+
+      const labels = sortedMonths.map(x => x[0]);
+      const totalReportsData = sortedMonths.map(x => x[1].totalReports);
+      const uniqueCustData = sortedMonths.map(x => Object.keys(x[1].customerCounts).length);
+      const repeatReportsData = sortedMonths.map(x => {
+        return Object.values(x[1].customerCounts)
+          .filter(cnt => cnt >= 2)
+          .reduce((sum, cnt) => sum + cnt, 0);
+      });
+
+      const ctxRep = document.getElementById('chart-repeat-bulanan');
+      if (repeatChartInstance) repeatChartInstance.destroy();
+      repeatChartInstance = new Chart(ctxRep, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Total Laporan Gangguan Masuk',
+              data: totalReportsData,
+              backgroundColor: 'rgba(225, 29, 72, 0.78)',
+              borderRadius: 5,
+              order: 2
+            },
+            {
+              label: 'Laporan dari Komplain Berulang (>=2x/bln)',
+              data: repeatReportsData,
+              backgroundColor: '#f59e0b',
+              borderRadius: 5,
+              order: 1
+            },
+            {
+              label: 'Jumlah Konsumen Terdampak',
+              data: uniqueCustData,
+              type: 'line',
+              borderColor: '#2563eb',
+              backgroundColor: '#2563eb',
+              tension: 0.3,
+              pointRadius: 3,
+              order: 0
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 10 } } }
+          },
+          scales: {
+            x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: textColor, font: { size: 10 } }, grid: { color: gridColor } }
+          }
+        }
+      });
     }
 
     function renderCharts(sortedBulanEntries, stats) {
