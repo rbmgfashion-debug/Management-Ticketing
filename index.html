@@ -4,21 +4,48 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rajasa Network — Portal Operasional & Pusat Laporan</title>
-  <!-- jsPDF & AutoTable untuk Export PDF Rapat 4+ Halaman -->
+  <!-- Chart.js untuk Grafik Tren Bulanan & Kabel Dropcore -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- jsPDF & AutoTable untuk Export PDF Rapat 4 Halaman -->
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
   <!-- Supabase Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --primary: #0f2942;
-      --primary-light: #1e40af;
-      --accent: #ea580c;
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #cbd5e1;
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --accent: #0284c7;
+      --bg: #eff6ff;
+      --card: rgba(255, 255, 255, 0.94);
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #bfdbfe;
+      --header-bg: rgba(255, 255, 255, 0.78);
+    }
+
+    body[data-theme="emerald"] {
+      --primary: #047857;
+      --primary-dark: #064e3b;
+      --accent: #0d9488;
+      --bg: #ecfdf5;
+      --card: rgba(255, 255, 255, 0.94);
+      --text: #06281e;
+      --muted: #3f6255;
+      --border: #a7f3d0;
+      --header-bg: rgba(255, 255, 255, 0.78);
+    }
+
+    body[data-theme="dark"] {
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --accent: #22d3ee;
+      --bg: #0b1120;
+      --card: rgba(15, 23, 42, 0.92);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --header-bg: rgba(15, 23, 42, 0.76);
     }
 
     * { box-sizing: border-box; }
@@ -29,44 +56,68 @@
       background: var(--bg);
       color: var(--text);
       font-size: 13px;
+      transition: background 0.25s ease, color 0.25s ease;
     }
 
-    /* Topbar Rajasa Network */
-    .topbar {
-      background: var(--primary);
-      color: #ffffff;
+    /* Glassmorphism Header */
+    .glass-header {
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
       padding: 12px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 120;
     }
 
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-logo {
-      width: 36px; height: 36px;
-      background: var(--accent);
-      border-radius: 6px;
+    .brand-group { display: flex; align-items: center; gap: 12px; }
+    .company-logo {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #ffffff;
       display: flex; align-items: center; justify-content: center;
       font-weight: 800; font-size: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.12);
     }
-    .brand-title { font-weight: 700; font-size: 16px; letter-spacing: 0.5px; }
-    .brand-sub { font-size: 11px; color: #cbd5e1; }
+    .brand-name { font-weight: 800; font-size: 16px; color: var(--primary); letter-spacing: 0.4px; }
+    .brand-desc { font-size: 11px; color: var(--muted); }
 
-    .topbar-status { display: flex; gap: 8px; flex-wrap: wrap; }
-    .status-pill {
-      padding: 4px 10px;
-      border-radius: 999px;
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .theme-switcher { display: flex; gap: 4px; background: rgba(148,163,184,0.18); padding: 3px; border-radius: 8px; }
+    .theme-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .theme-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .pill-info {
+      padding: 5px 10px;
+      border-radius: 8px;
       font-size: 11px;
       font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card);
     }
-    .status-sync { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
-    .status-meta { background: rgba(255, 255, 255, 0.12); color: #f8fafc; }
 
     /* Navigation Tabs */
-    .nav-tabs {
-      background: #ffffff;
+    .nav-bar {
+      background: var(--card);
       border-bottom: 1px solid var(--border);
       padding: 0 24px;
       display: flex;
@@ -78,21 +129,22 @@
       border: none;
       border-bottom: 3px solid transparent;
       padding: 12px 16px;
-      font-weight: 600;
+      font-weight: 700;
       color: var(--muted);
       cursor: pointer;
       white-space: nowrap;
+      font-size: 12.5px;
     }
     .tab-btn.active {
       color: var(--primary);
-      border-bottom-color: var(--accent);
+      border-bottom-color: var(--primary);
     }
 
-    .container { max-width: 1200px; margin: 20px auto; padding: 0 16px; }
+    .container { max-width: 1260px; margin: 18px auto; padding: 0 16px; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    .panel-header {
+    .section-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -100,74 +152,100 @@
       flex-wrap: wrap;
       gap: 10px;
     }
-    .panel-header h2 { margin: 0; font-size: 17px; color: var(--primary); }
-    .panel-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .section-head h2 { margin: 0; font-size: 17px; color: var(--primary); }
 
-    .kpi-grid {
+    /* 6 Kartu KPI Utama Dashboard Executive */
+    .kpi-grid-6 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
       margin-bottom: 16px;
     }
-    .kpi-box {
+    @media (max-width: 960px) { .kpi-grid-6 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .kpi-grid-6 { grid-template-columns: 1fr; } }
+
+    .kpi-card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 14px;
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
     }
-    .kpi-box .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
-    .kpi-box .val { font-size: 22px; font-weight: 700; color: var(--primary); margin: 4px 0; }
-    .kpi-box .sub { font-size: 11px; color: #475569; }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; }
+    .kpi-title { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+    .kpi-badge { font-size: 11px; font-weight: 700; color: var(--primary); }
+    .kpi-num { font-size: 22px; font-weight: 800; margin: 6px 0 4px 0; color: var(--text); }
+    .kpi-note { font-size: 11px; color: var(--muted); }
 
-    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 12px;
       padding: 16px;
-      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
     }
     .card h3 { margin: 0 0 10px 0; font-size: 14px; color: var(--primary); }
 
+    .chart-box { position: relative; height: 220px; width: 100%; }
+
+    .dropcore-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .dc-mini {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: rgba(148,163,184,0.08);
+    }
+    .dc-mini .d-lbl { font-size: 10px; color: var(--muted); font-weight: 700; }
+    .dc-mini .d-val { font-size: 15px; font-weight: 800; color: var(--primary); margin-top: 2px; }
+
+    .table-wrap { overflow-x: auto; }
     .data-table { width: 100%; border-collapse: collapse; }
     .data-table th, .data-table td {
-      border-bottom: 1px solid #e2e8f0;
       padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
       text-align: left;
       font-size: 12px;
     }
-    .data-table th { background: #f8fafc; color: #334155; font-weight: 700; }
+    .data-table th { font-weight: 700; color: var(--muted); background: rgba(148,163,184,0.12); }
+
+    .btn {
+      padding: 7px 13px;
+      border: none;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-secondary { background: rgba(148,163,184,0.22); color: var(--text); }
+    .btn-accent { background: var(--accent); color: #ffffff; }
+    .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
 
     .input-control {
       padding: 6px 10px;
       border: 1px solid var(--border);
-      border-radius: 5px;
+      border-radius: 7px;
+      background: var(--card);
+      color: var(--text);
       font-size: 12px;
-      background: #ffffff;
     }
     .input-control.full { width: 100%; margin-top: 4px; }
     .form-group { margin-bottom: 10px; }
     .muted { color: var(--muted); font-size: 12px; }
 
-    .btn {
-      padding: 7px 14px;
-      border: none;
-      border-radius: 5px;
-      font-weight: 600;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .btn-primary { background: var(--primary); color: #ffffff; }
-    .btn-secondary { background: #e2e8f0; color: #1e293b; }
-    .btn-accent { background: var(--accent); color: #ffffff; }
-
-    /* Toolbar Pusat Laporan */
+    /* Pusat Laporan & Lembar Cetak A4 */
     .report-toolbar {
-      background: #ffffff;
+      background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 10px;
       padding: 12px 16px;
       margin-bottom: 16px;
       display: flex;
@@ -176,29 +254,29 @@
       flex-wrap: wrap;
       gap: 10px;
     }
-    .toolbar-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .toolbar-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
-    /* Lembar Cetak A4 */
     .print-sheet {
       background: #ffffff;
+      color: #0f172a;
       max-width: 210mm;
-      margin: 0 auto;
+      margin: 0 auto 18px auto;
       padding: 14mm;
-      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
-      font-size: 10.5px;
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      font-size: 10px;
       line-height: 1.4;
     }
     .sheet-header {
-      border-bottom: 2px solid var(--primary);
+      border-bottom: 2px solid #0f2942;
       padding-bottom: 8px;
       margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
       gap: 12px;
     }
-    .sheet-header h1 { margin: 0 0 3px 0; font-size: 14.5px; color: var(--primary); }
-    .sheet-company { font-size: 10.5px; color: #334155; }
-    .sheet-meta { text-align: right; font-size: 9.5px; color: #334155; }
+    .sheet-header h1 { margin: 0 0 3px 0; font-size: 14px; color: #0f2942; }
+    .sheet-meta { text-align: right; font-size: 9.2px; color: #334155; }
     .badge-print {
       display: inline-block;
       background: #e2e8f0;
@@ -208,141 +286,194 @@
       border-radius: 4px;
       margin-bottom: 2px;
     }
-
-    .sheet-kpi-strip {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-    .strip-item {
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      padding: 5px 7px;
-      border-radius: 4px;
-    }
-    .strip-item .s-lbl { font-size: 8.5px; color: #475569; font-weight: 700; text-transform: uppercase; }
-    .strip-item .s-val { font-size: 13px; font-weight: 700; color: var(--primary); }
-
     .sheet-section-title {
-      font-size: 11px;
+      font-size: 10.5px;
       text-transform: uppercase;
-      color: var(--primary);
-      border-left: 3px solid var(--accent);
+      color: #0f2942;
+      border-left: 3px solid #1d4ed8;
       padding-left: 6px;
-      margin: 8px 0 6px 0;
+      margin: 10px 0 6px 0;
     }
-
     .print-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
     .print-table th, .print-table td {
       border: 1px solid #94a3b8;
       padding: 5px 7px;
       vertical-align: top;
       text-align: left;
-      font-size: 9.5px;
+      font-size: 9.3px;
     }
-    .print-table th { background: var(--primary); color: #ffffff; }
+    .print-table th { background: #0f2942; color: #ffffff; }
     .print-table th small { color: #cbd5e1; font-weight: 400; }
     .print-table tr:nth-child(even) { background: #f8fafc; }
     .print-table ul, .print-box ul { margin: 0; padding-left: 14px; }
-
     .two-col-print { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; margin-bottom: 12px; }
-    .print-box { border: 1px solid #cbd5e1; padding: 7px 9px; border-radius: 4px; background: #fafafa; font-size: 9.5px; }
-    .print-box h4 { margin: 0 0 4px 0; font-size: 10px; color: var(--primary); text-transform: uppercase; }
-
+    .print-box { border: 1px solid #cbd5e1; padding: 7px 9px; border-radius: 4px; background: #fafafa; font-size: 9.3px; }
+    .print-box h4 { margin: 0 0 4px 0; font-size: 9.8px; color: #0f2942; text-transform: uppercase; }
     .sign-row { display: flex; justify-content: space-between; text-align: center; margin-top: 14px; }
-    .sign-col { width: 30%; font-size: 9.5px; }
+    .sign-col { width: 30%; font-size: 9.3px; }
     .sign-gap { height: 42px; }
     .sign-line { border-top: 1px solid #334155; padding-top: 3px; font-weight: 700; }
-
     .sheet-footer-note {
       margin-top: 10px;
       padding-top: 5px;
       border-top: 1px dashed #94a3b8;
-      font-size: 8.8px;
+      font-size: 8.6px;
       color: #475569;
+    }
+
+    /* Mode Tampilan Laporan: Default Summaries Brief, Laporan Lengkap muncul saat diklik */
+    #full-report-container { display: none; }
+    body.show-full-report #full-report-container { display: block; }
+    body.show-full-report #brief-summary-container { display: none; }
+
+    .full-report-banner {
+      max-width: 210mm;
+      margin: 0 auto 10px auto;
+      background: #dbeafe;
+      color: #1e3a8a;
+      border: 1px solid #93c5fd;
+      border-radius: 8px;
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 600;
     }
 
     @page { size: A4 portrait; margin: 11mm; }
 
     @media print {
-      body { background: #ffffff; }
+      body { background: #ffffff !important; color: #0f172a !important; }
       .no-print { display: none !important; }
       .container { margin: 0; padding: 0; max-width: 100%; }
       .tab-panel { display: none !important; }
       #tab-reports { display: block !important; }
-      .print-sheet { box-shadow: none; margin: 0; padding: 0; max-width: 100%; }
+      .print-sheet { box-shadow: none; margin: 0; padding: 0; max-width: 100%; border-radius: 0; }
       tr { page-break-inside: avoid; }
     }
   </style>
 </head>
-<body>
+<body data-theme="blue">
 
-  <!-- Header Portal Rajasa Network -->
-  <header class="topbar no-print">
-    <div class="brand">
-      <div class="brand-logo">RN</div>
+  <!-- Header Glassmorphism Rajasa Network -->
+  <header class="glass-header no-print">
+    <div class="brand-group">
+      <div class="company-logo">RN</div>
       <div>
-        <div class="brand-title">RAJASA NETWORK</div>
-        <div class="brand-sub">PT Rajasa Sinergi Komunikasi &bull; Portal Operasional & Ticketing</div>
+        <div class="brand-name">RAJASA NETWORK</div>
+        <div class="brand-desc">PT Rajasa Sinergi Komunikasi &bull; Dashboard Executive & Ticketing</div>
       </div>
     </div>
-    <div class="topbar-status">
-      <span id="db-status-badge" class="status-pill status-sync">● Data Sinkron (05 Des 2026)</span>
-      <span id="last-print-badge" class="status-pill status-meta">Laporan Terakhir: Belum Dicetak</span>
+
+    <div class="header-actions">
+      <div class="theme-switcher" title="Pilih Tema Warna">
+        <button type="button" class="theme-btn active" data-theme-btn="blue">Blue</button>
+        <button type="button" class="theme-btn" data-theme-btn="emerald">Emerald</button>
+        <button type="button" class="theme-btn" data-theme-btn="dark">Dark</button>
+      </div>
+      <span class="pill-info" id="sync-status-pill">Sinkron: 05 Des 2026</span>
+      <span class="pill-info" id="last-print-pill">Laporan Terakhir: Belum Dicetak</span>
     </div>
   </header>
 
-  <!-- Navigasi 4 Tab Utama -->
-  <nav class="nav-tabs no-print">
-    <button class="tab-btn active" data-tab="dashboard">📊 Dashboard Eksekutif</button>
-    <button class="tab-btn" data-tab="ticketing">🎫 Operasional Tiket</button>
-    <button class="tab-btn" data-tab="reports">🖨️ Pusat Laporan</button>
-    <button class="tab-btn" data-tab="master">⚙️ Master Data</button>
+  <!-- Navigasi 4 Tab -->
+  <nav class="nav-bar no-print">
+    <button type="button" class="tab-btn active" data-tab="dashboard">📊 Dashboard Executive</button>
+    <button type="button" class="tab-btn" data-tab="ticketing">🎫 Operasional Tiket</button>
+    <button type="button" class="tab-btn" data-tab="reports">🖨️ Pusat Laporan</button>
+    <button type="button" class="tab-btn" data-tab="master">⚙️ Master Data</button>
   </nav>
 
   <main class="container">
 
-    <!-- TAB 1: DASHBOARD EKSEKUTIF -->
+    <!-- TAB 1: DASHBOARD EXECUTIVE -->
     <section id="tab-dashboard" class="tab-panel active no-print">
-      <div class="panel-header">
-        <h2>Ringkasan Eksekutif Operasional</h2>
-        <div class="panel-actions">
-          <button class="btn btn-primary" onclick="switchTab('reports')">Buka Pusat Laporan Cetak &rarr;</button>
+      <div class="section-head">
+        <h2>Dashboard Executive — Performa Operasional & SLA</h2>
+        <div>
+          <button type="button" class="btn btn-primary" onclick="switchTab('reports')">Buka Pusat Laporan &rarr;</button>
         </div>
       </div>
-      <div class="kpi-grid" id="dashboard-kpis"></div>
-      <div class="two-col">
+
+      <div class="kpi-grid-6" id="exec-kpi-grid"></div>
+
+      <div class="grid-2">
         <div class="card">
-          <h3>Distribusi Beban Teknisi</h3>
-          <table class="data-table">
-            <thead>
-              <tr><th>Teknisi</th><th>Tiket Ditangani</th><th>Share Beban</th><th>Status</th></tr>
-            </thead>
-            <tbody id="dashboard-tech-body"></tbody>
-          </table>
+          <h3>Tren Tiket Bulanan (PSB vs Gangguan Non-PSB)</h3>
+          <div class="chart-box">
+            <canvas id="monthlyTrendChart"></canvas>
+          </div>
         </div>
+
         <div class="card">
-          <h3>Top Akar Masalah (Non-PSB)</h3>
-          <table class="data-table">
-            <thead>
-              <tr><th>Kategori / Root Cause</th><th>Jumlah</th><th>Porsi</th><th>Target KPI</th></tr>
-            </thead>
-            <tbody id="dashboard-cause-body"></tbody>
-          </table>
+          <h3>Analisis Pemakaian Kabel Dropcore (PSB vs Maintenance)</h3>
+          <div class="dropcore-summary">
+            <div class="dc-mini">
+              <div class="d-lbl">Total Dropcore</div>
+              <div class="d-val">1.317 M</div>
+            </div>
+            <div class="dc-mini">
+              <div class="d-lbl">Aktivasi PSB</div>
+              <div class="d-val">1.317 M (100%)</div>
+            </div>
+            <div class="dc-mini">
+              <div class="d-lbl">Rata-rata / Tiket</div>
+              <div class="d-val">77,5 M</div>
+            </div>
+          </div>
+          <div class="chart-box" style="height: 162px;">
+            <canvas id="dropcoreAreaChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Performa Teknisi (Beban, MTTR & Kepatuhan SLA)</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Teknisi</th>
+                  <th>Tiket</th>
+                  <th>MTTR Rata-rata</th>
+                  <th>SLA / Status</th>
+                </tr>
+              </thead>
+              <tbody id="exec-tech-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Komplain Berulang Konsumen & Root Cause</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Area / Isu Berulang</th>
+                  <th>Frekuensi</th>
+                  <th>Target KPI</th>
+                  <th>Tindakan Prioritas</th>
+                </tr>
+              </thead>
+              <tbody id="exec-repeat-body"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- TAB 2: OPERASIONAL TIKET -->
     <section id="tab-ticketing" class="tab-panel no-print">
-      <div class="panel-header">
-        <h2>Daftar Tiket & Backlog Aktif (Open / Pending)</h2>
-        <div class="panel-actions">
-          <select id="ticket-area-filter" class="input-control">
+      <div class="section-head">
+        <h2>Operasional Tiket & Backlog Aktif</h2>
+        <div class="toolbar-group">
+          <select id="tkt-area-filter" class="input-control">
             <option value="ALL">Semua Wilayah</option>
           </select>
-          <select id="ticket-status-filter" class="input-control">
+          <select id="tkt-status-filter" class="input-control">
             <option value="ALL">Semua Status</option>
             <option value="OPEN">OPEN</option>
             <option value="PENDING">PENDING</option>
@@ -351,134 +482,182 @@
         </div>
       </div>
       <div class="card">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>ID Tiket</th>
-              <th>Pelanggan</th>
-              <th>Wilayah</th>
-              <th>Keluhan / Root Cause</th>
-              <th>Teknisi</th>
-              <th>Status</th>
-              <th>Keterangan</th>
-            </tr>
-          </thead>
-          <tbody id="tickets-table-body"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID Tiket</th>
+                <th>Pelanggan</th>
+                <th>Wilayah</th>
+                <th>Keluhan / Root Cause</th>
+                <th>Teknisi</th>
+                <th>Status</th>
+                <th>Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="tkt-table-body"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
-    <!-- TAB 3: PUSAT LAPORAN (TERINTEGRASI REVIEW WILAYAH + PDF 4+ HALAMAN) -->
+    <!-- TAB 3: PUSAT LAPORAN (DEFAULT SUMMARIES BRIEF + TOMBOL "LAPORAN LENGKAP") -->
     <section id="tab-reports" class="tab-panel">
       <div class="report-toolbar no-print">
         <div class="toolbar-group">
           <label>Wilayah:
-            <select id="report-area-filter" class="input-control">
+            <select id="rep-area-filter" class="input-control">
               <option value="ALL">Semua Wilayah</option>
             </select>
           </label>
           <label>Tanggal Acuan:
-            <input type="date" id="report-anchor-date" class="input-control" value="2026-12-05">
+            <input type="date" id="rep-anchor-date" class="input-control" value="2026-12-05">
           </label>
         </div>
         <div class="toolbar-group">
-          <button type="button" id="btn-mark-report" class="btn btn-secondary">🕒 Tandai Waktu Laporan</button>
-          <button type="button" id="btn-export-pdf" class="btn btn-accent">📄 Export PDF Rapat (Lengkap)</button>
-          <button type="button" id="btn-print-sheet" class="btn btn-primary">🖨️ Cetak Lembar Evaluasi</button>
+          <button type="button" id="btn-generate-full" class="btn btn-accent">📑 Laporan lengkap</button>
+          <button type="button" id="btn-mark-time" class="btn btn-secondary">🕒 Tandai Waktu Laporan</button>
+          <button type="button" id="btn-export-pdf" class="btn btn-outline">📄 Export PDF Rapat (4 Halaman)</button>
+          <button type="button" id="btn-print-page" class="btn btn-primary">🖨️ Cetak Lembar</button>
         </div>
       </div>
 
-      <!-- Lembar Cetak A4 -->
-      <div class="print-sheet">
+      <!-- VIEW DEFAULT: SUMMARIES BRIEF (RINGKASAN EKSEKUTIF RINGKAS) -->
+      <div id="brief-summary-container" class="print-sheet">
         <div class="sheet-header">
           <div>
-            <h1>LAPORAN EVALUASI OPERASIONAL & KENDALA WILAYAH</h1>
-            <div class="sheet-company"><strong>RAJASA NETWORK</strong> &mdash; PT Rajasa Sinergi Komunikasi</div>
+            <h1>SUMMARIES BRIEF — EVALUASI OPERASIONAL RAJASA NETWORK</h1>
+            <div><strong>RAJASA NETWORK</strong> &mdash; PT Rajasa Sinergi Komunikasi (Ringkasan Singkat)</div>
           </div>
           <div class="sheet-meta">
-            <div><span class="badge-print" id="sheet-printed-at">Dicetak: 05 Des 2026, 19:51 WIB</span></div>
-            <div id="sheet-last-printed">Laporan Terakhir: Belum ada riwayat cetak</div>
-            <div id="sheet-short-period">Evaluasi Jangka Pendek (1 Minggu): 29 Nov &ndash; 05 Des 2026</div>
-            <div id="sheet-long-period">Evaluasi Jangka Panjang (1 Bulan): 06 Nov &ndash; 05 Des 2026</div>
+            <div><span class="badge-print" id="brief-printed-now">Dicetak: 05 Des 2026, 20:10 WIB</span></div>
+            <div id="brief-last-printed">Laporan Terakhir: Belum ada riwayat cetak</div>
+            <div id="brief-short-range">1 Minggu: 29 Nov &ndash; 05 Des 2026</div>
+            <div id="brief-long-range">1 Bulan: 06 Nov &ndash; 05 Des 2026</div>
           </div>
         </div>
 
-        <div class="sheet-kpi-strip" id="sheet-kpi-strip"></div>
-
-        <h3 class="sheet-section-title">1. Review Mingguan & Bulanan, Kendala Utama, dan Alternatif Solusi per Wilayah</h3>
+        <h3 class="sheet-section-title">Ringkasan Utama & Poin Kritis</h3>
         <table class="print-table">
           <thead>
             <tr>
-              <th style="width: 13%;">Wilayah</th>
-              <th style="width: 20%;">Jangka Pendek<br><small>(Per Minggu)</small></th>
-              <th style="width: 20%;">Jangka Panjang<br><small>(1 Bulan)</small></th>
-              <th style="width: 23%;">Kendala Utama</th>
-              <th style="width: 24%;">Alternatif Solusi</th>
+              <th style="width: 22%;">Aspek</th>
+              <th>Ringkasan Singkat (Summaries Brief)</th>
             </tr>
           </thead>
-          <tbody id="regional-review-body"></tbody>
+          <tbody id="brief-summary-rows"></tbody>
         </table>
 
         <div class="two-col-print">
           <div class="print-box">
-            <h4>2. Prioritas Tindakan Minggu Depan</h4>
-            <ul id="sheet-checklist"></ul>
+            <h4>Fokus Aksi Cepat Minggu Ini</h4>
+            <ul id="brief-actions"></ul>
           </div>
           <div class="print-box">
-            <h4>3. Acuan Standar KPI Resolusi</h4>
-            <ul id="sheet-kpi-rules"></ul>
+            <h4>Catatan Rapat</h4>
+            <p style="margin:0;">Gunakan tombol <strong>Laporan lengkap</strong> di toolbar atas bila ingin menampilkan tabel evaluasi detail seluruh wilayah, kendala, alternatif solusi, tanda tangan, dan export PDF 4 halaman.</p>
           </div>
         </div>
 
-        <div class="sign-row">
-          <div class="sign-col">
-            <div>Dibuat Oleh,</div>
-            <div class="sign-gap"></div>
-            <div class="sign-line">Admin / NOC</div>
-          </div>
-          <div class="sign-col">
-            <div>Diperiksa Oleh,</div>
-            <div class="sign-gap"></div>
-            <div class="sign-line">Koordinator Teknisi</div>
-          </div>
-          <div class="sign-col">
-            <div>Disetujui Oleh,</div>
-            <div class="sign-gap"></div>
-            <div class="sign-line">Manajemen PT Rajasa Sinergi Komunikasi</div>
-          </div>
+        <div class="sheet-footer-note" id="brief-footer-note"></div>
+      </div>
+
+      <!-- VIEW LENGKAP: DIGENERATE KETIKA TOMBOL "LAPORAN LENGKAP" DIKLIK -->
+      <div id="full-report-container">
+        <div class="full-report-banner no-print">
+          <span>Mode <strong>Laporan Lengkap</strong> aktif (Detail Mingguan & Bulanan per Wilayah, Kendala & Solusi).</span>
+          <button type="button" id="btn-back-brief" class="btn btn-secondary">← Kembali ke Summaries Brief</button>
         </div>
 
-        <div class="sheet-footer-note" id="sheet-footer-note"></div>
+        <div class="print-sheet">
+          <div class="sheet-header">
+            <div>
+              <h1>LAPORAN EVALUASI OPERASIONAL & KENDALA WILAYAH (LENGKAP)</h1>
+              <div><strong>RAJASA NETWORK</strong> &mdash; PT Rajasa Sinergi Komunikasi</div>
+            </div>
+            <div class="sheet-meta">
+              <div><span class="badge-print" id="rep-printed-now">Dicetak: 05 Des 2026, 20:10 WIB</span></div>
+              <div id="rep-last-printed">Laporan Terakhir: Belum ada riwayat cetak</div>
+              <div id="rep-short-range">Jangka Pendek (1 Minggu): 29 Nov &ndash; 05 Des 2026</div>
+              <div id="rep-long-range">Jangka Panjang (1 Bulan): 06 Nov &ndash; 05 Des 2026</div>
+            </div>
+          </div>
+
+          <h3 class="sheet-section-title">1. Review Mingguan (1 Minggu) & Bulanan (1 Bulan), Kendala & Alternatif Solusi per Wilayah</h3>
+          <table class="print-table">
+            <thead>
+              <tr>
+                <th style="width: 13%;">Wilayah</th>
+                <th style="width: 20%;">Jangka Pendek<br><small>(Per Minggu)</small></th>
+                <th style="width: 20%;">Jangka Panjang<br><small>(1 Bulan)</small></th>
+                <th style="width: 23%;">Kendala Utama</th>
+                <th style="width: 24%;">Alternatif Solusi</th>
+              </tr>
+            </thead>
+            <tbody id="rep-regional-body"></tbody>
+          </table>
+
+          <div class="two-col-print">
+            <div class="print-box">
+              <h4>2. Prioritas Tindakan Minggu Depan</h4>
+              <ul id="rep-checklist"></ul>
+            </div>
+            <div class="print-box">
+              <h4>3. Acuan KPI Waktu Resolusi</h4>
+              <ul id="rep-kpi-list"></ul>
+            </div>
+          </div>
+
+          <div class="sign-row">
+            <div class="sign-col">
+              <div>Dibuat Oleh,</div>
+              <div class="sign-gap"></div>
+              <div class="sign-line">Admin / NOC</div>
+            </div>
+            <div class="sign-col">
+              <div>Diperiksa Oleh,</div>
+              <div class="sign-gap"></div>
+              <div class="sign-line">Koordinator Teknisi</div>
+            </div>
+            <div class="sign-col">
+              <div>Disetujui Oleh,</div>
+              <div class="sign-gap"></div>
+              <div class="sign-line">Manajemen PT Rajasa Sinergi Komunikasi</div>
+            </div>
+          </div>
+
+          <div class="sheet-footer-note" id="rep-footer-note"></div>
+        </div>
       </div>
     </section>
 
-    <!-- TAB 4: MASTER DATA & KONFIGURASI SUPABASE -->
+    <!-- TAB 4: MASTER DATA & SUPABASE -->
     <section id="tab-master" class="tab-panel no-print">
-      <div class="panel-header">
-        <h2>Master Data KPI, Teknisi & Integrasi Database</h2>
+      <div class="section-head">
+        <h2>Master Data KPI & Koneksi Supabase</h2>
       </div>
-      <div class="two-col">
+      <div class="grid-2">
         <div class="card">
-          <h3>Konfigurasi Koneksi Live (Supabase)</h3>
-          <p class="muted">Isi kredensial proyek Supabase Anda untuk menarik data tiket live secara real-time saat tombol cetak diklik.</p>
+          <h3>Konfigurasi Supabase Live</h3>
+          <p class="muted">Simpan URL dan Anon Key proyek Supabase Anda untuk sinkronisasi data tiket.</p>
           <div class="form-group">
             <label>SUPABASE_URL</label>
-            <input type="text" id="cfg-supabase-url" class="input-control full" placeholder="https://xyzcompany.supabase.co">
+            <input type="text" id="sb-url" class="input-control full" placeholder="https://your-project.supabase.co">
           </div>
           <div class="form-group">
             <label>SUPABASE_ANON_KEY</label>
-            <input type="password" id="cfg-supabase-key" class="input-control full" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
+            <input type="password" id="sb-key" class="input-control full" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
           </div>
-          <button type="button" id="btn-save-config" class="btn btn-primary">Simpan & Sinkronkan</button>
+          <button type="button" id="btn-save-sb" class="btn btn-primary">Simpan Konfigurasi</button>
         </div>
         <div class="card">
-          <h3>Master Kategori & Standar KPI (Jam)</h3>
-          <table class="data-table">
-            <thead>
-              <tr><th>Kode</th><th>Kategori Gangguan</th><th>Target KPI</th></tr>
-            </thead>
-            <tbody id="master-kpi-body"></tbody>
-          </table>
+          <h3>Master Kategori & KPI (Jam)</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Kode</th><th>Kategori</th><th>Target KPI</th></tr></thead>
+              <tbody id="master-kpi-tbody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -486,31 +665,46 @@
   </main>
 
   <script>
-    // Data Operasional Terpadu Rajasa Network (PT Rajasa Sinergi Komunikasi)
-    window.RAJASA_PORTAL_DATA = {
+    window.RAJASA_DATA = {
       company: "PT Rajasa Sinergi Komunikasi",
       brand: "RAJASA NETWORK",
       dataSyncDate: "05 Des 2026",
-      kpis: [
-        { label: "Total Tiket Masuk", value: "50", sub: "Selesai: 38 (76,0%) | Proses: 12" },
-        { label: "Aktivasi Baru (PSB)", value: "38 (76%)", sub: "Kabel Dropcore: 1.317 M (77,5 M/tkt)" },
-        { label: "Gangguan Non-PSB", value: "12 (24%)", sub: "LOS 33% | Redaman 17% | Modem 17%" },
-        { label: "Backlog Aktif", value: "10 Open / 2 Pending", sub: "Target penyelesaian: <= 48 jam" }
+      kpiCards6: [
+        { title: "Total Tiket Masuk", badge: "Akumulasi", value: "50 Tiket", note: "Selesai: 38 (76,0%) | Proses: 12" },
+        { title: "Tingkat Penyelesaian", badge: "SLA Rate", value: "76,0%", note: "38 Selesai dari 50 Tiket Masuk" },
+        { title: "Aktivasi Baru (PSB)", badge: "76,0% Porsi", value: "38 Tiket", note: "Pertumbuhan pelanggan baru aktif" },
+        { title: "Gangguan Non-PSB", badge: "24,0% Porsi", value: "12 Tiket", note: "LOS 33% | Redaman 17% | Modem 17%" },
+        { title: "Tiket Open / Pending", badge: "Backlog", value: "10 Open | 2 Pending", note: "Target penyelesaian: <= 48 jam" },
+        { title: "Total Kabel Dropcore", badge: "Material DC", value: "1.317 M", note: "PSB: 1.317 M (77,5 M/tkt) | Maint: 0 M" }
       ],
+      briefSummary: [
+        { aspect: "Performa Tiket & SLA", summary: "50 tiket masuk dengan penyelesaian 76,0% (38 selesai); komposisi didominasi aktivasi PSB 76% (38 tiket) dan gangguan Non-PSB 24% (12 tiket)." },
+        { aspect: "Backlog Aktif", summary: "Terdapat 10 tiket OPEN dan 2 tiket PENDING yang perlu dituntaskan segera agar tidak menumpuk lintas hari." },
+        { aspect: "Material Kabel Dropcore", summary: "Total pemakaian 1.317 meter (rata-rata 77,5 m/tiket), tertinggi di Cihaur (394 m) dan Cikangkung (349 m)." },
+        { aspect: "Kendala & Solusi Inti", summary: "Isu utama ada pada redaman/LOS berulang di Ciemas, tiket OPEN tanpa teknisi, dan penundaan dismantle. Solusi: sweep redaman/ODP, assign teknisi harian, dan wajibkan format tanggal-jam." }
+      ],
+      monthlyTrend: {
+        labels: ["Jun", "Jul", "Agu", "Sep", "Okt", "Nov-Des"],
+        psb: [6, 5, 7, 6, 6, 8],
+        nonPsb: [4, 2, 3, 2, 3, 2]
+      },
+      dropcoreByArea: {
+        labels: ["Cihaur", "Cikangkung", "Cigaru", "Cibenda", "Area Lainnya"],
+        meters: [394, 349, 145, 64, 425]
+      },
       technicians: [
-        { name: "AJAT", tickets: 9, share: "18%", status: "Aktif" },
-        { name: "RISDA", tickets: 8, share: "16%", status: "Aktif" },
-        { name: "OSEP", tickets: 6, share: "12%", status: "Aktif" },
-        { name: "HENDRI", tickets: 1, share: "2%", status: "Aktif" },
-        { name: "AGIS", tickets: 1, share: "2%", status: "Aktif" },
-        { name: "ALPI / HADI", tickets: 0, share: "0%", status: "Standby" }
+        { name: "AJAT", tickets: 9, mttr: "2j 15m", sla: "88% SLA" },
+        { name: "RISDA", tickets: 8, mttr: "3j 40m", sla: "82% SLA" },
+        { name: "OSEP", tickets: 6, mttr: "4j 10m", sla: "80% SLA" },
+        { name: "HENDRI", tickets: 1, mttr: "2j 50m", sla: "100% SLA" },
+        { name: "AGIS", tickets: 1, mttr: "2j 12m", sla: "100% SLA" },
+        { name: "ALPI / HADI", tickets: 0, mttr: "-", sla: "Standby" }
       ],
-      rootCauses: [
-        { name: "LOS (Kabel / Drop)", count: 4, share: "33%", kpi: "2 jam" },
-        { name: "Redaman Tinggi", count: 2, share: "17%", kpi: "3 jam" },
-        { name: "Router / Modem Bermasalah", count: 2, share: "17%", kpi: "2 jam" },
-        { name: "Dismantle / Terminate", count: 2, share: "17%", kpi: "Admin" },
-        { name: "Administrasi / Isolir", count: 1, share: "8%", kpi: "Admin" }
+      repeatComplaints: [
+        { area: "CIEMAS — Redaman Tinggi & LOS", freq: "Berulang", kpi: "2–3 jam", action: "Sweep ODP/splitter & cek koneksi distribusi" },
+        { area: "MEKAR JAYA & CIBENDA — WiFi / Modem", freq: "Tinggi", kpi: "0,5–2 jam", action: "Remote troubleshooting & cek jarak ODP" },
+        { area: "CIGARU & CIEMAS — Dismantle / Isolir", freq: "Tertahan", kpi: "Admin", action: "Sinkronkan status bayar & jadwal penarikan" },
+        { area: "PERUMAHAN — Tiket Open Tanpa Teknisi", freq: "Lintas Hari", kpi: "<= 48 jam", action: "Assign teknisi harian & konfirmasi pelanggan" }
       ],
       kpiMaster: [
         { code: "F001", name: "LOS", hours: "2 jam" },
@@ -525,7 +719,7 @@
         { code: "F010", name: "Gangguan Backbone", hours: "2 jam" },
         { code: "F012", name: "FO-CUT", hours: "4 jam" }
       ],
-      sampleTickets: [
+      tickets: [
         { id: "RJ-TKT-20261002-080400-001", customer: "KHAIRUL YUDA PRAWIRA", area: "PERUM ALUNA 2", issue: "LOS", tech: "-", status: "OPEN", note: "Belum ter-assign teknisi" },
         { id: "RJ-TKT-20261001-191300-001", customer: "YANTO PERMANA", area: "CIEMAS", issue: "REDAMAN TINGGI", tech: "RISDA", status: "SELESAI", note: "18 jam 43 menit" },
         { id: "RJ-TKT-20261002-081400-001", customer: "SUSI", area: "MEKARJAYA", issue: "MODEM BERMASALAH", tech: "AJAT", status: "SELESAI", note: "Ganti modem (1 jam 56 menit)" },
@@ -622,69 +816,127 @@
     };
 
     (function () {
-      const PRINT_LOG_KEY = "rajasa_last_report_timestamp";
-      const CFG_URL_KEY = "rajasa_supabase_url";
-      const CFG_KEY_KEY = "rajasa_supabase_key";
-      const D = window.RAJASA_PORTAL_DATA;
+      const D = window.RAJASA_DATA;
+      const KEY_PRINT = "rajasa_last_print_ts";
+      const KEY_THEME = "rajasa_theme_mode";
+      const KEY_SB_URL = "rajasa_sb_url";
+      const KEY_SB_KEY = "rajasa_sb_key";
 
-      window.switchTab = function (tabName) {
-        document.querySelectorAll(".tab-btn").forEach(btn => {
-          btn.classList.toggle("active", btn.dataset.tab === tabName);
-        });
-        document.querySelectorAll(".tab-panel").forEach(panel => {
-          panel.classList.toggle("active", panel.id === `tab-${tabName}`);
-        });
+      let trendChart = null;
+      let dcChart = null;
+      let fullReportGenerated = false;
+
+      window.switchTab = function (tabId) {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${tabId}`));
       };
 
       document.querySelectorAll(".tab-btn").forEach(btn => {
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
       });
 
-      function formatDateID(d) {
-        const m = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
-        return `${String(d.getDate()).padStart(2, "0")} ${m[d.getMonth()]} ${d.getFullYear()}`;
+      function applyTheme(mode) {
+        document.body.setAttribute("data-theme", mode);
+        localStorage.setItem(KEY_THEME, mode);
+        document.querySelectorAll("[data-theme-btn]").forEach(b => {
+          b.classList.toggle("active", b.dataset.themeBtn === mode);
+        });
+        renderCharts(mode);
       }
 
-      function formatDateTimeID(d) {
-        return `${formatDateID(d)}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")} WIB`;
+      document.querySelectorAll("[data-theme-btn]").forEach(btn => {
+        btn.addEventListener("click", () => applyTheme(btn.dataset.themeBtn));
+      });
+
+      function renderCharts(mode) {
+        const isDark = mode === "dark";
+        const gridColor = isDark ? "rgba(148,163,184,0.18)" : "rgba(15,23,42,0.1)";
+        const tickColor = isDark ? "#cbd5e1" : "#334155";
+        const bar1 = mode === "emerald" ? "#059669" : (isDark ? "#38bdf8" : "#2563eb");
+        const bar2 = mode === "emerald" ? "#f59e0b" : (isDark ? "#f97316" : "#ea580c");
+
+        if (trendChart) trendChart.destroy();
+        trendChart = new Chart(document.getElementById("monthlyTrendChart"), {
+          type: "bar",
+          data: {
+            labels: D.monthlyTrend.labels,
+            datasets: [
+              { label: "Aktivasi PSB", data: D.monthlyTrend.psb, backgroundColor: bar1, borderRadius: 4 },
+              { label: "Gangguan Non-PSB", data: D.monthlyTrend.nonPsb, backgroundColor: bar2, borderRadius: 4 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: tickColor, font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: tickColor }, grid: { color: gridColor } },
+              y: { ticks: { color: tickColor }, grid: { color: gridColor }, beginAtZero: true }
+            }
+          }
+        });
+
+        if (dcChart) dcChart.destroy();
+        dcChart = new Chart(document.getElementById("dropcoreAreaChart"), {
+          type: "bar",
+          data: {
+            labels: D.dropcoreByArea.labels,
+            datasets: [
+              { label: "Kabel Dropcore (Meter)", data: D.dropcoreByArea.meters, backgroundColor: bar1, borderRadius: 4 }
+            ]
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+              y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } }
+            }
+          }
+        });
       }
 
-      function getAdaptiveRanges(anchorStr) {
-        const end = anchorStr ? new Date(anchorStr + "T12:00:00") : new Date("2026-12-05T12:00:00");
-        const sShort = new Date(end); sShort.setDate(end.getDate() - 6);
-        const sLong = new Date(end); sLong.setDate(end.getDate() - 29);
-        return {
-          shortText: `${formatDateID(sShort)} - ${formatDateID(end)} (7 Hari)`,
-          longText: `${formatDateID(sLong)} - ${formatDateID(end)} (30 Hari)`
-        };
-      }
-
-      function renderDashboard() {
-        document.getElementById("dashboard-kpis").innerHTML = D.kpis.map(k => `
-          <div class="kpi-box">
-            <div class="lbl">${k.label}</div>
-            <div class="val">${k.value}</div>
-            <div class="sub">${k.sub}</div>
+      function renderExecutive() {
+        document.getElementById("exec-kpi-grid").innerHTML = D.kpiCards6.map(k => `
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-title">${k.title}</span>
+              <span class="kpi-badge">${k.badge}</span>
+            </div>
+            <div class="kpi-num">${k.value}</div>
+            <div class="kpi-note">${k.note}</div>
           </div>
         `).join("");
 
-        document.getElementById("dashboard-tech-body").innerHTML = D.technicians.map(t => `
-          <tr><td><strong>${t.name}</strong></td><td>${t.tickets}</td><td>${t.share}</td><td>${t.status}</td></tr>
+        document.getElementById("exec-tech-body").innerHTML = D.technicians.map(t => `
+          <tr>
+            <td><strong>${t.name}</strong></td>
+            <td>${t.tickets}</td>
+            <td>${t.mttr}</td>
+            <td><strong>${t.sla}</strong></td>
+          </tr>
         `).join("");
 
-        document.getElementById("dashboard-cause-body").innerHTML = D.rootCauses.map(c => `
-          <tr><td>${c.name}</td><td>${c.count}</td><td>${c.share}</td><td><strong>${c.kpi}</strong></td></tr>
+        document.getElementById("exec-repeat-body").innerHTML = D.repeatComplaints.map(r => `
+          <tr>
+            <td><strong>${r.area}</strong></td>
+            <td>${r.freq}</td>
+            <td>${r.kpi}</td>
+            <td>${r.action}</td>
+          </tr>
         `).join("");
       }
 
       function renderTickets() {
-        const areaVal = document.getElementById("ticket-area-filter").value;
-        const statusVal = document.getElementById("ticket-status-filter").value;
-        const rows = D.sampleTickets.filter(t =>
-          (areaVal === "ALL" || t.area === areaVal) &&
-          (statusVal === "ALL" || t.status === statusVal)
+        const area = document.getElementById("tkt-area-filter").value;
+        const status = document.getElementById("tkt-status-filter").value;
+        const list = D.tickets.filter(t =>
+          (area === "ALL" || t.area === area) &&
+          (status === "ALL" || t.status === status)
         );
-        document.getElementById("tickets-table-body").innerHTML = rows.map(t => `
+        document.getElementById("tkt-table-body").innerHTML = list.map(t => `
           <tr>
             <td><code>${t.id}</code></td>
             <td>${t.customer}</td>
@@ -697,67 +949,114 @@
         `).join("");
       }
 
-      function renderReportSheet(areaFilter) {
-        document.getElementById("sheet-kpi-strip").innerHTML = D.kpis.map(k => `
-          <div class="strip-item">
-            <div class="s-lbl">${k.label}</div>
-            <div class="s-val">${k.value}</div>
-          </div>
+      function formatDateID(d) {
+        const m = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+        return `${String(d.getDate()).padStart(2, "0")} ${m[d.getMonth()]} ${d.getFullYear()}`;
+      }
+
+      function formatDateTimeID(d) {
+        return `${formatDateID(d)}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")} WIB`;
+      }
+
+      function getRanges(anchorStr) {
+        const end = anchorStr ? new Date(anchorStr + "T12:00:00") : new Date("2026-12-05T12:00:00");
+        const s7 = new Date(end); s7.setDate(end.getDate() - 6);
+        const s30 = new Date(end); s30.setDate(end.getDate() - 29);
+        return {
+          shortRange: `${formatDateID(s7)} - ${formatDateID(end)} (7 Hari)`,
+          longRange: `${formatDateID(s30)} - ${formatDateID(end)} (30 Hari)`
+        };
+      }
+
+      function renderBriefSummary(areaFilter) {
+        const rows = areaFilter === "ALL"
+          ? D.briefSummary
+          : [
+              ...D.briefSummary.slice(0, 3),
+              ...D.regionalReviews
+                .filter(r => r.wilayah === areaFilter)
+                .map(r => ({
+                  aspect: `Fokus Wilayah (${r.wilayah})`,
+                  summary: `1 Minggu: ${r.mingguan} | Kendala: ${r.kendala[0]} | Solusi: ${r.solusi[0]}`
+                }))
+            ];
+
+        document.getElementById("brief-summary-rows").innerHTML = rows.map(item => `
+          <tr>
+            <td><strong>${item.aspect}</strong></td>
+            <td>${item.summary}</td>
+          </tr>
         `).join("");
 
-        const filtered = areaFilter === "ALL"
+        document.getElementById("brief-actions").innerHTML = D.checklist.map(c => `<li>${c}</li>`).join("");
+      }
+
+      function generateFullReport(areaFilter) {
+        const rows = areaFilter === "ALL"
           ? D.regionalReviews
           : D.regionalReviews.filter(r => r.wilayah === areaFilter);
 
-        document.getElementById("regional-review-body").innerHTML = filtered.map(r => `
+        document.getElementById("rep-regional-body").innerHTML = rows.map(r => `
           <tr>
             <td><strong>${r.wilayah}</strong></td>
             <td>${r.mingguan}</td>
             <td>${r.bulanan}</td>
-            <td><ul>${r.kendala.map(x => `<li>${x}</li>`).join("")}</ul></td>
-            <td><ul>${r.solusi.map(x => `<li>${x}</li>`).join("")}</ul></td>
+            <td><ul>${r.kendala.map(k => `<li>${k}</li>`).join("")}</ul></td>
+            <td><ul>${r.solusi.map(s => `<li>${s}</li>`).join("")}</ul></td>
           </tr>
         `).join("");
 
-        document.getElementById("sheet-checklist").innerHTML = D.checklist.map(c => `<li>${c}</li>`).join("");
-        document.getElementById("sheet-kpi-rules").innerHTML = D.kpiMaster.slice(0, 6).map(m => `<li><strong>${m.name}:</strong> ${m.hours}</li>`).join("");
+        document.getElementById("rep-checklist").innerHTML = D.checklist.map(c => `<li>${c}</li>`).join("");
+        document.getElementById("rep-kpi-list").innerHTML = D.kpiMaster.slice(0, 6).map(k => `<li><strong>${k.name}:</strong> ${k.hours}</li>`).join("");
+        fullReportGenerated = true;
+        document.body.classList.add("show-full-report");
       }
 
-      function refreshTimestamps(saveNewMark) {
+      function backToBrief() {
+        document.body.classList.remove("show-full-report");
+      }
+
+      function syncTimestamps(markNew) {
         const nowStr = formatDateTimeID(new Date());
-        const lastSaved = localStorage.getItem(PRINT_LOG_KEY) || "Belum ada riwayat cetak";
-        const anchor = document.getElementById("report-anchor-date").value;
-        const ranges = getAdaptiveRanges(anchor);
+        const lastSaved = localStorage.getItem(KEY_PRINT) || "Belum ada riwayat cetak";
+        const ranges = getRanges(document.getElementById("rep-anchor-date").value);
 
-        document.getElementById("sheet-printed-at").textContent = `Dicetak: ${nowStr}`;
-        document.getElementById("sheet-last-printed").textContent = `Laporan Terakhir: ${lastSaved}`;
-        document.getElementById("last-print-badge").textContent = `Laporan Terakhir: ${lastSaved}`;
-        document.getElementById("sheet-short-period").textContent = `Evaluasi Jangka Pendek (1 Minggu): ${ranges.shortText}`;
-        document.getElementById("sheet-long-period").textContent = `Evaluasi Jangka Panjang (1 Bulan): ${ranges.longText}`;
-        document.getElementById("sheet-footer-note").textContent =
-          `Penanda Sistem Pelaporan Rajasa Network: Dokumen dicetak pada ${nowStr} (Sinkronisasi data: ${D.dataSyncDate}). ` +
-          `Acuan laporan sebelumnya: ${lastSaved}. Evaluasi berikutnya akan membandingkan perubahan tiket setelah waktu cetak ini.`;
+        document.getElementById("brief-printed-now").textContent = `Dicetak: ${nowStr}`;
+        document.getElementById("brief-last-printed").textContent = `Laporan Terakhir: ${lastSaved}`;
+        document.getElementById("brief-short-range").textContent = `1 Minggu: ${ranges.shortRange}`;
+        document.getElementById("brief-long-range").textContent = `1 Bulan: ${ranges.longRange}`;
+        document.getElementById("brief-footer-note").textContent =
+          `Summaries Brief Rajasa Network — Dicetak ${nowStr} (Data: ${D.dataSyncDate}). Klik "Laporan lengkap" untuk detail penuh.`;
 
-        if (saveNewMark) {
-          localStorage.setItem(PRINT_LOG_KEY, nowStr);
-          document.getElementById("last-print-badge").textContent = `Laporan Terakhir: ${nowStr}`;
+        document.getElementById("rep-printed-now").textContent = `Dicetak: ${nowStr}`;
+        document.getElementById("rep-last-printed").textContent = `Laporan Terakhir: ${lastSaved}`;
+        document.getElementById("last-print-pill").textContent = `Laporan Terakhir: ${lastSaved}`;
+        document.getElementById("rep-short-range").textContent = `Jangka Pendek (1 Minggu): ${ranges.shortRange}`;
+        document.getElementById("rep-long-range").textContent = `Jangka Panjang (1 Bulan): ${ranges.longRange}`;
+        document.getElementById("rep-footer-note").textContent =
+          `Penanda Laporan Lengkap Rajasa Network: Dicetak pada ${nowStr} (Sinkronisasi data: ${D.dataSyncDate}). ` +
+          `Acuan laporan sebelumnya: ${lastSaved}.`;
+
+        if (markNew) {
+          localStorage.setItem(KEY_PRINT, nowStr);
+          document.getElementById("last-print-pill").textContent = `Laporan Terakhir: ${nowStr}`;
         }
       }
 
-      function exportFullMeetingPDF() {
-        refreshTimestamps(true);
+      function exportMeetingPDF4Pages() {
+        syncTimestamps(true);
         const { jsPDF } = window.jspdf;
         const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
         const nowStr = formatDateTimeID(new Date());
 
         doc.setFontSize(14);
-        doc.text("LAPORAN RAPAT OPERASIONAL — RAJASA NETWORK", 14, 18);
+        doc.text("LAPORAN RAPAT EKSEKUTIF — RAJASA NETWORK", 14, 18);
         doc.setFontSize(9.5);
         doc.text(`PT Rajasa Sinergi Komunikasi | Dicetak: ${nowStr}`, 14, 24);
         doc.autoTable({
           startY: 30,
           head: [["Indikator KPI", "Capaian", "Keterangan"]],
-          body: D.kpis.map(k => [k.label, k.value, k.sub])
+          body: D.kpiCards6.map(k => [k.title, k.value, k.note])
         });
 
         doc.addPage();
@@ -766,94 +1065,95 @@
         doc.autoTable({
           startY: 22,
           styles: { fontSize: 8 },
-          head: [["Wilayah", "Review 1 Minggu", "Review 1 Bulan", "Kendala Utama", "Alternatif Solusi"]],
-          body: D.regionalReviews.map(r => [
-            r.wilayah,
-            r.mingguan,
-            r.bulanan,
-            r.kendala.join("; "),
-            r.solusi.join("; ")
-          ])
+          head: [["Wilayah", "1 Minggu", "1 Bulan", "Kendala Utama", "Alternatif Solusi"]],
+          body: D.regionalReviews.map(r => [r.wilayah, r.mingguan, r.bulanan, r.kendala.join("; "), r.solusi.join("; ")])
         });
 
         doc.addPage();
         doc.setFontSize(12);
-        doc.text("EVALUASI BEBAN TEKNISI & AKAR MASALAH", 14, 16);
+        doc.text("PERFORMA TEKNISI & KOMPLAIN BERULANG", 14, 16);
         doc.autoTable({
           startY: 22,
-          head: [["Nama Teknisi", "Tiket Ditangani", "Share Beban", "Status"]],
-          body: D.technicians.map(t => [t.name, String(t.tickets), t.share, t.status])
+          head: [["Teknisi", "Tiket", "MTTR", "SLA / Status"]],
+          body: D.technicians.map(t => [t.name, String(t.tickets), t.mttr, t.sla])
         });
         doc.autoTable({
           startY: doc.lastAutoTable.finalY + 10,
-          head: [["Akar Masalah", "Jumlah Tiket", "Porsi", "Target KPI"]],
-          body: D.rootCauses.map(c => [c.name, String(c.count), c.share, c.kpi])
+          head: [["Area / Isu Berulang", "Frekuensi", "Target KPI", "Tindakan Prioritas"]],
+          body: D.repeatComplaints.map(r => [r.area, r.freq, r.kpi, r.action])
         });
 
         doc.addPage();
         doc.setFontSize(12);
-        doc.text("DAFTAR SAMPEL TIKET & TINDAK LANJUT MINGGU DEPAN", 14, 16);
+        doc.text("DAFTAR TIKET & CHECKLIST TINDAK LANJUT", 14, 16);
         doc.autoTable({
           startY: 22,
           styles: { fontSize: 8 },
           head: [["ID Tiket", "Pelanggan", "Wilayah", "Keluhan", "Teknisi", "Status"]],
-          body: D.sampleTickets.map(t => [t.id, t.customer, t.area, t.issue, t.tech, t.status])
+          body: D.tickets.map(t => [t.id, t.customer, t.area, t.issue, t.tech, t.status])
         });
         doc.autoTable({
           startY: doc.lastAutoTable.finalY + 10,
           head: [["No", "Checklist Tindakan Prioritas"]],
-          body: D.checklist.map((item, idx) => [String(idx + 1), item])
+          body: D.checklist.map((c, i) => [String(i + 1), c])
         });
 
-        doc.save(`Laporan_Operasional_Rajasa_Network_${document.getElementById("report-anchor-date").value}.pdf`);
+        doc.save(`Laporan_Rapat_Rajasa_Network_${document.getElementById("rep-anchor-date").value}.pdf`);
       }
 
-      function initFiltersAndMaster() {
-        const repSelect = document.getElementById("report-area-filter");
+      function initUI() {
+        const repSel = document.getElementById("rep-area-filter");
         D.regionalReviews.forEach(r => {
-          const opt = document.createElement("option");
-          opt.value = r.wilayah;
-          opt.textContent = r.wilayah;
-          repSelect.appendChild(opt);
+          const o = document.createElement("option");
+          o.value = r.wilayah; o.textContent = r.wilayah;
+          repSel.appendChild(o);
         });
 
-        const tktAreaSelect = document.getElementById("ticket-area-filter");
-        [...new Set(D.sampleTickets.map(t => t.area))].forEach(a => {
-          const opt = document.createElement("option");
-          opt.value = a;
-          opt.textContent = a;
-          tktAreaSelect.appendChild(opt);
+        const tktSel = document.getElementById("tkt-area-filter");
+        [...new Set(D.tickets.map(t => t.area))].forEach(a => {
+          const o = document.createElement("option");
+          o.value = a; o.textContent = a;
+          tktSel.appendChild(o);
         });
 
-        document.getElementById("master-kpi-body").innerHTML = D.kpiMaster.map(m => `
+        document.getElementById("master-kpi-tbody").innerHTML = D.kpiMaster.map(m => `
           <tr><td><strong>${m.code}</strong></td><td>${m.name}</td><td>${m.hours}</td></tr>
         `).join("");
 
-        document.getElementById("cfg-supabase-url").value = localStorage.getItem(CFG_URL_KEY) || "";
-        document.getElementById("cfg-supabase-key").value = localStorage.getItem(CFG_KEY_KEY) || "";
+        document.getElementById("sb-url").value = localStorage.getItem(KEY_SB_URL) || "";
+        document.getElementById("sb-key").value = localStorage.getItem(KEY_SB_KEY) || "";
       }
 
-      document.getElementById("ticket-area-filter").addEventListener("change", renderTickets);
-      document.getElementById("ticket-status-filter").addEventListener("change", renderTickets);
-      document.getElementById("report-area-filter").addEventListener("change", e => renderReportSheet(e.target.value));
-      document.getElementById("report-anchor-date").addEventListener("change", () => refreshTimestamps(false));
-      document.getElementById("btn-mark-report").addEventListener("click", () => refreshTimestamps(true));
-      document.getElementById("btn-print-sheet").addEventListener("click", () => {
-        refreshTimestamps(true);
+      document.getElementById("tkt-area-filter").addEventListener("change", renderTickets);
+      document.getElementById("tkt-status-filter").addEventListener("change", renderTickets);
+      document.getElementById("rep-area-filter").addEventListener("change", e => {
+        renderBriefSummary(e.target.value);
+        if (fullReportGenerated) generateFullReport(e.target.value);
+      });
+      document.getElementById("btn-generate-full").addEventListener("click", () => {
+        generateFullReport(document.getElementById("rep-area-filter").value);
+      });
+      document.getElementById("btn-back-brief").addEventListener("click", backToBrief);
+      document.getElementById("rep-anchor-date").addEventListener("change", () => syncTimestamps(false));
+      document.getElementById("btn-mark-time").addEventListener("click", () => syncTimestamps(true));
+      document.getElementById("btn-print-page").addEventListener("click", () => {
+        syncTimestamps(true);
         window.print();
       });
-      document.getElementById("btn-export-pdf").addEventListener("click", exportFullMeetingPDF);
-      document.getElementById("btn-save-config").addEventListener("click", () => {
-        localStorage.setItem(CFG_URL_KEY, document.getElementById("cfg-supabase-url").value.trim());
-        localStorage.setItem(CFG_KEY_KEY, document.getElementById("cfg-supabase-key").value.trim());
+      document.getElementById("btn-export-pdf").addEventListener("click", exportMeetingPDF4Pages);
+      document.getElementById("btn-save-sb").addEventListener("click", () => {
+        localStorage.setItem(KEY_SB_URL, document.getElementById("sb-url").value.trim());
+        localStorage.setItem(KEY_SB_KEY, document.getElementById("sb-key").value.trim());
         alert("Konfigurasi Supabase tersimpan.");
       });
 
-      initFiltersAndMaster();
-      renderDashboard();
+      const savedTheme = localStorage.getItem(KEY_THEME) || "blue";
+      initUI();
+      renderExecutive();
       renderTickets();
-      renderReportSheet("ALL");
-      refreshTimestamps(false);
+      renderBriefSummary("ALL");
+      syncTimestamps(false);
+      applyTheme(savedTheme);
     })();
   </script>
 </body>
