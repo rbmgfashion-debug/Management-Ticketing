@@ -923,6 +923,21 @@
   const PRESET_SUPABASE_URL = 'https://ijxlrcinsqrzsiimlzxg.supabase.co'; // <-- Ganti dengan Project URL Supabase Anda
     const PRESET_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30'; // <-- Ganti dengan Anon Public Key Supabase Anda
 
+     let sbClient = null;
+      let state = {
+      tickets: [],
+      categories: [],
+      technicians: [],
+      areas: ['MEKARJAYA', 'CIHAUR', 'CIEMAS', 'CIBENDA', 'CIGARU', 'CIKANGKUNG', 'SUKARAJA', 'PERUM TIARA 11', 'PERUM TIARA 13'],
+      settings: {
+        wa_enabled: true,
+        wa_provider: 'WABLAS',
+        wablas_domain: 'https://solo.wablas.com',
+        wa_token: '',
+        wa_group_id: '',
+        admin_pin: '123456'
+      }
+    };
     function getDbConfig() {
       return {
         url: PRESET_SUPABASE_URL || localStorage.getItem('rsk_sb_url') || '',
