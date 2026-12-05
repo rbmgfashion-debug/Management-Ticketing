@@ -1,2723 +1,1178 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="blue">
+<html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>Rajasa Network (PT Rajasa Sinergi Komunikasi) — Executive Ticketing & Field Portal</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rajasa Network — Portal Operasional & Pusat Laporan</title>
+  <!-- Chart.js untuk Grafik Tren Bulanan & Kabel Dropcore -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- jsPDF & AutoTable untuk Export PDF Rapat 4 Halaman -->
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <!-- Supabase Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg-page: #f1f5f9;
-      --bg-card: #ffffff;
-      --bg-subtle: #f8fafc;
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --border-card: #e2e8f0;
-      --header-from: #1d4ed8;
-      --header-to: #0f172a;
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --accent: #0284c7;
+      --bg: #eff6ff;
+      --card: rgba(255, 255, 255, 0.94);
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #bfdbfe;
+      --header-bg: rgba(255, 255, 255, 0.78);
     }
 
-    html[data-theme="emerald"] {
-      --bg-page: #f0fdf4;
-      --bg-card: #ffffff;
-      --bg-subtle: #f8fafc;
-      --text-main: #064e3b;
-      --text-muted: #475569;
-      --border-card: #d1fae5;
-      --header-from: #047857;
-      --header-to: #064e3b;
+    body[data-theme="emerald"] {
+      --primary: #047857;
+      --primary-dark: #064e3b;
+      --accent: #0d9488;
+      --bg: #ecfdf5;
+      --card: rgba(255, 255, 255, 0.94);
+      --text: #06281e;
+      --muted: #3f6255;
+      --border: #a7f3d0;
+      --header-bg: rgba(255, 255, 255, 0.78);
     }
 
-    html[data-theme="dark"] {
-      --bg-page: #0b1120;
-      --bg-card: #111827;
-      --bg-subtle: #1e293b;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --border-card: #1f2937;
-      --header-from: #0f172a;
-      --header-to: #1e1b4b;
+    body[data-theme="dark"] {
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --accent: #22d3ee;
+      --bg: #0b1120;
+      --card: rgba(15, 23, 42, 0.92);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #1e293b;
+      --header-bg: rgba(15, 23, 42, 0.76);
     }
+
+    * { box-sizing: border-box; }
 
     body {
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      transition: background-color 0.25s ease, color 0.25s ease;
-      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      transition: background 0.25s ease, color 0.25s ease;
     }
 
-    .theme-card {
-      background-color: var(--bg-card);
-      border-color: var(--border-card);
+    /* Glassmorphism Header */
+    .glass-header {
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 120;
     }
 
-    .theme-subtle {
-      background-color: var(--bg-subtle);
-      border-color: var(--border-card);
+    .brand-group { display: flex; align-items: center; gap: 12px; }
+    .company-logo {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #ffffff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+    }
+    .brand-name { font-weight: 800; font-size: 16px; color: var(--primary); letter-spacing: 0.4px; }
+    .brand-desc { font-size: 11px; color: var(--muted); }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .theme-switcher { display: flex; gap: 4px; background: rgba(148,163,184,0.18); padding: 3px; border-radius: 8px; }
+    .theme-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .theme-btn.active {
+      background: var(--primary);
+      color: #ffffff;
     }
 
-    .theme-header {
-      background: linear-gradient(135deg, var(--header-from) 0%, var(--header-to) 100%);
+    .pill-info {
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--card);
     }
 
-    .theme-muted {
-      color: var(--text-muted);
+    /* Navigation Tabs */
+    .nav-bar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 12px 16px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      font-size: 12.5px;
+    }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
     }
 
-    .safe-pb {
-      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    .container { max-width: 1260px; margin: 18px auto; padding: 0 16px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .section-head h2 { margin: 0; font-size: 17px; color: var(--primary); }
+
+    /* 6 Kartu KPI Utama Dashboard Executive */
+    .kpi-grid-6 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 960px) { .kpi-grid-6 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .kpi-grid-6 { grid-template-columns: 1fr; } }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; }
+    .kpi-title { font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted); }
+    .kpi-badge { font-size: 11px; font-weight: 700; color: var(--primary); }
+    .kpi-num { font-size: 22px; font-weight: 800; margin: 6px 0 4px 0; color: var(--text); }
+    .kpi-note { font-size: 11px; color: var(--muted); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .card h3 { margin: 0 0 10px 0; font-size: 14px; color: var(--primary); }
+
+    .chart-box { position: relative; height: 220px; width: 100%; }
+
+    .dropcore-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .dc-mini {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: rgba(148,163,184,0.08);
+    }
+    .dc-mini .d-lbl { font-size: 10px; color: var(--muted); font-weight: 700; }
+    .dc-mini .d-val { font-size: 15px; font-weight: 800; color: var(--primary); margin-top: 2px; }
+
+    .table-wrap { overflow-x: auto; }
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th, .data-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      font-size: 12px;
+    }
+    .data-table th { font-weight: 700; color: var(--muted); background: rgba(148,163,184,0.12); }
+
+    .btn {
+      padding: 7px 13px;
+      border: none;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-secondary { background: rgba(148,163,184,0.22); color: var(--text); }
+    .btn-accent { background: var(--accent); color: #ffffff; }
+    .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+
+    .input-control {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--card);
+      color: var(--text);
+      font-size: 12px;
+    }
+    .input-control.full { width: 100%; margin-top: 4px; }
+    .form-group { margin-bottom: 10px; }
+    .muted { color: var(--muted); font-size: 12px; }
+
+    /* Pusat Laporan & Lembar Cetak A4 */
+    .report-toolbar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .toolbar-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .print-sheet {
+      background: #ffffff;
+      color: #0f172a;
+      max-width: 210mm;
+      margin: 0 auto 18px auto;
+      padding: 14mm;
+      border-radius: 8px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      font-size: 10px;
+      line-height: 1.4;
+    }
+    .sheet-header {
+      border-bottom: 2px solid #0f2942;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .sheet-header h1 { margin: 0 0 3px 0; font-size: 14px; color: #0f2942; }
+    .sheet-meta { text-align: right; font-size: 9.2px; color: #334155; }
+    .badge-print {
+      display: inline-block;
+      background: #e2e8f0;
+      color: #0f172a;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-bottom: 2px;
+    }
+    .sheet-section-title {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: #0f2942;
+      border-left: 3px solid #1d4ed8;
+      padding-left: 6px;
+      margin: 10px 0 6px 0;
+    }
+    .print-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+    .print-table th, .print-table td {
+      border: 1px solid #94a3b8;
+      padding: 5px 7px;
+      vertical-align: top;
+      text-align: left;
+      font-size: 9.3px;
+    }
+    .print-table th { background: #0f2942; color: #ffffff; }
+    .print-table th small { color: #cbd5e1; font-weight: 400; }
+    .print-table tr:nth-child(even) { background: #f8fafc; }
+    .print-table ul, .print-box ul { margin: 0; padding-left: 14px; }
+    .two-col-print { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .print-box { border: 1px solid #cbd5e1; padding: 7px 9px; border-radius: 4px; background: #fafafa; font-size: 9.3px; }
+    .print-box h4 { margin: 0 0 4px 0; font-size: 9.8px; color: #0f2942; text-transform: uppercase; }
+    .sign-row { display: flex; justify-content: space-between; text-align: center; margin-top: 14px; }
+    .sign-col { width: 30%; font-size: 9.3px; }
+    .sign-gap { height: 42px; }
+    .sign-line { border-top: 1px solid #334155; padding-top: 3px; font-weight: 700; }
+    .sheet-footer-note {
+      margin-top: 10px;
+      padding-top: 5px;
+      border-top: 1px dashed #94a3b8;
+      font-size: 8.6px;
+      color: #475569;
     }
 
-    /* Mencegah auto-zoom di iOS/Android browser saat mengetik input form */
-    @media (max-width: 767px) {
-      input[type="text"],
-      input[type="number"],
-      input[type="password"],
-      input[type="url"],
-      select,
-      textarea {
-        font-size: 16px !important;
-      }
+    /* Mode Tampilan Laporan: Default Summaries Brief, Laporan Lengkap muncul saat diklik */
+    #full-report-container { display: none; }
+    body.show-full-report #full-report-container { display: block; }
+    body.show-full-report #brief-summary-container { display: none; }
+
+    .full-report-banner {
+      max-width: 210mm;
+      margin: 0 auto 10px auto;
+      background: #dbeafe;
+      color: #1e3a8a;
+      border: 1px solid #93c5fd;
+      border-radius: 8px;
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    @page { size: A4 portrait; margin: 11mm; }
+
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .no-print { display: none !important; }
+      .container { margin: 0; padding: 0; max-width: 100%; }
+      .tab-panel { display: none !important; }
+      #tab-reports { display: block !important; }
+      .print-sheet { box-shadow: none; margin: 0; padding: 0; max-width: 100%; border-radius: 0; }
+      tr { page-break-inside: avoid; }
     }
   </style>
 </head>
-<body class="pb-24 md:pb-16">
+<body data-theme="blue">
 
-  <!-- ===================================================================== -->
-  <!-- HEADER APLIKASI MODERN (RESPONSIVE MOBILE & DESKTOP)                  -->
-  <!-- ===================================================================== -->
-  <header class="theme-header text-white shadow-lg sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
-      <!-- Brand + Logo -->
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div onclick="openLogoModal()" title="Klik untuk ganti logo perusahaan"
-          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center cursor-pointer overflow-hidden shrink-0 transition">
-          <img id="header-logo-img" src="" alt="Logo Rajasa Network" class="w-full h-full object-contain p-1 hidden">
-          <svg id="header-logo-svg" class="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5 sm:gap-2">
-            <h1 class="font-extrabold text-sm sm:text-lg tracking-tight truncate">RAJASA NETWORK</h1>
-            <span class="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 shrink-0">
-              <span id="db-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-              <span class="hidden sm:inline">Live Sync</span>
-            </span>
-          </div>
-          <p class="text-[10px] sm:text-xs text-blue-100/90 truncate">PT Rajasa Sinergi Komunikasi &bull; Field Portal</p>
-        </div>
-      </div>
-
-      <!-- Toolbar Action (Ringkas di HP, Lengkap di Desktop) -->
-      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        <!-- Theme Switcher -->
-        <div class="flex items-center bg-black/25 p-1 rounded-lg border border-white/15" title="Ganti Tema Tampilan">
-          <button onclick="setTheme('blue')" id="thm-blue" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-blue-500 border border-white/60 transition" title="Corporate Blue"></button>
-          <button onclick="setTheme('emerald')" id="thm-emerald" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-emerald-500 ml-1 opacity-70 hover:opacity-100 transition" title="Emerald Fiber"></button>
-          <button onclick="setTheme('dark')" id="thm-dark" class="w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-slate-900 ml-1 border border-slate-500 opacity-70 hover:opacity-100 transition" title="Dark Mode"></button>
-        </div>
-
-        <button onclick="openLogoModal()" title="Atur Logo Perusahaan"
-          class="hidden md:inline-flex bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20 transition">
-          🖼️ Logo
-        </button>
-
-        <button onclick="openReportModal()" title="Unduh Executive PDF Rapat (4 Halaman)"
-          class="hidden sm:inline-flex bg-amber-500 hover:bg-amber-600 text-slate-950 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold shadow transition items-center gap-1">
-          <span>📄 PDF Rapat</span>
-        </button>
-
-        <button onclick="openWaSettingsModal()" title="Pengaturan Wablas & Laporan Otomatis"
-          class="bg-white/10 hover:bg-white/20 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20 flex items-center gap-1 transition">
-          <span>⚙</span><span class="hidden sm:inline">Wablas</span>
-          <span id="wa-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-        </button>
-
-        <button onclick="loadAllData()" title="Muat Ulang Data"
-          class="bg-white/10 hover:bg-white/20 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20 transition">
-          ↻
-        </button>
-
-        <button onclick="openTicketModal('NEW')"
-          class="hidden md:inline-flex bg-emerald-500 hover:bg-emerald-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold shadow transition">
-          + Tiket Baru
-        </button>
+  <!-- Header Glassmorphism Rajasa Network -->
+  <header class="glass-header no-print">
+    <div class="brand-group">
+      <div class="company-logo">RN</div>
+      <div>
+        <div class="brand-name">RAJASA NETWORK</div>
+        <div class="brand-desc">PT Rajasa Sinergi Komunikasi &bull; Dashboard Executive & Ticketing</div>
       </div>
     </div>
 
-    <!-- Desktop Top Navigation Tabs (Sembunyi di HP, diganti Bottom Bar di HP) -->
-    <div class="hidden md:block bg-black/20 border-t border-white/10 overflow-x-auto">
-      <div class="max-w-7xl mx-auto px-4 flex gap-6 text-xs font-semibold whitespace-nowrap">
-        <button id="tab-btn-dashboard" onclick="switchTab('dashboard')"
-          class="py-2.5 border-b-2 border-white text-white flex items-center gap-1.5 transition">
-          <span>1. 📊 Executive Dashboard</span>
-        </button>
-        <button id="tab-btn-tickets" onclick="switchTab('tickets')"
-          class="py-2.5 border-b-2 border-transparent text-white/70 hover:text-white flex items-center gap-1.5 transition">
-          <span>2. 🎫 Operasional Tiket</span>
-          <span id="badge-active-count" class="bg-rose-500 text-white text-[10px] px-1.5 py-0.2 rounded-full">0</span>
-        </button>
-        <button id="tab-btn-reports" onclick="switchTab('reports')"
-          class="py-2.5 border-b-2 border-transparent text-white/70 hover:text-white flex items-center gap-1.5 transition">
-          <span>3. 📄 Pusat Laporan & Otomatisasi</span>
-        </button>
-        <button id="tab-btn-master" onclick="switchTab('master')"
-          class="py-2.5 border-b-2 border-transparent text-white/70 hover:text-white flex items-center gap-1.5 transition">
-          <span>4. 🗂️ Master Data</span>
-        </button>
+    <div class="header-actions">
+      <div class="theme-switcher" title="Pilih Tema Warna">
+        <button type="button" class="theme-btn active" data-theme-btn="blue">Blue</button>
+        <button type="button" class="theme-btn" data-theme-btn="emerald">Emerald</button>
+        <button type="button" class="theme-btn" data-theme-btn="dark">Dark</button>
       </div>
+      <span class="pill-info" id="sync-status-pill">Sinkron: 05 Des 2026</span>
+      <span class="pill-info" id="last-print-pill">Laporan Terakhir: Belum Dicetak</span>
     </div>
   </header>
 
-  <!-- FLOATING ACTION BUTTON (KHUSUS HP UNTUK BUAT TIKET CEPAT) -->
-  <button onclick="openTicketModal('NEW')" aria-label="Buat Tiket Baru"
-    class="md:hidden fixed bottom-20 right-4 z-30 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white px-4 py-3 rounded-full shadow-xl border border-emerald-400/40 flex items-center gap-1.5 font-bold text-xs transition">
-    <span class="text-base leading-none">+</span>
-    <span>Tiket Baru</span>
-  </button>
-
-  <!-- MOBILE BOTTOM NAVIGATION BAR (KHUSUS LAYAR HP) -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 theme-card border-t shadow-[0_-4px_16px_rgba(0,0,0,0.08)] safe-pb">
-    <div class="grid grid-cols-4 h-14 text-[10px] font-bold">
-      <button id="mob-btn-dashboard" onclick="switchTab('dashboard')"
-        class="flex flex-col items-center justify-center gap-0.5 text-blue-600 transition">
-        <span class="text-base leading-none">📊</span>
-        <span>Dashboard</span>
-      </button>
-      <button id="mob-btn-tickets" onclick="switchTab('tickets')"
-        class="relative flex flex-col items-center justify-center gap-0.5 theme-muted transition">
-        <span class="text-base leading-none">🎫</span>
-        <span>Tiket</span>
-        <span id="mob-badge-active-count" class="absolute top-1.5 right-4 bg-rose-500 text-white text-[9px] font-extrabold px-1.5 rounded-full leading-tight">0</span>
-      </button>
-      <button id="mob-btn-reports" onclick="switchTab('reports')"
-        class="flex flex-col items-center justify-center gap-0.5 theme-muted transition">
-        <span class="text-base leading-none">📄</span>
-        <span>Laporan</span>
-      </button>
-      <button id="mob-btn-master" onclick="switchTab('master')"
-        class="flex flex-col items-center justify-center gap-0.5 theme-muted transition">
-        <span class="text-base leading-none">🗂️</span>
-        <span>Master</span>
-      </button>
-    </div>
+  <!-- Navigasi 4 Tab -->
+  <nav class="nav-bar no-print">
+    <button type="button" class="tab-btn active" data-tab="dashboard">📊 Dashboard Executive</button>
+    <button type="button" class="tab-btn" data-tab="ticketing">🎫 Operasional Tiket</button>
+    <button type="button" class="tab-btn" data-tab="reports">🖨️ Pusat Laporan</button>
+    <button type="button" class="tab-btn" data-tab="master">⚙️ Master Data</button>
   </nav>
 
-  <main class="max-w-7xl mx-auto px-3 sm:px-4 mt-3 sm:mt-4">
-    <!-- ===================================================================== -->
-    <!-- TAB 1: EXECUTIVE DASHBOARD                                            -->
-    <!-- ===================================================================== -->
-    <section id="view-dashboard" class="space-y-3.5 sm:space-y-4">
-      <div class="theme-card p-3 sm:p-3.5 rounded-2xl shadow-sm border grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 items-end">
+  <main class="container">
+
+    <!-- TAB 1: DASHBOARD EXECUTIVE -->
+    <section id="tab-dashboard" class="tab-panel active no-print">
+      <div class="section-head">
+        <h2>Dashboard Executive — Performa Operasional & SLA</h2>
         <div>
-          <label class="block text-[11px] font-bold theme-muted uppercase mb-1">Filter Area Operasional</label>
-          <select id="dash-filter-area" onchange="renderDashboard()" class="w-full theme-subtle border rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none">
-            <option value="ALL">SEMUA AREA</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold theme-muted uppercase mb-1">Filter Periode / Bulan</label>
-          <select id="dash-filter-bulan" onchange="renderDashboard()" class="w-full theme-subtle border rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none">
-            <option value="ALL">SEMUA PERIODE</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold theme-muted uppercase mb-1">Filter Klasifikasi Layanan</label>
-          <select id="dash-filter-kategori" onchange="renderDashboard()" class="w-full theme-subtle border rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none">
-            <option value="ALL">SEMUA KLASIFIKASI</option>
-            <option value="PSB">1. AKTIVASI BARU (PSB)</option>
-            <option value="GANGGUAN">2. GANGGUAN TEKNIS MURNI</option>
-            <option value="PERUBAHAN">3. PERUBAHAN LAYANAN (RELOKASI/UPGRADE/CABUT)</option>
-            <option value="ADMIN">4. ADMINISTRASI / ISOLIR</option>
-          </select>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="resetDashFilters()" class="w-full py-2.5 sm:py-2 px-3 rounded-xl border theme-subtle text-xs font-semibold hover:opacity-80 transition">
-            Reset
-          </button>
-          <button onclick="openReportModal()" class="w-full py-2.5 sm:py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
-            📄 PDF Rapat
-          </button>
+          <button type="button" class="btn btn-primary" onclick="switchTab('reports')">Buka Pusat Laporan &rarr;</button>
         </div>
       </div>
 
-      <!-- 6 Executive KPI Cards (2 Kolom Compact di HP, 3 Kolom di Desktop) -->
-      <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3">
-        <div class="theme-card p-3 sm:p-4 rounded-2xl shadow-sm border border-t-4 border-t-blue-600">
-          <div class="flex flex-wrap items-center justify-between gap-1">
-            <span class="text-[10px] sm:text-xs font-bold theme-muted uppercase">📊 Total & SLA</span>
-            <span id="d-sla-badge" class="text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600">SLA: 0,0%</span>
-          </div>
-          <div id="d-total" class="text-xl sm:text-2xl font-extrabold mt-1">0</div>
-          <div id="d-total-sub" class="text-[10px] sm:text-xs theme-muted mt-0.5 leading-snug">MTTR: 0,0 Jam</div>
-        </div>
+      <div class="kpi-grid-6" id="exec-kpi-grid"></div>
 
-        <div class="theme-card p-3 sm:p-4 rounded-2xl shadow-sm border border-t-4 border-t-emerald-500">
-          <div class="flex flex-wrap items-center justify-between gap-1">
-            <span class="text-[10px] sm:text-xs font-bold theme-muted uppercase">✅ Selesai</span>
-            <span class="text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600">RESOLVED</span>
-          </div>
-          <div id="d-selesai" class="text-xl sm:text-2xl font-extrabold text-emerald-500 mt-1">0</div>
-          <div id="d-selesai-sub" class="text-[10px] sm:text-xs theme-muted font-medium mt-0.5 leading-snug">Rate: 0,0%</div>
-        </div>
-
-        <div class="theme-card p-3 sm:p-4 rounded-2xl shadow-sm border border-t-4 border-t-amber-500">
-          <div class="flex flex-wrap items-center justify-between gap-1">
-            <span class="text-[10px] sm:text-xs font-bold theme-muted uppercase">⏳ Backlog</span>
-            <span class="text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600">AKTIF</span>
-          </div>
-          <div id="d-proses" class="text-xl sm:text-2xl font-extrabold text-amber-500 mt-1">0</div>
-          <div id="d-proses-sub" class="text-[10px] sm:text-xs theme-muted font-medium mt-0.5 leading-snug">Open: 0 | Pend: 0</div>
-        </div>
-
-        <div class="theme-card p-3 sm:p-4 rounded-2xl shadow-sm border border-t-4 border-t-indigo-500">
-          <div class="flex flex-wrap items-center justify-between gap-1">
-            <span class="text-[10px] sm:text-xs font-bold theme-muted uppercase">🚀 Aktivasi PSB</span>
-            <span class="text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500">GROWTH</span>
-          </div>
-          <div id="d-psb" class="text-xl sm:text-2xl font-extrabold text-indigo-500 mt-1">0</div>
-          <div id="d-psb-sub" class="text-[10px] sm:text-xs theme-muted font-medium mt-0.5 leading-snug">Rasio: 0,0%</div>
-        </div>
-
-        <div class="theme-card p-3 sm:p-4 rounded-2xl shadow-sm border border-t-4 border-t-rose-500">
-          <div class="flex flex-wrap items-center justify-between gap-1">
-            <span class="text-[10px] sm:text-xs font-bold theme-muted uppercase">⚠️ Gangguan</span>
-            <span class="text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-500">MAINT</span>
-          </div>
-          <div id="d-nonpsb" class="text-xl sm:text-2xl font-extrabold text-rose-500 mt-1">0</div>
-          <div id="d-nonpsb-sub" class="text-[10px] sm:text-xs theme-muted font-medium mt-0.5 leading-snug">Murni: 0,0%</div>
-        </div>
-
-        <div class="theme-card p-3 sm:p-4 rounded-2xl shadow-sm border border-t-4 border-t-cyan-500">
-          <div class="flex flex-wrap items-center justify-between gap-1">
-            <span class="text-[10px] sm:text-xs font-bold theme-muted uppercase">📦 Kabel DC</span>
-            <span id="d-kabel-audit-badge" class="text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600">0 PSB 0M</span>
-          </div>
-          <div id="d-kabel" class="text-xl sm:text-2xl font-extrabold text-cyan-600 mt-1">0 M</div>
-          <div id="d-kabel-sub" class="text-[10px] sm:text-xs theme-muted font-medium mt-0.5 leading-snug">PSB: 0 M | Maint: 0 M</div>
-        </div>
-      </div>
-
-      <!-- Visualisasi Grafik Operasional -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <div class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border lg:col-span-2">
-          <div class="text-xs font-bold uppercase mb-2">📈 Tren Bulanan Kronologis: Aktivasi PSB vs Gangguan Teknis Murni</div>
-          <div class="relative h-56 w-full">
-            <canvas id="chart-tren"></canvas>
-          </div>
-        </div>
-        <div class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border">
-          <div class="text-xs font-bold uppercase mb-2">🍩 Komposisi 4 Klasifikasi Layanan</div>
-          <div class="relative h-56 w-full flex items-center justify-center">
-            <canvas id="chart-kategori"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <!-- ===================================================================== -->
-      <!-- PANEL: TREN KONSUMEN SERING KOMPLAIN GANGGUAN (PER BULAN)             -->
-      <!-- ===================================================================== -->
-      <div class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border space-y-3 border-t-4 border-t-rose-600">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
-          <div>
-            <h3 class="text-xs font-bold uppercase flex flex-wrap items-center gap-1.5">
-              <span>🔁 Tren Konsumen Sering Komplain Gangguan Teknis (Per Bulan)</span>
-              <span id="repeat-badge-summary" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600">0 Konsumen Berulang</span>
-            </h3>
-            <p class="text-[11px] theme-muted mt-0.5">Mendeteksi pelanggan dengan laporan gangguan teknis berulang (&ge; 2 laporan) serta tren jumlah laporan gangguan masuk tiap bulan.</p>
-          </div>
-          <div class="flex items-center gap-2 w-full sm:w-auto">
-            <label class="text-[11px] font-semibold theme-muted shrink-0">Minimal Komplain:</label>
-            <select id="repeat-min-filter" onchange="renderDashboard()" class="w-full sm:w-auto theme-subtle border rounded-lg px-2.5 py-1.5 text-xs font-semibold">
-              <option value="2" selected>&ge; 2x Laporan Gangguan</option>
-              <option value="3">&ge; 3x Laporan Gangguan</option>
-              <option value="1">Semua Pelanggan (Top 10)</option>
-            </select>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Tren Tiket Bulanan (PSB vs Gangguan Non-PSB)</h3>
+          <div class="chart-box">
+            <canvas id="monthlyTrendChart"></canvas>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
-          <!-- Grafik Tren Laporan Gangguan Masuk & Komplain Berulang per Bulan -->
-          <div class="lg:col-span-5 theme-subtle p-3 rounded-xl border">
-            <div class="text-[11px] font-bold uppercase mb-2">📊 Tren Laporan Gangguan Masuk & Repeat Order per Bulan</div>
-            <div class="relative h-64 w-full">
-              <canvas id="chart-repeat-bulanan"></canvas>
+        <div class="card">
+          <h3>Analisis Pemakaian Kabel Dropcore (PSB vs Maintenance)</h3>
+          <div class="dropcore-summary">
+            <div class="dc-mini">
+              <div class="d-lbl">Total Dropcore</div>
+              <div class="d-val">1.317 M</div>
+            </div>
+            <div class="dc-mini">
+              <div class="d-lbl">Aktivasi PSB</div>
+              <div class="d-val">1.317 M (100%)</div>
+            </div>
+            <div class="dc-mini">
+              <div class="d-lbl">Rata-rata / Tiket</div>
+              <div class="d-val">77,5 M</div>
             </div>
           </div>
-
-          <!-- Tabel Konsumen Sering Komplain + Rincian per Bulan -->
-          <div class="lg:col-span-7 border rounded-xl overflow-hidden">
-            <div class="bg-rose-900 text-white px-3.5 py-2 text-xs font-bold uppercase flex flex-wrap justify-between items-center gap-1">
-              <span>Daftar Konsumen Sering Komplain & Sebaran Bulanan</span>
-              <span class="text-[10px] font-normal text-rose-200">Tap nama untuk lihat tiket</span>
-            </div>
-            <div class="overflow-x-auto max-h-72">
-              <table class="w-full text-xs min-w-[540px]">
-                <thead class="theme-subtle theme-muted border-b sticky top-0">
-                  <tr>
-                    <th class="text-left py-2 px-3">Pelanggan (ID)</th>
-                    <th class="text-left py-2 px-3">Area</th>
-                    <th class="text-right py-2 px-3">Total Ggn</th>
-                    <th class="text-left py-2 px-3">Rincian Laporan per Bulan</th>
-                    <th class="text-left py-2 px-3">Keluhan / Root Cause Dominan</th>
-                  </tr>
-                </thead>
-                <tbody id="tbl-repeat-customers" class="divide-y divide-slate-200/50"></tbody>
-              </table>
-            </div>
+          <div class="chart-box" style="height: 162px;">
+            <canvas id="dropcoreAreaChart"></canvas>
           </div>
         </div>
       </div>
 
-      <!-- Tabel Rekapitulasi Baris 1 -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
-          <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top 5 Area Gangguan Teknis Murni</div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead class="theme-subtle theme-muted border-b">
+      <div class="grid-2">
+        <div class="card">
+          <h3>Performa Teknisi (Beban, MTTR & Kepatuhan SLA)</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
                 <tr>
-                  <th class="text-left py-2 px-3">Area</th>
-                  <th class="text-right py-2 px-3">Tiket</th>
-                  <th class="text-right py-2 px-3">Porsi %</th>
+                  <th>Teknisi</th>
+                  <th>Tiket</th>
+                  <th>MTTR Rata-rata</th>
+                  <th>SLA / Status</th>
                 </tr>
               </thead>
-              <tbody id="tbl-top-area-gangguan" class="divide-y divide-slate-200/50"></tbody>
+              <tbody id="exec-tech-body"></tbody>
             </table>
           </div>
         </div>
 
-        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
-          <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top 5 Root Cause Gangguan</div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead class="theme-subtle theme-muted border-b">
+        <div class="card">
+          <h3>Komplain Berulang Konsumen & Root Cause</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
                 <tr>
-                  <th class="text-left py-2 px-3">Root Cause</th>
-                  <th class="text-right py-2 px-3">Tiket</th>
-                  <th class="text-right py-2 px-3">Porsi %</th>
+                  <th>Area / Isu Berulang</th>
+                  <th>Frekuensi</th>
+                  <th>Target KPI</th>
+                  <th>Tindakan Prioritas</th>
                 </tr>
               </thead>
-              <tbody id="tbl-top-root" class="divide-y divide-slate-200/50"></tbody>
+              <tbody id="exec-repeat-body"></tbody>
             </table>
-          </div>
-        </div>
-
-        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
-          <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">4 Klasifikasi Layanan & Status</div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead class="theme-subtle theme-muted border-b">
-                <tr>
-                  <th class="text-left py-2 px-3">Klasifikasi / Status</th>
-                  <th class="text-right py-2 px-3">Tiket</th>
-                  <th class="text-right py-2 px-3">Porsi %</th>
-                </tr>
-              </thead>
-              <tbody id="tbl-kategori-status" class="divide-y divide-slate-200/50"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- Tabel Rekapitulasi Baris 2 -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
-          <div class="bg-indigo-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top Area Aktivasi (PSB)</div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead class="theme-subtle theme-muted border-b">
-                <tr>
-                  <th class="text-left py-2 px-3">Area</th>
-                  <th class="text-right py-2 px-3">Total PSB</th>
-                  <th class="text-right py-2 px-3">Kabel (M)</th>
-                </tr>
-              </thead>
-              <tbody id="tbl-top-psb" class="divide-y divide-slate-200/50"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
-          <div class="bg-blue-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Rekap Bulanan Kronologis</div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead class="theme-subtle theme-muted border-b">
-                <tr>
-                  <th class="text-left py-2 px-3">Bulan</th>
-                  <th class="text-right py-2 px-3">PSB</th>
-                  <th class="text-right py-2 px-3">Ggn</th>
-                  <th class="text-right py-2 px-3">Lain</th>
-                </tr>
-              </thead>
-              <tbody id="tbl-bulanan" class="divide-y divide-slate-200/50"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
-          <div class="bg-emerald-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Performa & SLA Teknisi</div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead class="theme-subtle theme-muted border-b">
-                <tr>
-                  <th class="text-left py-2 px-3">Teknisi</th>
-                  <th class="text-right py-2 px-3">Total</th>
-                  <th class="text-right py-2 px-3">Selesai</th>
-                  <th class="text-right py-2 px-3">SLA %</th>
-                </tr>
-              </thead>
-              <tbody id="tbl-teknisi" class="divide-y divide-slate-200/50"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- Analisis Penggunaan Kabel Dropcore -->
-      <div class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border space-y-3">
-        <div class="border-b pb-2 flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-xs font-bold uppercase">📦 Audit Penggunaan Kabel Dropcore (Dihitung Hanya dari Tiket Terisi &gt; 0 M)</h3>
-          <span id="k-unlogged-info" class="text-[11px] font-semibold text-amber-600 bg-amber-500/10 px-2.5 py-0.5 rounded-full">0 tiket PSB selesai belum input kabel</span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
-          <div class="theme-subtle p-3 rounded-xl border">
-            <div class="text-[11px] font-bold theme-muted">🔌 KABEL DC - AKTIVASI (PSB)</div>
-            <div id="k-psb-m" class="text-lg font-extrabold text-blue-600 mt-0.5">0 M</div>
-            <div id="k-psb-sub" class="text-[11px] theme-muted mt-0.5">Terisi Kabel: 0 tkt | Rata2: 0,0 M/Tkt</div>
-          </div>
-          <div class="theme-subtle p-3 rounded-xl border">
-            <div class="text-[11px] font-bold theme-muted">🛠️ KABEL DC - MAINTENANCE & PERUBAHAN</div>
-            <div id="k-maint-m" class="text-lg font-extrabold text-amber-600 mt-0.5">0 M</div>
-            <div id="k-maint-sub" class="text-[11px] theme-muted mt-0.5">Terisi Kabel: 0 tkt | Rata2: 0,0 M/Tkt</div>
-          </div>
-          <div class="theme-subtle p-3 rounded-xl border">
-            <div class="text-[11px] font-bold theme-muted">📦 TOTAL KABEL DROPCORE TERCATAT</div>
-            <div id="k-tot-m" class="text-lg font-extrabold mt-0.5">0 M</div>
-            <div id="k-tot-sub" class="text-[11px] theme-muted mt-0.5">Total Terisi: 0 tkt | Rata2: 0,0 M/Tkt</div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
-          <div class="border rounded-xl overflow-hidden">
-            <div class="theme-subtle px-3 py-2 text-xs font-bold border-b">📊 Metrik Tiket & Efisiensi Kabel Valid</div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs">
-                <thead class="theme-subtle theme-muted border-b">
-                  <tr>
-                    <th class="text-left py-2 px-3">Kategori Layanan</th>
-                    <th class="text-right py-2 px-3">Tkt Terisi</th>
-                    <th class="text-right py-2 px-3">Total (M)</th>
-                    <th class="text-right py-2 px-3">Rata2 (M)</th>
-                  </tr>
-                </thead>
-                <tbody id="tbl-kabel-efisiensi" class="divide-y divide-slate-200/50"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="border rounded-xl overflow-hidden">
-            <div class="theme-subtle px-3 py-2 text-xs font-bold border-b">🗺️ Rincian Kabel PSB vs Maint per Area</div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs">
-                <thead class="theme-subtle theme-muted border-b">
-                  <tr>
-                    <th class="text-left py-2 px-3">Area Operasional</th>
-                    <th class="text-right py-2 px-3">Kabel PSB (M)</th>
-                    <th class="text-right py-2 px-3">Kabel Maint (M)</th>
-                  </tr>
-                </thead>
-                <tbody id="tbl-kabel-area" class="divide-y divide-slate-200/50"></tbody>
-              </table>
-            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- TAB 2: OPERASIONAL & DAFTAR TIKET                                     -->
-    <!-- ===================================================================== -->
-    <section id="view-tickets" class="hidden space-y-3.5 sm:space-y-4">
-      <div class="theme-card p-3 rounded-2xl shadow-sm border grid grid-cols-2 md:grid-cols-5 gap-2 sm:gap-2.5">
-        <input type="text" id="filter-search" oninput="renderTickets()" placeholder="Cari nama, ID pelanggan, tiket..."
-          class="theme-subtle border rounded-xl px-3 py-2.5 sm:py-2 text-sm col-span-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        <select id="filter-status" onchange="renderTickets()" class="theme-subtle border rounded-xl px-2.5 py-2.5 sm:py-2 text-xs sm:text-sm col-span-2 md:col-span-1 font-semibold">
-          <option value="ACTIVE">Status: OPEN & PENDING</option>
-          <option value="ALL">Semua Status</option>
-          <option value="OPEN">OPEN Saja</option>
-          <option value="PENDING">PENDING Saja</option>
-          <option value="SELESAI">SELESAI Saja</option>
-        </select>
-        <select id="filter-area" onchange="renderTickets()" class="theme-subtle border rounded-xl px-2.5 py-2.5 sm:py-2 text-xs sm:text-sm">
-          <option value="">Semua Area</option>
-        </select>
-        <select id="filter-teknisi" onchange="renderTickets()" class="theme-subtle border rounded-xl px-2.5 py-2.5 sm:py-2 text-xs sm:text-sm">
-          <option value="">Semua Teknisi</option>
-        </select>
-      </div>
-
-      <div class="flex items-center justify-between text-xs theme-muted px-1">
-        <span id="filter-info">Menampilkan 0 tiket</span>
-        <button onclick="exportCsvBackup()" class="text-blue-600 hover:underline font-semibold">⬇ Unduh CSV</button>
-      </div>
-
-      <div id="ticket-list" class="space-y-2.5"></div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- TAB 3: PUSAT LAPORAN RAPAT & OTOMATISASI WHATSAPP                     -->
-    <!-- ===================================================================== -->
-    <section id="view-reports" class="hidden space-y-4">
-
-      <!-- SUMMARIES BRIEF (TAMPIL DEFAULT DI PUSAT LAPORAN) -->
-      <div id="brief-report-box" class="theme-card p-4 sm:p-5 rounded-2xl shadow-sm border space-y-3 border-t-4 border-t-blue-600">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-          <div>
-            <div class="text-xs font-extrabold uppercase tracking-wide text-blue-600">Summaries Brief — Ringkasan Eksekutif Cepat</div>
-            <p id="brief-meta-line" class="text-[11px] theme-muted mt-0.5">Memuat ringkasan operasional...</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" id="btn-toggle-full-report" onclick="toggleFullEvaluationReport()"
-              class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition">
-              📑 Laporan lengkap
-            </button>
-          </div>
+    <!-- TAB 2: OPERASIONAL TIKET -->
+    <section id="tab-ticketing" class="tab-panel no-print">
+      <div class="section-head">
+        <h2>Operasional Tiket & Backlog Aktif</h2>
+        <div class="toolbar-group">
+          <select id="tkt-area-filter" class="input-control">
+            <option value="ALL">Semua Wilayah</option>
+          </select>
+          <select id="tkt-status-filter" class="input-control">
+            <option value="ALL">Semua Status</option>
+            <option value="OPEN">OPEN</option>
+            <option value="PENDING">PENDING</option>
+            <option value="SELESAI">SELESAI</option>
+          </select>
         </div>
-
-        <div id="brief-summary-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
       </div>
-
-      <!-- LAPORAN LENGKAP (MUNCUL / DI-GENERATE KETIKA TOMBOL "LAPORAN LENGKAP" DIKLIK) -->
-      <div id="full-evaluation-report" class="hidden theme-card p-4 sm:p-5 rounded-2xl shadow-sm border space-y-4 border-t-4 border-t-indigo-600">
-        <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
-          <div>
-            <h3 class="font-bold text-sm sm:text-base uppercase">Laporan Evaluasi Operasional & Kendala Wilayah (Lengkap)</h3>
-            <p id="full-report-meta" class="text-[11px] theme-muted mt-0.5"></p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl border theme-subtle text-xs font-semibold">
-              🖨️ Cetak
-            </button>
-            <button type="button" onclick="toggleFullEvaluationReport(false)" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">
-              Tutup Laporan Lengkap
-            </button>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto border rounded-xl">
-          <table class="w-full text-xs min-w-[680px]">
-            <thead class="bg-slate-800 text-white">
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
               <tr>
-                <th class="text-left py-2.5 px-3">Wilayah</th>
-                <th class="text-left py-2.5 px-3">Jangka Pendek (1 Minggu)</th>
-                <th class="text-left py-2.5 px-3">Jangka Panjang (1 Bulan)</th>
-                <th class="text-left py-2.5 px-3">Kendala Utama</th>
-                <th class="text-left py-2.5 px-3">Alternatif Solusi</th>
+                <th>ID Tiket</th>
+                <th>Pelanggan</th>
+                <th>Wilayah</th>
+                <th>Keluhan / Root Cause</th>
+                <th>Teknisi</th>
+                <th>Status</th>
+                <th>Keterangan</th>
               </tr>
             </thead>
-            <tbody id="tbl-full-regional-eval" class="divide-y divide-slate-200/60"></tbody>
+            <tbody id="tkt-table-body"></tbody>
           </table>
         </div>
       </div>
+    </section>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
-        <div class="theme-card p-4 sm:p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4">
-          <div class="space-y-2">
-            <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center text-lg font-bold">📄</div>
-            <h3 class="font-bold text-base">Executive PDF Rapat (4 Halaman)</h3>
-            <p class="text-xs theme-muted leading-relaxed">
-              Menghasilkan dokumen PDF A4 tervalidasi berisi narasi analisa, 6 KPI + SLA %, rapor lengkap seluruh teknisi (termasuk MTTR & SLA), audit kabel DC, daftar backlog, dan pengesahan Supervisor.
-            </p>
-          </div>
-          <button onclick="openReportModal()" class="w-full py-3 sm:py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition">
-            Buat & Unduh PDF Rapat
-          </button>
+    <!-- TAB 3: PUSAT LAPORAN (DEFAULT SUMMARIES BRIEF + TOMBOL "LAPORAN LENGKAP") -->
+    <section id="tab-reports" class="tab-panel">
+      <div class="report-toolbar no-print">
+        <div class="toolbar-group">
+          <label>Wilayah:
+            <select id="rep-area-filter" class="input-control">
+              <option value="ALL">Semua Wilayah</option>
+            </select>
+          </label>
+          <label>Tanggal Acuan:
+            <input type="date" id="rep-anchor-date" class="input-control" value="2026-12-05">
+          </label>
         </div>
-
-        <div class="theme-card p-4 sm:p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4">
-          <div class="space-y-2">
-            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center text-lg font-bold">📲</div>
-            <h3 class="font-bold text-base">Kirim Rekap Evaluasi ke Grup WA</h3>
-            <p class="text-xs theme-muted leading-relaxed">
-              Mengirimkan ringkasan performa mingguan/harian dengan rumus tervalidasi langsung ke grup WhatsApp Supervisor & Teknisi via Wablas.
-            </p>
-          </div>
-          <div class="flex gap-2">
-            <button onclick="sendWeeklyReportNow()" class="w-full py-3 sm:py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition">
-              📤 Kirim Sekarang
-            </button>
-            <button onclick="openWaSettingsModal()" class="py-3 sm:py-2.5 px-3.5 rounded-xl border theme-subtle text-xs font-semibold">
-              ⚙ Jadwal
-            </button>
-          </div>
+        <div class="toolbar-group">
+          <button type="button" id="btn-generate-full" class="btn btn-accent">📑 Laporan lengkap</button>
+          <button type="button" id="btn-mark-time" class="btn btn-secondary">🕒 Tandai Waktu Laporan</button>
+          <button type="button" id="btn-export-pdf" class="btn btn-outline">📄 Export PDF Rapat (4 Halaman)</button>
+          <button type="button" id="btn-print-page" class="btn btn-primary">🖨️ Cetak Lembar</button>
         </div>
+      </div>
 
-        <div class="theme-card p-4 sm:p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4">
-          <div class="space-y-2">
-            <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-600 flex items-center justify-center text-lg font-bold">📊</div>
-            <h3 class="font-bold text-base">Backup Dataset Lengkap (CSV)</h3>
-            <p class="text-xs theme-muted leading-relaxed">
-              Mengunduh seluruh database tiket beserta kolom hasil klasifikasi layanan & durasi penyelesaian (jam) dalam format CSV siap audit Excel.
-            </p>
-          </div>
-          <button onclick="exportCsvBackup()" class="w-full py-3 sm:py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow transition">
-            ⬇ Unduh File CSV
-          </button>
-        </div>
-
-        <!-- Kartu Branding Logo di Tab Laporan (Mudah diakses dari HP) -->
-        <div class="md:hidden theme-card p-4 rounded-2xl shadow-sm border flex items-center justify-between gap-3">
+      <!-- VIEW DEFAULT: SUMMARIES BRIEF (RINGKASAN EKSEKUTIF RINGKAS) -->
+      <div id="brief-summary-container" class="print-sheet">
+        <div class="sheet-header">
           <div>
-            <h3 class="font-bold text-sm">🖼️ Branding & Logo Rajasa Network</h3>
-            <p class="text-[11px] theme-muted">Atur logo perusahaan untuk header & kop PDF rapat.</p>
+            <h1>SUMMARIES BRIEF — EVALUASI OPERASIONAL RAJASA NETWORK</h1>
+            <div><strong>RAJASA NETWORK</strong> &mdash; PT Rajasa Sinergi Komunikasi (Ringkasan Singkat)</div>
           </div>
-          <button onclick="openLogoModal()" class="px-3.5 py-2.5 rounded-xl border theme-subtle text-xs font-bold shrink-0">
-            Atur Logo
-          </button>
+          <div class="sheet-meta">
+            <div><span class="badge-print" id="brief-printed-now">Dicetak: 05 Des 2026, 20:10 WIB</span></div>
+            <div id="brief-last-printed">Laporan Terakhir: Belum ada riwayat cetak</div>
+            <div id="brief-short-range">1 Minggu: 29 Nov &ndash; 05 Des 2026</div>
+            <div id="brief-long-range">1 Bulan: 06 Nov &ndash; 05 Des 2026</div>
+          </div>
+        </div>
+
+        <h3 class="sheet-section-title">Ringkasan Utama & Poin Kritis</h3>
+        <table class="print-table">
+          <thead>
+            <tr>
+              <th style="width: 22%;">Aspek</th>
+              <th>Ringkasan Singkat (Summaries Brief)</th>
+            </tr>
+          </thead>
+          <tbody id="brief-summary-rows"></tbody>
+        </table>
+
+        <div class="two-col-print">
+          <div class="print-box">
+            <h4>Fokus Aksi Cepat Minggu Ini</h4>
+            <ul id="brief-actions"></ul>
+          </div>
+          <div class="print-box">
+            <h4>Catatan Rapat</h4>
+            <p style="margin:0;">Gunakan tombol <strong>Laporan lengkap</strong> di toolbar atas bila ingin menampilkan tabel evaluasi detail seluruh wilayah, kendala, alternatif solusi, tanda tangan, dan export PDF 4 halaman.</p>
+          </div>
+        </div>
+
+        <div class="sheet-footer-note" id="brief-footer-note"></div>
+      </div>
+
+      <!-- VIEW LENGKAP: DIGENERATE KETIKA TOMBOL "LAPORAN LENGKAP" DIKLIK -->
+      <div id="full-report-container">
+        <div class="full-report-banner no-print">
+          <span>Mode <strong>Laporan Lengkap</strong> aktif (Detail Mingguan & Bulanan per Wilayah, Kendala & Solusi).</span>
+          <button type="button" id="btn-back-brief" class="btn btn-secondary">← Kembali ke Summaries Brief</button>
+        </div>
+
+        <div class="print-sheet">
+          <div class="sheet-header">
+            <div>
+              <h1>LAPORAN EVALUASI OPERASIONAL & KENDALA WILAYAH (LENGKAP)</h1>
+              <div><strong>RAJASA NETWORK</strong> &mdash; PT Rajasa Sinergi Komunikasi</div>
+            </div>
+            <div class="sheet-meta">
+              <div><span class="badge-print" id="rep-printed-now">Dicetak: 05 Des 2026, 20:10 WIB</span></div>
+              <div id="rep-last-printed">Laporan Terakhir: Belum ada riwayat cetak</div>
+              <div id="rep-short-range">Jangka Pendek (1 Minggu): 29 Nov &ndash; 05 Des 2026</div>
+              <div id="rep-long-range">Jangka Panjang (1 Bulan): 06 Nov &ndash; 05 Des 2026</div>
+            </div>
+          </div>
+
+          <h3 class="sheet-section-title">1. Review Mingguan (1 Minggu) & Bulanan (1 Bulan), Kendala & Alternatif Solusi per Wilayah</h3>
+          <table class="print-table">
+            <thead>
+              <tr>
+                <th style="width: 13%;">Wilayah</th>
+                <th style="width: 20%;">Jangka Pendek<br><small>(Per Minggu)</small></th>
+                <th style="width: 20%;">Jangka Panjang<br><small>(1 Bulan)</small></th>
+                <th style="width: 23%;">Kendala Utama</th>
+                <th style="width: 24%;">Alternatif Solusi</th>
+              </tr>
+            </thead>
+            <tbody id="rep-regional-body"></tbody>
+          </table>
+
+          <div class="two-col-print">
+            <div class="print-box">
+              <h4>2. Prioritas Tindakan Minggu Depan</h4>
+              <ul id="rep-checklist"></ul>
+            </div>
+            <div class="print-box">
+              <h4>3. Acuan KPI Waktu Resolusi</h4>
+              <ul id="rep-kpi-list"></ul>
+            </div>
+          </div>
+
+          <div class="sign-row">
+            <div class="sign-col">
+              <div>Dibuat Oleh,</div>
+              <div class="sign-gap"></div>
+              <div class="sign-line">Admin / NOC</div>
+            </div>
+            <div class="sign-col">
+              <div>Diperiksa Oleh,</div>
+              <div class="sign-gap"></div>
+              <div class="sign-line">Koordinator Teknisi</div>
+            </div>
+            <div class="sign-col">
+              <div>Disetujui Oleh,</div>
+              <div class="sign-gap"></div>
+              <div class="sign-line">Manajemen PT Rajasa Sinergi Komunikasi</div>
+            </div>
+          </div>
+
+          <div class="sheet-footer-note" id="rep-footer-note"></div>
         </div>
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- TAB 4: MASTER DATA (TEKNISI, KATEGORI/KPI, & AREA)                    -->
-    <!-- ===================================================================== -->
-    <section id="view-master" class="hidden space-y-4">
-      <div class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div>
-          <h2 class="font-bold text-sm">Pengelolaan Master Data Operasional</h2>
-          <p class="text-xs theme-muted">Perubahan target KPI (Jam) di sini langsung memperbarui perhitungan SLA % pada Dashboard dan PDF Rapat.</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <input type="password" id="master-admin-pin" placeholder="Masukkan PIN Admin"
-            class="theme-subtle border rounded-xl px-3 py-2 text-xs w-full sm:w-44 focus:outline-none focus:ring-2 focus:ring-blue-500">
-          <span class="text-[11px] theme-muted shrink-0">(Default: 123456)</span>
-        </div>
+    <!-- TAB 4: MASTER DATA & SUPABASE -->
+    <section id="tab-master" class="tab-panel no-print">
+      <div class="section-head">
+        <h2>Master Data KPI & Koneksi Supabase</h2>
       </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden flex flex-col">
-          <div class="bg-emerald-800 text-white px-4 py-3 text-xs font-bold uppercase flex justify-between items-center">
-            <span>👷 Master Teknisi Lapangan</span>
-            <span id="cnt-master-tek" class="bg-white/20 px-2 py-0.5 rounded-full text-[10px]">0</span>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Konfigurasi Supabase Live</h3>
+          <p class="muted">Simpan URL dan Anon Key proyek Supabase Anda untuk sinkronisasi data tiket.</p>
+          <div class="form-group">
+            <label>SUPABASE_URL</label>
+            <input type="text" id="sb-url" class="input-control full" placeholder="https://your-project.supabase.co">
           </div>
-
-          <form onsubmit="addMasterTeknisi(event)" class="p-3 theme-subtle border-b flex gap-2">
-            <input type="text" id="new-tek-nama" required placeholder="Nama teknisi baru..."
-              class="w-full border rounded-xl px-3 py-2 sm:py-1.5 text-xs uppercase bg-white text-slate-900">
-            <button type="submit" class="px-3.5 py-2 sm:py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">
-              + Tambah
-            </button>
-          </form>
-
-          <div class="overflow-y-auto max-h-96">
-            <table class="w-full text-xs">
-              <thead class="theme-subtle theme-muted border-b">
-                <tr>
-                  <th class="text-left py-2 px-3">Nama Teknisi</th>
-                  <th class="text-center py-2 px-3">Status</th>
-                  <th class="text-right py-2 px-3">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="tbl-master-teknisi" class="divide-y divide-slate-200/50"></tbody>
-            </table>
+          <div class="form-group">
+            <label>SUPABASE_ANON_KEY</label>
+            <input type="password" id="sb-key" class="input-control full" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
           </div>
+          <button type="button" id="btn-save-sb" class="btn btn-primary">Simpan Konfigurasi</button>
         </div>
-
-        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden flex flex-col">
-          <div class="bg-blue-800 text-white px-4 py-3 text-xs font-bold uppercase flex justify-between items-center">
-            <span>🏷️ Master Kategori & Target KPI</span>
-            <span id="cnt-master-kat" class="bg-white/20 px-2 py-0.5 rounded-full text-[10px]">0</span>
-          </div>
-
-          <form onsubmit="addMasterKategori(event)" class="p-3 theme-subtle border-b grid grid-cols-12 gap-1.5">
-            <input type="text" id="new-kat-kode" required placeholder="Kode"
-              class="col-span-3 border rounded-xl px-2.5 py-2 sm:py-1.5 text-xs uppercase bg-white text-slate-900">
-            <input type="text" id="new-kat-nama" required placeholder="Nama kategori..."
-              class="col-span-5 border rounded-xl px-2.5 py-2 sm:py-1.5 text-xs uppercase bg-white text-slate-900">
-            <input type="number" id="new-kat-kpi" required min="1" placeholder="KPI"
-              class="col-span-2 border rounded-xl px-2 py-2 sm:py-1.5 text-xs bg-white text-slate-900">
-            <button type="submit" class="col-span-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">
-              +
-            </button>
-          </form>
-
-          <div class="overflow-y-auto max-h-96">
-            <table class="w-full text-xs">
-              <thead class="theme-subtle theme-muted border-b">
-                <tr>
-                  <th class="text-left py-2 px-3">Kode</th>
-                  <th class="text-left py-2 px-3">Kategori / Root Cause</th>
-                  <th class="text-right py-2 px-3">KPI</th>
-                  <th class="text-right py-2 px-3">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="tbl-master-kategori" class="divide-y divide-slate-200/50"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden flex flex-col">
-          <div class="bg-indigo-800 text-white px-4 py-3 text-xs font-bold uppercase flex justify-between items-center">
-            <span>📍 Daftar Area / Wilayah Layanan</span>
-            <span id="cnt-master-area" class="bg-white/20 px-2 py-0.5 rounded-full text-[10px]">0</span>
-          </div>
-
-          <form onsubmit="addMasterArea(event)" class="p-3 theme-subtle border-b flex gap-2">
-            <input type="text" id="new-area-nama" required placeholder="Nama area / cluster baru..."
-              class="w-full border rounded-xl px-3 py-2 sm:py-1.5 text-xs uppercase bg-white text-slate-900">
-            <button type="submit" class="px-3.5 py-2 sm:py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">
-              + Tambah
-            </button>
-          </form>
-
-          <div class="overflow-y-auto max-h-96">
-            <table class="w-full text-xs">
-              <thead class="theme-subtle theme-muted border-b">
-                <tr>
-                  <th class="text-left py-2 px-3">Nama Area</th>
-                  <th class="text-right py-2 px-3">Total Tiket</th>
-                </tr>
-              </thead>
-              <tbody id="tbl-master-area" class="divide-y divide-slate-200/50"></tbody>
+        <div class="card">
+          <h3>Master Kategori & KPI (Jam)</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Kode</th><th>Kategori</th><th>Target KPI</th></tr></thead>
+              <tbody id="master-kpi-tbody"></tbody>
             </table>
           </div>
         </div>
       </div>
     </section>
+
   </main>
-
-  <!-- MODAL LOGO -->
-  <div id="logo-modal" class="fixed inset-0 bg-slate-900/60 hidden items-end sm:items-center justify-center z-50 p-0 sm:p-3">
-    <div class="bg-white text-slate-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl">
-      <div class="flex justify-between items-center border-b pb-3 mb-4">
-        <h2 class="font-bold text-base">Branding & Logo Rajasa Network</h2>
-        <button onclick="closeModal('logo-modal')" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
-      </div>
-      <div class="space-y-3 text-xs">
-        <p class="text-slate-600">Unggah logo <b>Rajasa Network (PT Rajasa Sinergi Komunikasi)</b> (PNG/JPG). Logo tampil di header web dan disematkan pada <b>Executive PDF Rapat</b>.</p>
-        <div class="flex items-center gap-4 bg-slate-50 p-3 rounded-xl border">
-          <div class="w-16 h-16 rounded-xl bg-white border flex items-center justify-center overflow-hidden shrink-0">
-            <img id="preview-logo-img" src="" class="w-full h-full object-contain p-1 hidden">
-            <span id="preview-logo-text" class="font-extrabold text-blue-700 text-xs text-center leading-tight">RAJASA<br>NET</span>
-          </div>
-          <div class="space-y-2 min-w-0">
-            <input type="file" id="logo-file-input" accept="image/png, image/jpeg" onchange="handleLogoUpload(event)" class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer">
-            <button type="button" onclick="removeCustomLogo()" class="text-rose-600 hover:underline font-medium">Hapus Logo Kustom</button>
-          </div>
-        </div>
-        <div class="flex justify-end pt-2 border-t">
-          <button onclick="closeModal('logo-modal')" class="w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-slate-800 text-white font-semibold">Selesai</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL EXPORT EXECUTIVE PDF RAPAT -->
-  <div id="report-modal" class="fixed inset-0 bg-slate-900/60 hidden items-end sm:items-center justify-center z-50 p-0 sm:p-3">
-    <div class="bg-white text-slate-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl max-h-[92vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b pb-3 mb-4">
-        <div>
-          <h2 class="font-bold text-base">Generate Executive PDF Rapat</h2>
-          <p class="text-xs text-slate-500">Dokumen A4 4 Halaman Tervalidasi (SLA, MTTR & Audit Kabel)</p>
-        </div>
-        <button onclick="closeModal('report-modal')" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
-      </div>
-      <div class="space-y-3 text-xs">
-        <div class="bg-blue-50 border border-blue-200 text-blue-900 p-3 rounded-xl space-y-1">
-          <div class="font-bold">Struktur Dokumen Tervalidasi:</div>
-          <div>• <b>Hal 1:</b> Executive Summary, Narasi Analisa, 6 KPI & Skor SLA</div>
-          <div>• <b>Hal 2:</b> Rapor Teknisi Lengkap (PSB, Gangguan, MTTR Jam & SLA %)</div>
-          <div>• <b>Hal 3:</b> Hotspot Gangguan Teknis Murni, Root Cause & Audit Kabel</div>
-          <div>• <b>Hal 4:</b> Daftar Tiket Backlog (OPEN/PENDING) & Pengesahan</div>
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">Agenda / Arahan Rapat (Tercetak di Hal. 1):</label>
-          <textarea id="input-meeting-notes" rows="4" placeholder="Contoh:&#10;1. Evaluasi tiket gangguan LOS berulang di area Ciemas & Cihaur.&#10;2. Target penyelesaian seluruh tiket PENDING maksimal Senin pukul 17.00 WIB.&#10;3. Kewajiban input meter kabel pada setiap tiket PSB selesai." class="w-full border rounded-xl p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-        </div>
-        <div class="grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-2 border-t">
-          <button onclick="closeModal('report-modal')" class="px-4 py-2.5 sm:py-2 rounded-xl border text-slate-600 font-semibold">Batal</button>
-          <button onclick="generateExecutivePdf()" class="px-4 py-2.5 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow">
-            ⬇ Unduh PDF
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL FORM TIKET (BOTTOM SHEET / FULL MOBILE FRIENDLY) -->
-  <div id="ticket-modal" class="fixed inset-0 bg-slate-900/60 hidden items-end sm:items-center justify-center z-40 p-0 sm:p-3 overflow-y-auto">
-    <div class="bg-white text-slate-800 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-xl max-h-[94vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b pb-3 mb-3.5 sticky top-0 bg-white z-10">
-        <h2 id="modal-title" class="font-bold text-base text-slate-800">Tiket Baru</h2>
-        <button onclick="closeModal('ticket-modal')" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none px-1">&times;</button>
-      </div>
-
-      <form id="ticket-form" onsubmit="saveTicket(event)" class="space-y-3 text-sm">
-        <input type="hidden" id="f-mode">
-        <input type="hidden" id="f-id">
-        <input type="hidden" id="f-id-tiket">
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pelanggan *</label>
-            <input type="text" id="f-nama" required class="w-full border rounded-xl px-3 py-2.5 sm:py-2">
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">ID Pelanggan</label>
-            <input type="text" id="f-id-pel" class="w-full border rounded-xl px-3 py-2.5 sm:py-2">
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Area *</label>
-            <input type="text" id="f-area" list="area-options" required class="w-full border rounded-xl px-3 py-2.5 sm:py-2 uppercase">
-            <datalist id="area-options"></datalist>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Dilaporkan Oleh</label>
-            <input type="text" id="f-pengirim" value="PELANGGAN" class="w-full border rounded-xl px-3 py-2.5 sm:py-2 uppercase">
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Keluhan Pelanggan *</label>
-          <input type="text" id="f-keluhan" required placeholder="Contoh: KONEKSI TERPUTUS / PSB / WIFI LEMOT" class="w-full border rounded-xl px-3 py-2.5 sm:py-2 uppercase">
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori / Root Cause *</label>
-            <select id="f-root" required class="w-full border rounded-xl px-3 py-2.5 sm:py-2 bg-white"></select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Penugasan Teknisi *</label>
-            <select id="f-teknisi" required class="w-full border rounded-xl px-3 py-2.5 sm:py-2 bg-white"></select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
-            <select id="f-status" class="w-full border rounded-xl px-2.5 py-2.5 sm:py-2 bg-white font-semibold">
-              <option value="OPEN">OPEN</option>
-              <option value="PENDING">PENDING</option>
-              <option value="SELESAI">SELESAI</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Prioritas</label>
-            <select id="f-prioritas" class="w-full border rounded-xl px-2.5 py-2.5 sm:py-2 bg-white">
-              <option value="MEDIUM">MEDIUM</option>
-              <option value="HIGH">HIGH</option>
-              <option value="LOW">LOW</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Kabel (M)</label>
-            <input type="number" id="f-kabel" min="0" placeholder="0" class="w-full border rounded-xl px-2.5 py-2.5 sm:py-2">
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Tindakan / Solusi</label>
-          <input type="text" id="f-solusi" placeholder="Contoh: SPLIS ULANG / GANTI MODEM / AKTIVASI" class="w-full border rounded-xl px-3 py-2.5 sm:py-2 uppercase">
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan Tambahan</label>
-          <textarea id="f-ket" rows="2" class="w-full border rounded-xl px-3 py-2"></textarea>
-        </div>
-
-        <div class="grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-3 border-t sticky bottom-0 bg-white">
-          <button type="button" onclick="closeModal('ticket-modal')" class="px-4 py-3 sm:py-2 rounded-xl border text-slate-600 font-semibold">Batal</button>
-          <button type="submit" id="btn-save-tkt" class="px-5 py-3 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow">
-            Simpan Tiket
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL PENGATURAN WABLAS -->
-  <div id="wa-settings-modal" class="fixed inset-0 bg-slate-900/60 hidden items-end sm:items-center justify-center z-50 p-0 sm:p-3 overflow-y-auto">
-    <div class="bg-white text-slate-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl max-h-[92vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b pb-3 mb-4">
-        <div>
-          <h2 class="font-bold text-base text-slate-800">Wablas & Laporan Terjadwal WA</h2>
-          <p class="text-xs text-slate-500">Notifikasi real-time & rekap mingguan otomatis ke grup</p>
-        </div>
-        <button onclick="closeModal('wa-settings-modal')" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
-      </div>
-
-      <form onsubmit="saveWaSettings(event)" class="space-y-3 text-sm">
-        <div class="space-y-2 bg-slate-50 p-3 rounded-xl border">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <div class="font-semibold text-xs text-slate-700">Auto-Kirim Notifikasi Tiket</div>
-              <div class="text-[11px] text-slate-500">Kirim otomatis saat tiket dibuat / status berubah</div>
-            </div>
-            <input type="checkbox" id="s-enabled" class="w-5 h-5 accent-emerald-600 cursor-pointer shrink-0">
-          </div>
-          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200">
-            <div>
-              <div class="font-semibold text-xs text-slate-700">Auto-Laporan Mingguan (Senin Pagi)</div>
-              <div class="text-[11px] text-slate-500">Kirim rekap KPI & rapor teknisi ke grup setiap Senin</div>
-            </div>
-            <input type="checkbox" id="s-auto-report" class="w-5 h-5 accent-blue-600 cursor-pointer shrink-0">
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Provider</label>
-            <select id="s-provider" onchange="toggleDomainField()" class="w-full border rounded-xl px-3 py-2 bg-white">
-              <option value="WABLAS">WABLAS</option>
-              <option value="FONNTE">FONNTE</option>
-            </select>
-          </div>
-          <div id="domain-wrapper">
-            <label class="block text-xs font-medium text-slate-600 mb-1">Domain Server Wablas</label>
-            <input type="url" id="s-domain" placeholder="https://solo.wablas.com" class="w-full border rounded-xl px-3 py-2">
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">Token API Wablas / Fonnte</label>
-          <input type="text" id="s-token" placeholder="Masukkan token API device" class="w-full border rounded-xl px-3 py-2 font-mono text-xs">
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-slate-600 mb-1">ID Grup WhatsApp Tujuan</label>
-          <input type="text" id="s-group" placeholder="Contoh: 12036304xxxxxxx@g.us" class="w-full border rounded-xl px-3 py-2 font-mono text-xs">
-        </div>
-
-        <div class="border-t pt-3 grid grid-cols-2 gap-2.5 bg-amber-50/70 p-3 rounded-xl border-amber-200">
-          <div>
-            <label class="block text-xs font-semibold text-amber-900 mb-1">PIN Admin *</label>
-            <input type="password" id="s-pin" required placeholder="Default: 123456" class="w-full border border-amber-300 rounded-xl px-3 py-2 sm:py-1.5 bg-white">
-          </div>
-          <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Ubah PIN Baru</label>
-            <input type="password" id="s-new-pin" placeholder="Opsional" class="w-full border rounded-xl px-3 py-2 sm:py-1.5 bg-white">
-          </div>
-        </div>
-
-        <div class="flex flex-col sm:flex-row sm:justify-between gap-2 pt-2 border-t">
-          <button type="button" onclick="sendWeeklyReportNow()" class="w-full sm:w-auto px-3 py-2.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold">
-            📤 Kirim Rekap Sekarang
-          </button>
-          <div class="grid grid-cols-2 sm:flex gap-1.5">
-            <button type="submit" onclick="document.getElementById('s-test').value='0'" class="px-3.5 py-2.5 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
-              Simpan
-            </button>
-            <button type="submit" onclick="document.getElementById('s-test').value='1'" class="px-3.5 py-2.5 sm:py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
-              Simpan & Tes
-            </button>
-          </div>
-          <input type="hidden" id="s-test" value="0">
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL SHARE WA -->
-  <div id="wa-modal" class="fixed inset-0 bg-slate-900/60 hidden items-end sm:items-center justify-center z-50 p-0 sm:p-3">
-    <div class="bg-white text-slate-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl">
-      <div class="flex items-center justify-between mb-2">
-        <h3 class="font-bold text-base text-emerald-700">Format Laporan Tiket</h3>
-        <span id="wa-badge" class="text-xs px-2 py-0.5 rounded font-medium"></span>
-      </div>
-      <textarea id="wa-text" rows="11" readonly class="w-full border rounded-xl p-3 text-xs font-mono bg-slate-50 mb-3"></textarea>
-      <div class="grid grid-cols-2 sm:flex sm:justify-end gap-2">
-        <button onclick="closeModal('wa-modal')" class="px-4 py-2.5 sm:py-2 rounded-xl border text-sm font-semibold">Tutup</button>
-        <button onclick="copyWaText()" class="px-4 py-2.5 sm:py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">Salin Teks WA</button>
-      </div>
-    </div>
-  </div>
 
   <script>
     // =========================================================================
-    // KREDENSIAL SUPABASE PERMANEN (PT RAJASA SINERGI KOMUNIKASI / RAJASA NETWORK)
+    // KONFIGURASI SUPABASE LIVE (ISI LANGSUNG DI SINI AGAR OTOMATIS TERPAKAI)
     // =========================================================================
-    const SUPABASE_URL = 'https://ijxlrcinsqrzsiimlzxg.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30';
-
-    const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    let trenChartInstance = null;
-    let katChartInstance = null;
-    let repeatChartInstance = null;
-
-    let state = {
-      tickets: [],
-      categories: [],
-      kpiMap: {},
-      allTechnicians: [],
-      technicians: [],
-      areas: ['MEKARJAYA', 'CIHAUR', 'CIEMAS', 'CIBENDA', 'CIGARU', 'CIKANGKUNG', 'SUKARAJA', 'PERUM TIARA 11', 'PERUM TIARA 13'],
-      settings: { wa_enabled: true, auto_report_enabled: true, wa_provider: 'WABLAS', wablas_domain: 'https://solo.wablas.com', wa_token: '', wa_group_id: '', admin_pin: '123456' }
+    window.RAJASA_SUPABASE_CONFIG = {
+      SUPABASE_URL: "",      // Contoh: "https://xxxxxxxxxxxx.supabase.co"
+      SUPABASE_ANON_KEY: ""  // Contoh: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     };
 
-    // =========================================================================
-    // MESIN EKSTRAKSI & NORMALISASI TERVALIDASI (SINGLE SOURCE OF TRUTH)
-    // =========================================================================
-    function normalizeStatus(rawStatus) {
-      const s = String(rawStatus || '').trim().toUpperCase();
-      if (['SELESAI', 'CLOSED', 'DONE', 'COMPLETED', 'FINISH', 'RESOLVED'].includes(s)) return 'SELESAI';
-      if (['PENDING', 'PROSES', 'ON PROGRESS', 'IN PROGRESS', 'HOLD', 'MENUNGGU'].includes(s)) return 'PENDING';
-      return 'OPEN';
-    }
-
-    function parseFlexibleDate(rawDate) {
-      if (!rawDate) return null;
-      const str = String(rawDate).trim();
-      const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
-      if (dmy) {
-        const day = Number(dmy[1]), month = Number(dmy[2]) - 1, year = Number(dmy[3]);
-        const hr = Number(dmy[4] || 0), mn = Number(dmy[5] || 0), sc = Number(dmy[6] || 0);
-        const dt = new Date(year, month, day, hr, mn, sc);
-        return isNaN(dt.getTime()) ? null : dt;
-      }
-      const d = new Date(str);
-      return isNaN(d.getTime()) ? null : d;
-    }
-
-    function getChronologicalMonthInfo(rawDate) {
-      const d = parseFlexibleDate(rawDate);
-      if (!d) return { key: 'Tanpa Tanggal', sortVal: 999999 };
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-      const y = d.getFullYear();
-      const m = d.getMonth();
-      return {
-        key: `${months[m]}-${y}`,
-        sortVal: y * 100 + m
-      };
-    }
-
-    function classifyTicket(t) {
-      const rc = String(t.root_cause || '').trim().toUpperCase();
-      const kl = String(t.keluhan_pelanggan || '').trim().toUpperCase();
-      const sol = String(t.solusi || '').trim().toUpperCase();
-      const combined = `${rc} ${kl} ${sol}`;
-
-      if (/\b(ISOLIR|TAGIHAN|BILLING|BAYAR|LUNAS|ADMIN|ADMINISTRASI)\b/.test(combined)) {
-        return 'ADMIN';
-      }
-      if (/\b(RELOKASI|PINDAH|UPGRADE|DOWNGRADE|GANTI PAKET|DISMANTLE|CABUT|BERHENTI|SURVEY|MIGRASI)\b/.test(combined)) {
-        return 'PERUBAHAN';
-      }
-      if (/\b(PSB|PASANG BARU|AKTIVASI|INSTALASI BARU|PEMASANGAN BARU)\b/.test(combined)) {
-        return 'PSB';
-      }
-      return 'GANGGUAN';
-    }
-
-    function splitTechnicians(rawTek) {
-      const str = String(rawTek || '').trim().toUpperCase();
-      if (!str || str === '-' || str === 'NULL') return ['BELUM DITUGASKAN'];
-      const parts = str.split(/\s*(?:&|\/|,|\+|\bDAN\b)\s*/).map(s => s.trim()).filter(Boolean);
-      return parts.length ? parts : ['BELUM DITUGASKAN'];
-    }
-
-    function computeTicketMetrics(t) {
-      const status = normalizeStatus(t.status);
-      const cls = classifyTicket(t);
-      const area = String(t.area || 'TANPA AREA').trim().toUpperCase();
-      const rc = String(t.root_cause || 'BELUM DIKATEGORIKAN').trim().toUpperCase();
-      const kabel = Math.max(0, Number(t.material_kabel_dc) || 0);
-      const laporDate = parseFlexibleDate(t.waktu_lapor);
-      const selesaiDate = parseFlexibleDate(t.tanggal_selesai);
-      const monthInfo = getChronologicalMonthInfo(t.waktu_lapor);
-      const tekList = splitTechnicians(t.penugasan_kepada);
-
-      let durationHours = null;
-      let slaMet = null;
-      const targetKpiHours = state.kpiMap[rc] || 24;
-
-      if (status === 'SELESAI' && laporDate && selesaiDate && selesaiDate >= laporDate) {
-        durationHours = (selesaiDate.getTime() - laporDate.getTime()) / 3600000;
-        slaMet = durationHours <= targetKpiHours;
-      }
-
-      const ageDays = status !== 'SELESAI' && laporDate
-        ? Math.max(0, Math.floor((Date.now() - laporDate.getTime()) / 86400000))
-        : 0;
-
-      return { status, cls, area, rc, kabel, laporDate, selesaiDate, monthInfo, tekList, durationHours, slaMet, targetKpiHours, ageDays };
-    }
-
-    function runAnalytics(rows) {
-      const res = {
-        total: rows.length,
-        selesai: 0, open: 0, pending: 0,
-        psb: 0, gangguan: 0, perubahan: 0, admin: 0,
-        kabelPsb: 0, kabelMaint: 0,
-        tktKabelPsb: 0, tktKabelMaint: 0,
-        psbSelesaiTanpaKabel: 0,
-        slaEvaluated: 0, slaPassed: 0,
-        totalDurationHours: 0, durationCount: 0,
-        areaGangguan: {}, rootCause: {}, areaPsb: {}, areaKabel: {},
-        teknisi: {}, backlog: [],
-        customerComplaints: {},
-        monthlyComplaints: {}
-      };
-
-      rows.forEach(t => {
-        const m = computeTicketMetrics(t);
-
-        if (m.status === 'SELESAI') {
-          res.selesai++;
-          if (m.durationHours !== null) {
-            res.totalDurationHours += m.durationHours;
-            res.durationCount++;
-            res.slaEvaluated++;
-            if (m.slaMet) res.slaPassed++;
-          }
-        } else {
-          if (m.status === 'PENDING') res.pending++;
-          else res.open++;
-          res.backlog.push({ ...t, _m: m });
-        }
-
-        if (!res.areaKabel[m.area]) res.areaKabel[m.area] = { psb: 0, maint: 0, cntPsb: 0, cntMaint: 0 };
-
-        if (m.cls === 'PSB') {
-          res.psb++;
-          res.kabelPsb += m.kabel;
-          if (m.kabel > 0) {
-            res.tktKabelPsb++;
-            res.areaKabel[m.area].cntPsb++;
-          } else if (m.status === 'SELESAI') {
-            res.psbSelesaiTanpaKabel++;
-          }
-          if (!res.areaPsb[m.area]) res.areaPsb[m.area] = { count: 0, kabel: 0 };
-          res.areaPsb[m.area].count++;
-          res.areaPsb[m.area].kabel += m.kabel;
-          res.areaKabel[m.area].psb += m.kabel;
-        } else {
-          if (m.cls === 'GANGGUAN') {
-            res.gangguan++;
-            res.areaGangguan[m.area] = (res.areaGangguan[m.area] || 0) + 1;
-            res.rootCause[m.rc] = (res.rootCause[m.rc] || 0) + 1;
-
-            const rawName = String(t.nama_pelanggan || 'TANPA NAMA').trim().toUpperCase();
-            const rawId = String(t.id_pelanggan || '').trim().toUpperCase();
-            const custKey = (rawId && rawId !== '-' && rawId !== 'NON-ID' && rawId !== 'NULL')
-              ? `${rawId}::${rawName}`
-              : `${rawName}::${m.area}`;
-
-            if (!res.customerComplaints[custKey]) {
-              res.customerComplaints[custKey] = {
-                nama: rawName,
-                idPel: rawId && rawId !== '-' ? rawId : 'Non-ID',
-                area: m.area,
-                total: 0,
-                byMonth: {},
-                causes: {},
-                lastDate: m.laporDate
-              };
-            }
-            const cObj = res.customerComplaints[custKey];
-            cObj.total++;
-            const mKey = m.monthInfo.key;
-            if (!cObj.byMonth[mKey]) cObj.byMonth[mKey] = { count: 0, sortVal: m.monthInfo.sortVal };
-            cObj.byMonth[mKey].count++;
-            cObj.causes[m.rc] = (cObj.causes[m.rc] || 0) + 1;
-            if (m.laporDate && (!cObj.lastDate || m.laporDate > cObj.lastDate)) {
-              cObj.lastDate = m.laporDate;
-            }
-
-            if (!res.monthlyComplaints[mKey]) {
-              res.monthlyComplaints[mKey] = { sortVal: m.monthInfo.sortVal, totalReports: 0, customerCounts: {} };
-            }
-            res.monthlyComplaints[mKey].totalReports++;
-            res.monthlyComplaints[mKey].customerCounts[custKey] = (res.monthlyComplaints[mKey].customerCounts[custKey] || 0) + 1;
-          } else if (m.cls === 'PERUBAHAN') {
-            res.perubahan++;
-          } else {
-            res.admin++;
-          }
-
-          res.kabelMaint += m.kabel;
-          if (m.kabel > 0) {
-            res.tktKabelMaint++;
-            res.areaKabel[m.area].cntMaint++;
-          }
-          res.areaKabel[m.area].maint += m.kabel;
-        }
-
-        const shareFactor = 1 / m.tekList.length;
-        m.tekList.forEach(tk => {
-          if (!res.teknisi[tk]) {
-            res.teknisi[tk] = { total: 0, psb: 0, gangguan: 0, lainnya: 0, selesai: 0, backlog: 0, kabel: 0, durSum: 0, durCnt: 0, slaEval: 0, slaPass: 0 };
-          }
-          const d = res.teknisi[tk];
-          d.total += shareFactor;
-          d.kabel += m.kabel * shareFactor;
-
-          if (m.cls === 'PSB') d.psb += shareFactor;
-          else if (m.cls === 'GANGGUAN') d.gangguan += shareFactor;
-          else d.lainnya += shareFactor;
-
-          if (m.status === 'SELESAI') {
-            d.selesai += shareFactor;
-            if (m.durationHours !== null) {
-              d.durSum += m.durationHours;
-              d.durCnt++;
-              d.slaEval++;
-              if (m.slaMet) d.slaPass++;
-            }
-          } else {
-            d.backlog += shareFactor;
-          }
-        });
-      });
-
-      res.mttrHours = res.durationCount ? (res.totalDurationHours / res.durationCount) : 0;
-      res.slaRate = res.slaEvaluated ? ((res.slaPassed / res.slaEvaluated) * 100) : 0;
-      return res;
-    }
-
-    // =========================================================================
-    // NAVIGATION 4 TAB (SINKRON DESKTOP TOP BAR & MOBILE BOTTOM BAR)
-    // =========================================================================
-    function switchTab(tab) {
-      ['dashboard', 'tickets', 'reports', 'master'].forEach(t => {
-        const isCurrent = t === tab;
-        document.getElementById('view-' + t).classList.toggle('hidden', !isCurrent);
-
-        const deskBtn = document.getElementById('tab-btn-' + t);
-        if (deskBtn) {
-          deskBtn.className = isCurrent
-            ? 'py-2.5 border-b-2 border-white text-white flex items-center gap-1.5 transition'
-            : 'py-2.5 border-b-2 border-transparent text-white/70 hover:text-white flex items-center gap-1.5 transition';
-        }
-
-        const mobBtn = document.getElementById('mob-btn-' + t);
-        if (mobBtn) {
-          mobBtn.className = isCurrent
-            ? 'relative flex flex-col items-center justify-center gap-0.5 text-blue-600 font-extrabold transition'
-            : 'relative flex flex-col items-center justify-center gap-0.5 theme-muted transition';
-        }
-      });
-      if (tab === 'master') renderMasterData();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function jumpToCustomerTickets(customerName) {
-      switchTab('tickets');
-      document.getElementById('filter-status').value = 'ALL';
-      document.getElementById('filter-search').value = customerName;
-      renderTickets();
-    }
-
-    // =========================================================================
-    // THEME & LOGO
-    // =========================================================================
-    function setTheme(themeName) {
-      document.documentElement.setAttribute('data-theme', themeName);
-      localStorage.setItem('rsk_ui_theme', themeName);
-      ['blue', 'emerald', 'dark'].forEach(t => {
-        const el = document.getElementById('thm-' + t);
-        if (el) el.style.opacity = t === themeName ? '1' : '0.55';
-      });
-      if (state.tickets.length > 0) renderDashboard();
-    }
-
-    function applyStoredLogo() {
-      const logoData = localStorage.getItem('rsk_custom_logo');
-      const hImg = document.getElementById('header-logo-img');
-      const hSvg = document.getElementById('header-logo-svg');
-      const prevImg = document.getElementById('preview-logo-img');
-      const prevTxt = document.getElementById('preview-logo-text');
-
-      if (logoData) {
-        hImg.src = logoData; hImg.classList.remove('hidden'); hSvg.classList.add('hidden');
-        prevImg.src = logoData; prevImg.classList.remove('hidden'); prevTxt.classList.add('hidden');
-      } else {
-        hImg.classList.add('hidden'); hSvg.classList.remove('hidden');
-        prevImg.classList.add('hidden'); prevTxt.classList.remove('hidden');
-      }
-    }
-
-    function openLogoModal() { applyStoredLogo(); openModal('logo-modal'); }
-
-    function handleLogoUpload(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = evt => { localStorage.setItem('rsk_custom_logo', evt.target.result); applyStoredLogo(); };
-      reader.readAsDataURL(file);
-    }
-
-    function removeCustomLogo() {
-      localStorage.removeItem('rsk_custom_logo');
-      document.getElementById('logo-file-input').value = '';
-      applyStoredLogo();
-    }
-
-    // =========================================================================
-    // TAB 4: MASTER DATA
-    // =========================================================================
-    function verifyMasterPin() {
-      const inputPin = document.getElementById('master-admin-pin').value.trim();
-      const currentPin = (state.settings.admin_pin || '123456').trim();
-      if (!inputPin) {
-        alert('Masukkan PIN Admin terlebih dahulu pada kotak di bagian atas Master Data.');
-        document.getElementById('master-admin-pin').focus();
-        return false;
-      }
-      if (inputPin !== currentPin) { alert('PIN Admin salah! Perubahan ditolak.'); return false; }
-      return true;
-    }
-
-    function renderMasterData() {
-      document.getElementById('cnt-master-tek').textContent = state.allTechnicians.length;
-      document.getElementById('tbl-master-teknisi').innerHTML = state.allTechnicians.map(t => `
-        <tr>
-          <td class="py-2.5 sm:py-2 px-3 font-semibold">${t.nama_teknisi}</td>
-          <td class="py-2.5 sm:py-2 px-3 text-center">
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.aktif ? 'bg-emerald-500/15 text-emerald-600' : 'bg-slate-500/15 text-slate-500'}">
-              ${t.aktif ? 'AKTIF' : 'NONAKTIF'}
-            </span>
-          </td>
-          <td class="py-2.5 sm:py-2 px-3 text-right">
-            <button onclick="toggleTeknisiStatus(${t.id}, ${!t.aktif})"
-              class="text-xs font-semibold ${t.aktif ? 'text-rose-600 hover:underline' : 'text-emerald-600 hover:underline'}">
-              ${t.aktif ? 'Nonaktifkan' : 'Aktifkan'}
-            </button>
-          </td>
-        </tr>
-      `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Belum ada data teknisi</td></tr>';
-
-      document.getElementById('cnt-master-kat').textContent = state.categories.length;
-      document.getElementById('tbl-master-kategori').innerHTML = state.categories.map(c => `
-        <tr>
-          <td class="py-2.5 sm:py-2 px-3 font-mono font-bold text-blue-600">${c.kode}</td>
-          <td class="py-2.5 sm:py-2 px-3 font-medium">${c.nama_kategori}</td>
-          <td class="py-2.5 sm:py-2 px-3 text-right font-semibold">${c.kpi_jam}j</td>
-          <td class="py-2.5 sm:py-2 px-3 text-right">
-            <button onclick="editKategoriKpi('${c.kode}', ${c.kpi_jam})" class="text-blue-600 hover:underline font-semibold">Edit KPI</button>
-          </td>
-        </tr>
-      `).join('') || '<tr><td colspan="4" class="py-4 text-center theme-muted">Belum ada kategori</td></tr>';
-
-      const areaCountMap = {};
-      state.tickets.forEach(t => {
-        const a = String(t.area || '').trim().toUpperCase();
-        if (a) areaCountMap[a] = (areaCountMap[a] || 0) + 1;
-      });
-
-      document.getElementById('cnt-master-area').textContent = state.areas.length;
-      document.getElementById('tbl-master-area').innerHTML = state.areas.map(a => `
-        <tr>
-          <td class="py-2.5 sm:py-2 px-3 font-medium">${a}</td>
-          <td class="py-2.5 sm:py-2 px-3 text-right font-semibold theme-muted">${(areaCountMap[a] || 0).toLocaleString('id-ID')} tkt</td>
-        </tr>
-      `).join('');
-    }
-
-    async function addMasterTeknisi(e) {
-      e.preventDefault();
-      if (!verifyMasterPin()) return;
-      const nama = document.getElementById('new-tek-nama').value.trim().toUpperCase();
-      if (!nama) return;
-      const { error } = await sbClient.from('master_teknisi').upsert([{ nama_teknisi: nama, aktif: true }], { onConflict: 'nama_teknisi' });
-      if (error) return alert('Gagal menambah teknisi: ' + error.message);
-      document.getElementById('new-tek-nama').value = '';
-      await loadAllData();
-      renderMasterData();
-    }
-
-    async function toggleTeknisiStatus(id, newStatus) {
-      if (!verifyMasterPin()) return;
-      const { error } = await sbClient.from('master_teknisi').update({ aktif: newStatus }).eq('id', id);
-      if (error) return alert('Gagal mengubah status teknisi: ' + error.message);
-      await loadAllData();
-      renderMasterData();
-    }
-
-    async function addMasterKategori(e) {
-      e.preventDefault();
-      if (!verifyMasterPin()) return;
-      const kode = document.getElementById('new-kat-kode').value.trim().toUpperCase();
-      const nama = document.getElementById('new-kat-nama').value.trim().toUpperCase();
-      const kpi = Number(document.getElementById('new-kat-kpi').value) || 24;
-      const { error } = await sbClient.from('master_kategori').upsert([{ kode, nama_kategori: nama, kpi_jam: kpi }], { onConflict: 'kode' });
-      if (error) return alert('Gagal menyimpan kategori: ' + error.message);
-      document.getElementById('new-kat-kode').value = '';
-      document.getElementById('new-kat-nama').value = '';
-      document.getElementById('new-kat-kpi').value = '';
-      await loadAllData();
-      renderMasterData();
-    }
-
-    async function editKategoriKpi(kode, currentKpi) {
-      if (!verifyMasterPin()) return;
-      const val = prompt(`Masukkan target KPI baru (dalam Jam) untuk kategori ${kode}:`, currentKpi);
-      if (val === null) return;
-      const kpiNum = Number(val);
-      if (isNaN(kpiNum) || kpiNum <= 0) return alert('Angka KPI tidak valid.');
-      const { error } = await sbClient.from('master_kategori').update({ kpi_jam: kpiNum }).eq('kode', kode);
-      if (error) return alert('Gagal memperbarui KPI: ' + error.message);
-      await loadAllData();
-      renderMasterData();
-    }
-
-    function addMasterArea(e) {
-      e.preventDefault();
-      if (!verifyMasterPin()) return;
-      const areaBaru = document.getElementById('new-area-nama').value.trim().toUpperCase();
-      if (!areaBaru) return;
-      const customAreas = JSON.parse(localStorage.getItem('rsk_custom_areas') || '[]');
-      if (!customAreas.includes(areaBaru)) {
-        customAreas.push(areaBaru);
-        localStorage.setItem('rsk_custom_areas', JSON.stringify(customAreas));
-      }
-      if (!state.areas.includes(areaBaru)) { state.areas.push(areaBaru); state.areas.sort(); }
-      document.getElementById('new-area-nama').value = '';
-      populateDropdowns();
-      renderMasterData();
-    }
-
-    // =========================================================================
-    // EXECUTIVE PDF GENERATOR (PT RAJASA SINERGI KOMUNIKASI / RAJASA NETWORK)
-    // =========================================================================
-    function openReportModal() { openModal('report-modal'); }
-
-    function getFilteredDashboardRows() {
-      const fArea = document.getElementById('dash-filter-area').value;
-      const fBulan = document.getElementById('dash-filter-bulan').value;
-      const fKat = document.getElementById('dash-filter-kategori').value;
-
-      return state.tickets.filter(t => {
-        if (fArea !== 'ALL' && String(t.area || '').trim().toUpperCase() !== fArea) return false;
-        if (fBulan !== 'ALL' && getChronologicalMonthInfo(t.waktu_lapor).key !== fBulan) return false;
-        if (fKat !== 'ALL' && classifyTicket(t) !== fKat) return false;
-        return true;
-      });
-    }
-
-    function generateExecutivePdf() {
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const rows = getFilteredDashboardRows();
-      const stats = runAnalytics(rows);
-      const fArea = document.getElementById('dash-filter-area').value;
-      const fBulan = document.getElementById('dash-filter-bulan').value;
-      const fKat = document.getElementById('dash-filter-kategori').value;
-      const notes = document.getElementById('input-meeting-notes').value.trim();
-      const logoData = localStorage.getItem('rsk_custom_logo');
-      const printDate = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' });
-
-      const drawHeader = (pageTitle, pageNum) => {
-        doc.setFillColor(15, 23, 42);
-        doc.rect(0, 0, 210, 25, 'F');
-        doc.setFillColor(37, 99, 235);
-        doc.rect(0, 25, 210, 1.5, 'F');
-
-        if (logoData) {
-          try { doc.addImage(logoData, 'PNG', 12, 4.5, 16, 16); } catch (e) {}
-        } else {
-          doc.setFillColor(37, 99, 235);
-          doc.roundedRect(12, 5, 15, 15, 2, 2, 'F');
-          doc.setTextColor(255, 255, 255);
-          doc.setFontSize(8.5);
-          doc.setFont('helvetica', 'bold');
-          doc.text('RSK', 19.5, 13.8, { align: 'center' });
-        }
-
-        doc.setTextColor(255, 255, 255);
-        doc.setFontSize(11.5);
-        doc.setFont('helvetica', 'bold');
-        doc.text('RAJASA NETWORK — PT RAJASA SINERGI KOMUNIKASI', 31, 10.5);
-
-        doc.setFontSize(7.8);
-        doc.setFont('helvetica', 'normal');
-        doc.setTextColor(203, 213, 225);
-        doc.text(`LAPORAN EVALUASI OPERASIONAL & PERFORMA TEKNISI — ${pageTitle}`, 31, 15.8);
-        doc.text(`Filter: Area [${fArea}] | Periode [${fBulan}] | Layanan [${fKat}]`, 31, 20.5);
-
-        doc.setFontSize(7.5);
-        doc.text(`Hal. ${pageNum} / 4`, 198, 10.5, { align: 'right' });
-        doc.text(printDate, 198, 15.8, { align: 'right' });
-      };
-
-      const totalKabel = stats.kabelPsb + stats.kabelMaint;
-      const topAreaEntry = Object.entries(stats.areaGangguan).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
-      const topRootEntry = Object.entries(stats.rootCause).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
-
-      // HALAMAN 1: EXECUTIVE SUMMARY
-      drawHeader('EXECUTIVE SUMMARY', 1);
-      doc.setTextColor(15, 23, 42);
-      doc.setFontSize(10.5);
-      doc.setFont('helvetica', 'bold');
-      doc.text('1. RINGKASAN EKSEKUTIF OPERASIONAL RAJASA NETWORK', 12, 35);
-
-      const narrative = `Pada cakupan laporan operasional Rajasa Network (PT Rajasa Sinergi Komunikasi) ini tercatat sebanyak ${stats.total.toLocaleString('id-ID')} tiket layanan dengan tingkat penyelesaian (Completion Rate) sebesar ${pct(stats.selesai, stats.total)} (${stats.selesai.toLocaleString('id-ID')} selesai), rata-rata waktu penyelesaian (MTTR) ${stats.mttrHours.toFixed(1).replace('.', ',')} jam, dan kepatuhan SLA ${stats.slaRate.toFixed(1).replace('.', ',')}%. Terdapat ${(stats.open + stats.pending).toLocaleString('id-ID')} tiket backlog aktif (${stats.open} OPEN, ${stats.pending} PENDING). Gangguan teknis murni tercatat ${stats.gangguan.toLocaleString('id-ID')} tiket dengan titik tertinggi di area ${topAreaEntry[0]} (${topAreaEntry[1]} tiket) dan penyebab dominan ${topRootEntry[0]}.`;
-
-      doc.setFillColor(248, 250, 252);
-      doc.setDrawColor(203, 213, 225);
-      doc.roundedRect(12, 38, 186, 28, 2, 2, 'FD');
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.4);
-      doc.setTextColor(51, 65, 85);
-      doc.text(doc.splitTextToSize(narrative, 178), 16, 44);
-
-      doc.setTextColor(15, 23, 42);
-      doc.setFontSize(10.5);
-      doc.setFont('helvetica', 'bold');
-      doc.text('2. SCORECARD INDIKATOR KINERJA UTAMA (KPI)', 12, 74);
-
-      const kpis = [
-        { title: 'TOTAL TIKET & KEPATUHAN SLA', val: `${stats.total.toLocaleString('id-ID')} (SLA ${stats.slaRate.toFixed(1).replace('.', ',')}%)`, sub: `MTTR Penyelesaian: ${stats.mttrHours.toFixed(1).replace('.', ',')} Jam`, color: [37, 99, 235] },
-        { title: 'TIKET SELESAI (RESOLVED)', val: `${stats.selesai.toLocaleString('id-ID')} (${pct(stats.selesai, stats.total)})`, sub: 'Tingkat Penyelesaian Tim', color: [5, 150, 105] },
-        { title: 'BACKLOG AKTIF (OPEN / PENDING)', val: (stats.open + stats.pending).toLocaleString('id-ID'), sub: `Open: ${stats.open} | Pending: ${stats.pending}`, color: [217, 119, 6] },
-        { title: 'AKTIVASI BARU (PSB)', val: `${stats.psb.toLocaleString('id-ID')} (${pct(stats.psb, stats.total)})`, sub: `Perubahan Layanan: ${stats.perubahan} tiket`, color: [79, 70, 229] },
-        { title: 'GANGGUAN TEKNIS MURNI', val: `${stats.gangguan.toLocaleString('id-ID')} (${pct(stats.gangguan, stats.total)})`, sub: `Administrasi / Isolir: ${stats.admin} tiket`, color: [225, 29, 72] },
-        { title: 'TOTAL PEMAKAIAN KABEL DC', val: `${totalKabel.toLocaleString('id-ID')} M`, sub: `PSB: ${stats.kabelPsb.toLocaleString('id-ID')} M | Maint: ${stats.kabelMaint.toLocaleString('id-ID')} M`, color: [8, 145, 178] }
-      ];
-
-      kpis.forEach((k, idx) => {
-        const col = idx % 3;
-        const row = Math.floor(idx / 3);
-        const x = 12 + col * 63;
-        const y = 78 + row * 26;
-
-        doc.setFillColor(255, 255, 255);
-        doc.setDrawColor(203, 213, 225);
-        doc.roundedRect(x, y, 60, 23, 2, 2, 'FD');
-        doc.setFillColor(...k.color);
-        doc.rect(x, y, 60, 1.8, 'F');
-
-        doc.setFontSize(7);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(100, 116, 139);
-        doc.text(k.title, x + 3, y + 6.5);
-
-        doc.setFontSize(10.5);
-        doc.setTextColor(...k.color);
-        doc.text(k.val, x + 3, y + 13.5);
-
-        doc.setFontSize(7);
-        doc.setFont('helvetica', 'normal');
-        doc.setTextColor(71, 85, 105);
-        doc.text(k.sub, x + 3, y + 19.5);
-      });
-
-      doc.setTextColor(15, 23, 42);
-      doc.setFontSize(10.5);
-      doc.setFont('helvetica', 'bold');
-      doc.text('3. RINGKASAN KOMPOSISI 4 KLASIFIKASI LAYANAN & STATUS', 12, 139);
-
-      doc.autoTable({
-        startY: 142,
-        margin: { left: 12, right: 12 },
-        head: [['Klasifikasi / Status Tiket', 'Jumlah Tiket', 'Persentase', 'Keterangan Validasi']],
-        body: [
-          ['1. Aktivasi Pelanggan Baru (PSB)', stats.psb, pct(stats.psb, stats.total), `Kabel PSB: ${stats.kabelPsb.toLocaleString('id-ID')} M (${stats.psbSelesaiTanpaKabel} tkt selesai tanpa input kabel)`],
-          ['2. Gangguan Teknis Murni', stats.gangguan, pct(stats.gangguan, stats.total), `Kerusakan jaringan/ONT/redaman (Kabel Maint: ${stats.kabelMaint.toLocaleString('id-ID')} M)`],
-          ['3. Perubahan Layanan (Relokasi/Upgrade/Cabut)', stats.perubahan, pct(stats.perubahan, stats.total), 'Dipisahkan dari gangguan agar rasio gangguan murni akurat'],
-          ['4. Administrasi / Isolir / Billing', stats.admin, pct(stats.admin, stats.total), 'Buka isolir & konfirmasi pembayaran pelanggan'],
-          ['Status: SELESAI', stats.selesai, pct(stats.selesai, stats.total), `Rata-rata waktu penyelesaian: ${stats.mttrHours.toFixed(1).replace('.', ',')} jam`],
-          ['Status: OPEN & PENDING (Backlog)', stats.open + stats.pending, pct(stats.open + stats.pending, stats.total), `${stats.open} tiket Open, ${stats.pending} tiket Pending`]
-        ],
-        theme: 'grid',
-        headStyles: { fillColor: [30, 41, 59], fontSize: 7.8 },
-        bodyStyles: { fontSize: 7.8 }
-      });
-
-      if (notes) {
-        const ny = doc.lastAutoTable.finalY + 7;
-        doc.setFontSize(9.5);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(15, 23, 42);
-        doc.text('4. AGENDA & ARAHAN RAPAT', 12, ny);
-        doc.setFillColor(254, 252, 232);
-        doc.setDrawColor(253, 224, 71);
-        doc.roundedRect(12, ny + 3, 186, 28, 2, 2, 'FD');
-        doc.setFontSize(8.2);
-        doc.setFont('helvetica', 'normal');
-        doc.setTextColor(66, 32, 6);
-        doc.text(doc.splitTextToSize(notes, 178), 16, ny + 8.5);
-      }
-
-      // HALAMAN 2: RAPOR LENGKAP TEKNISI
-      doc.addPage();
-      drawHeader('RAPOR PERFORMA, MTTR & KEPATUHAN SLA TEKNISI', 2);
-      doc.setTextColor(15, 23, 42);
-      doc.setFontSize(10.5);
-      doc.setFont('helvetica', 'bold');
-      doc.text('EVALUASI PRODUKTIVITAS & KECEPATAN PENYELESAIAN PER TEKNISI', 12, 35);
-
-      const tekBody = Object.entries(stats.teknisi)
-        .sort((a, b) => b[1].total - a[1].total)
-        .map(([nama, d], i) => {
-          const avgHr = d.durCnt ? `${(d.durSum / d.durCnt).toFixed(1).replace('.', ',')}j` : '-';
-          const slaPct = d.slaEval ? `${((d.slaPass / d.slaEval) * 100).toFixed(0)}%` : '-';
-          return [
-            i + 1,
-            nama,
-            Number.isInteger(d.total) ? d.total : d.total.toFixed(1),
-            Number.isInteger(d.psb) ? d.psb : d.psb.toFixed(1),
-            Number.isInteger(d.gangguan) ? d.gangguan : d.gangguan.toFixed(1),
-            Number.isInteger(d.selesai) ? d.selesai : d.selesai.toFixed(1),
-            Number.isInteger(d.backlog) ? d.backlog : d.backlog.toFixed(1),
-            avgHr,
-            slaPct,
-            `${Math.round(d.kabel).toLocaleString('id-ID')} M`
-          ];
-        });
-
-      doc.autoTable({
-        startY: 39,
-        margin: { left: 12, right: 12 },
-        head: [['No', 'Nama Teknisi', 'Total', 'PSB', 'Ggn', 'Selesai', 'Backlog', 'MTTR', 'SLA %', 'Kabel DC']],
-        body: tekBody,
-        theme: 'striped',
-        headStyles: { fillColor: [6, 95, 70], fontSize: 7.5 },
-        bodyStyles: { fontSize: 7.5 },
-        columnStyles: {
-          0: { halign: 'center', width: 9 },
-          2: { halign: 'right', fontStyle: 'bold' },
-          3: { halign: 'right' },
-          4: { halign: 'right' },
-          5: { halign: 'right', textColor: [5, 150, 105] },
-          6: { halign: 'right', textColor: [225, 29, 72] },
-          7: { halign: 'right' },
-          8: { halign: 'right', fontStyle: 'bold', textColor: [37, 99, 235] },
-          9: { halign: 'right' }
-        }
-      });
-
-      // HALAMAN 3: HOTSPOT GANGGUAN MURNI, ROOT CAUSE & AUDIT KABEL
-      doc.addPage();
-      drawHeader('ANALISA GANGGUAN MURNI, ROOT CAUSE & AUDIT MATERIAL', 3);
-      doc.setTextColor(15, 23, 42);
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'bold');
-      doc.text('A. TOP 10 AREA GANGGUAN TEKNIS MURNI', 12, 35);
-
-      const areaGangguanBody = Object.entries(stats.areaGangguan).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([ar, cnt], idx) => [idx + 1, ar, cnt, pct(cnt, stats.gangguan)]);
-      doc.autoTable({
-        startY: 38,
-        margin: { left: 12, right: 108 },
-        head: [['#', 'Area Operasional', 'Tiket', 'Porsi']],
-        body: areaGangguanBody,
-        theme: 'grid',
-        headStyles: { fillColor: [159, 18, 57], fontSize: 7.5 },
-        bodyStyles: { fontSize: 7.5 }
-      });
-
-      doc.text('B. TOP 10 ROOT CAUSE GANGGUAN', 108, 35);
-      const rootBody = Object.entries(stats.rootCause).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([rc, cnt], idx) => [idx + 1, rc, cnt, pct(cnt, stats.gangguan)]);
-      doc.autoTable({
-        startY: 38,
-        margin: { left: 108, right: 12 },
-        head: [['#', 'Kategori / Penyebab', 'Tiket', 'Porsi']],
-        body: rootBody,
-        theme: 'grid',
-        headStyles: { fillColor: [30, 41, 59], fontSize: 7.5 },
-        bodyStyles: { fontSize: 7.5 }
-      });
-
-      const auditY = Math.max(doc.lastAutoTable.finalY + 10, 132);
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'bold');
-      doc.text('C. AUDIT PEMAKAIAN KABEL DROPCORE PER AREA (HANYA TIKET TERISI > 0 M)', 12, auditY);
-
-      const kabelAreaBody = Object.entries(stats.areaKabel)
-        .filter(([, v]) => v.psb > 0 || v.maint > 0)
-        .sort((a, b) => (b[1].psb + b[1].maint) - (a[1].psb + a[1].maint))
-        .slice(0, 12)
-        .map(([ar, v]) => [
-          ar, v.cntPsb, `${v.psb.toLocaleString('id-ID')} M`, v.cntPsb ? `${(v.psb / v.cntPsb).toFixed(1)} M` : '0 M',
-          v.cntMaint, `${v.maint.toLocaleString('id-ID')} M`, `${(v.psb + v.maint).toLocaleString('id-ID')} M`
-        ]);
-
-      doc.autoTable({
-        startY: auditY + 3,
-        margin: { left: 12, right: 12 },
-        head: [['Area Operasional', 'Tkt PSB', 'Kabel PSB', 'Rata2 PSB', 'Tkt Maint', 'Kabel Maint', 'Total Kabel']],
-        body: kabelAreaBody,
-        theme: 'striped',
-        headStyles: { fillColor: [3, 105, 161], fontSize: 7.8 },
-        bodyStyles: { fontSize: 7.8 }
-      });
-
-      // HALAMAN 4: BACKLOG & PENGESAHAN
-      doc.addPage();
-      drawHeader('DAFTAR TINDAK LANJUT TIKET BACKLOG & PENGESAHAN', 4);
-      doc.setTextColor(15, 23, 42);
-      doc.setFontSize(10);
-      doc.setFont('helvetica', 'bold');
-      doc.text(`DAFTAR TIKET BELUM SELESAI / BACKLOG (${stats.backlog.length} TIKET AKTIF)`, 12, 35);
-
-      const backlogBody = stats.backlog
-        .sort((a, b) => b._m.ageDays - a._m.ageDays)
-        .slice(0, 35)
-        .map(t => [t.id_tiket, `${t._m.ageDays} hr`, t.nama_pelanggan, t._m.area, t.keluhan_pelanggan, t._m.status, t.penugasan_kepada || '-']);
-
-      doc.autoTable({
-        startY: 39,
-        margin: { left: 12, right: 12 },
-        head: [['ID Tiket', 'Umur', 'Pelanggan', 'Area', 'Keluhan', 'Status', 'Teknisi']],
-        body: backlogBody.length ? backlogBody : [['-', '-', 'Seluruh tiket pada filter ini sudah SELESAI (0 Backlog)', '-', '-', '-', '-']],
-        theme: 'grid',
-        headStyles: { fillColor: [180, 83, 9], fontSize: 7.5 },
-        bodyStyles: { fontSize: 7.2 }
-      });
-
-      const sigY = Math.min(doc.lastAutoTable.finalY + 12, 248);
-      doc.setFontSize(8.5);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(51, 65, 85);
-
-      doc.text('Disusun Oleh (NOC / Admin),', 42, sigY, { align: 'center' });
-      doc.line(18, sigY + 18, 66, sigY + 18);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Admin Rajasa Network', 42, sigY + 23, { align: 'center' });
-
-      doc.setFont('helvetica', 'normal');
-      doc.text('Mengetahui,', 105, sigY, { align: 'center' });
-      doc.line(81, sigY + 18, 129, sigY + 18);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Koordinator Teknisi', 105, sigY + 23, { align: 'center' });
-
-      doc.setFont('helvetica', 'normal');
-      doc.text('Disetujui Oleh,', 168, sigY, { align: 'center' });
-      doc.line(144, sigY + 18, 192, sigY + 18);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Supervisor Operasional', 168, sigY + 23, { align: 'center' });
-
-      closeModal('report-modal');
-      doc.save(`Executive_Report_RajasaNetwork_${fArea}_${fBulan}_${new Date().toISOString().slice(0, 10)}.pdf`);
-    }
-
-    // =========================================================================
-    // DATA LOADING & PAGINATION (>1.000 ROWS)
-    // =========================================================================
-    async function fetchAllTickets() {
-      let allRows = [];
-      let from = 0;
-      const step = 1000;
-
-      while (true) {
-        const { data, error } = await sbClient
-          .from('tickets')
-          .select('*')
-          .order('id', { ascending: false })
-          .range(from, from + step - 1);
-
-        if (error) throw error;
-        if (!data || data.length === 0) break;
-
-        allRows = allRows.concat(data);
-        if (data.length < step) break;
-        from += step;
-      }
-      return allRows;
-    }
-
-    async function loadAllData() {
-      try {
-        const [resKat, resTek, resSet, allTickets] = await Promise.all([
-          sbClient.from('master_kategori').select('*').order('kode'),
-          sbClient.from('master_teknisi').select('*').order('nama_teknisi'),
-          sbClient.from('app_settings').select('*').eq('id', 1).maybeSingle(),
-          fetchAllTickets()
-        ]);
-
-        const dbDot = document.getElementById('db-dot');
-        if (dbDot) dbDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
-
-        state.categories = resKat.data || [];
-        state.kpiMap = {};
-        state.categories.forEach(c => {
-          state.kpiMap[String(c.nama_kategori || '').trim().toUpperCase()] = Number(c.kpi_jam) || 24;
-        });
-
-        state.allTechnicians = resTek.data || [];
-        state.technicians = state.allTechnicians.filter(t => t.aktif).map(t => t.nama_teknisi);
-        if (resSet.data) state.settings = resSet.data;
-        state.tickets = allTickets;
-
-        const customAreas = JSON.parse(localStorage.getItem('rsk_custom_areas') || '[]');
-        const areaSet = new Set([...state.areas, ...customAreas]);
-        state.tickets.forEach(t => { if (t.area) areaSet.add(String(t.area).trim().toUpperCase()); });
-        state.areas = Array.from(areaSet).sort();
-
-        const waOk = state.settings.wa_enabled && state.settings.wa_token && state.settings.wa_group_id;
-        const waDot = document.getElementById('wa-dot');
-        if (waDot) {
-          waDot.className = waOk
-            ? 'w-2 h-2 rounded-full bg-emerald-400'
-            : 'w-2 h-2 rounded-full bg-rose-400';
-        }
-
-        const activeCount = state.tickets.filter(t => normalizeStatus(t.status) !== 'SELESAI').length;
-        const badgeActive = document.getElementById('badge-active-count');
-        if (badgeActive) badgeActive.textContent = activeCount;
-        const mobBadgeActive = document.getElementById('mob-badge-active-count');
-        if (mobBadgeActive) mobBadgeActive.textContent = activeCount;
-
-        populateDropdowns();
-        renderDashboard();
-        renderTickets();
-        renderMasterData();
-      } catch (err) {
-        const dbDot = document.getElementById('db-dot');
-        if (dbDot) dbDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
-        console.error('Supabase Error:', err.message);
-        alert('Gagal memuat data dari Supabase: ' + err.message);
-      }
-    }
-
-    // =========================================================================
-    // EXECUTIVE DASHBOARD RENDERING
-    // =========================================================================
-    function populateDropdowns() {
-      const fArea = document.getElementById('filter-area');
-      const dArea = document.getElementById('area-options');
-      const prevArea = fArea.value;
-      fArea.innerHTML = '<option value="">Semua Area</option>';
-      dArea.innerHTML = '';
-      state.areas.forEach(a => {
-        fArea.innerHTML += `<option value="${a}">${a}</option>`;
-        dArea.innerHTML += `<option value="${a}">`;
-      });
-      fArea.value = prevArea;
-
-      const dashArea = document.getElementById('dash-filter-area');
-      const prevDashArea = dashArea.value;
-      dashArea.innerHTML = '<option value="ALL">SEMUA AREA</option>';
-      state.areas.forEach(a => {
-        dashArea.innerHTML += `<option value="${a}">${a}</option>`;
-      });
-      dashArea.value = prevDashArea || 'ALL';
-
-      const dashBulan = document.getElementById('dash-filter-bulan');
-      const prevDashBulan = dashBulan.value;
-      const monthMap = new Map();
-      state.tickets.forEach(t => {
-        const info = getChronologicalMonthInfo(t.waktu_lapor);
-        if (!monthMap.has(info.key)) monthMap.set(info.key, info.sortVal);
-      });
-      const sortedMonths = Array.from(monthMap.entries()).sort((a, b) => a[1] - b[1]).map(x => x[0]);
-
-      dashBulan.innerHTML = '<option value="ALL">SEMUA PERIODE</option>';
-      sortedMonths.forEach(m => {
-        dashBulan.innerHTML += `<option value="${m}">${m}</option>`;
-      });
-      dashBulan.value = prevDashBulan || 'ALL';
-
-      const fTek = document.getElementById('filter-teknisi');
-      const mTek = document.getElementById('f-teknisi');
-      const prevTek = fTek.value;
-      fTek.innerHTML = '<option value="">Semua Teknisi</option>';
-      mTek.innerHTML = '';
-      state.technicians.forEach(t => {
-        fTek.innerHTML += `<option value="${t}">${t}</option>`;
-        mTek.innerHTML += `<option value="${t}">${t}</option>`;
-      });
-      fTek.value = prevTek;
-
-      const mRoot = document.getElementById('f-root');
-      mRoot.innerHTML = '';
-      state.categories.forEach(c => {
-        mRoot.innerHTML += `<option value="${c.nama_kategori}">${c.nama_kategori} (KPI ${c.kpi_jam}j)</option>`;
-      });
-    }
-
-    function resetDashFilters() {
-      document.getElementById('dash-filter-area').value = 'ALL';
-      document.getElementById('dash-filter-bulan').value = 'ALL';
-      document.getElementById('dash-filter-kategori').value = 'ALL';
-      renderDashboard();
-    }
-
-    function pct(part, total) {
-      if (!total) return '0,0%';
-      return ((part / total) * 100).toFixed(1).replace('.', ',') + '%';
-    }
-
-    function renderDashboard() {
-      const fArea = document.getElementById('dash-filter-area').value;
-      const rows = getFilteredDashboardRows();
-      const stats = runAnalytics(rows);
-      const totalKabel = stats.kabelPsb + stats.kabelMaint;
-      const totalTktKabel = stats.tktKabelPsb + stats.tktKabelMaint;
-
-      document.getElementById('d-total').textContent = stats.total.toLocaleString('id-ID');
-      document.getElementById('d-sla-badge').textContent = `SLA: ${stats.slaRate.toFixed(1).replace('.', ',')}%`;
-      document.getElementById('d-total-sub').textContent = `MTTR: ${stats.mttrHours.toFixed(1).replace('.', ',')} Jam (${stats.durationCount} tkt)`;
-
-      document.getElementById('d-selesai').textContent = stats.selesai.toLocaleString('id-ID');
-      document.getElementById('d-selesai-sub').textContent = `Rate: ${pct(stats.selesai, stats.total)}`;
-
-      document.getElementById('d-proses').textContent = (stats.open + stats.pending).toLocaleString('id-ID');
-      document.getElementById('d-proses-sub').textContent = `Open: ${stats.open} | Pending: ${stats.pending}`;
-
-      document.getElementById('d-psb').textContent = stats.psb.toLocaleString('id-ID');
-      document.getElementById('d-psb-sub').textContent = `Rasio: ${pct(stats.psb, stats.total)} | Ubah: ${stats.perubahan}`;
-
-      document.getElementById('d-nonpsb').textContent = stats.gangguan.toLocaleString('id-ID');
-      document.getElementById('d-nonpsb-sub').textContent = `Murni: ${pct(stats.gangguan, stats.total)} | Isolir: ${stats.admin}`;
-
-      document.getElementById('d-kabel').textContent = `${totalKabel.toLocaleString('id-ID')} M`;
-      document.getElementById('d-kabel-audit-badge').textContent = `${stats.psbSelesaiTanpaKabel} PSB 0M`;
-      document.getElementById('d-kabel-sub').textContent = `PSB: ${stats.kabelPsb.toLocaleString('id-ID')}M | Maint: ${stats.kabelMaint.toLocaleString('id-ID')}M`;
-
-      renderRepeatComplaintsSection(stats);
-
-      const topAreaGangguan = Object.entries(stats.areaGangguan).sort((a, b) => b[1] - a[1]).slice(0, 5);
-      document.getElementById('tbl-top-area-gangguan').innerHTML = topAreaGangguan.map(([ar, cnt]) => `
-        <tr><td class="py-2 px-3 font-medium">${ar}</td><td class="py-2 px-3 text-right font-semibold">${cnt}</td><td class="py-2 px-3 text-right theme-muted">${pct(cnt, stats.gangguan)}</td></tr>
-      `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
-
-      const topRoot = Object.entries(stats.rootCause).sort((a, b) => b[1] - a[1]).slice(0, 5);
-      document.getElementById('tbl-top-root').innerHTML = topRoot.map(([rc, cnt]) => `
-        <tr><td class="py-2 px-3 font-medium">${rc}</td><td class="py-2 px-3 text-right font-semibold">${cnt}</td><td class="py-2 px-3 text-right theme-muted">${pct(cnt, stats.gangguan)}</td></tr>
-      `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
-
-      document.getElementById('tbl-kategori-status').innerHTML = `
-        <tr><td class="py-2 px-3">Aktivasi Baru (PSB)</td><td class="py-2 px-3 text-right font-semibold">${stats.psb}</td><td class="py-2 px-3 text-right theme-muted">${pct(stats.psb, stats.total)}</td></tr>
-        <tr><td class="py-2 px-3">Gangguan Teknis Murni</td><td class="py-2 px-3 text-right font-semibold">${stats.gangguan}</td><td class="py-2 px-3 text-right theme-muted">${pct(stats.gangguan, stats.total)}</td></tr>
-        <tr><td class="py-2 px-3">Perubahan Layanan</td><td class="py-2 px-3 text-right font-semibold">${stats.perubahan}</td><td class="py-2 px-3 text-right theme-muted">${pct(stats.perubahan, stats.total)}</td></tr>
-        <tr><td class="py-2 px-3">Administrasi / Isolir</td><td class="py-2 px-3 text-right font-semibold">${stats.admin}</td><td class="py-2 px-3 text-right theme-muted">${pct(stats.admin, stats.total)}</td></tr>
-        <tr class="bg-emerald-500/10"><td class="py-2 px-3 font-semibold text-emerald-600">Status: SELESAI</td><td class="py-2 px-3 text-right font-bold text-emerald-600">${stats.selesai}</td><td class="py-2 px-3 text-right text-emerald-600">${pct(stats.selesai, stats.total)}</td></tr>
-        <tr class="bg-amber-500/10"><td class="py-2 px-3 font-semibold text-amber-600">Status: OPEN / PENDING</td><td class="py-2 px-3 text-right font-bold text-amber-600">${stats.open + stats.pending}</td><td class="py-2 px-3 text-right text-amber-600">${pct(stats.open + stats.pending, stats.total)}</td></tr>
-      `;
-
-      const topPsb = Object.entries(stats.areaPsb).sort((a, b) => b[1].count - a[1].count).slice(0, 6);
-      document.getElementById('tbl-top-psb').innerHTML = topPsb.map(([ar, obj]) => `
-        <tr><td class="py-2 px-3 font-medium">${ar}</td><td class="py-2 px-3 text-right font-semibold">${obj.count}</td><td class="py-2 px-3 text-right text-blue-600 font-semibold">${obj.kabel.toLocaleString('id-ID')} M</td></tr>
-      `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
-
-      const bulanMap = new Map();
-      state.tickets.forEach(t => {
-        if (fArea !== 'ALL' && String(t.area || '').trim().toUpperCase() !== fArea) return;
-        const info = getChronologicalMonthInfo(t.waktu_lapor);
-        if (!bulanMap.has(info.key)) bulanMap.set(info.key, { sortVal: info.sortVal, psb: 0, ggn: 0, lain: 0 });
-        const item = bulanMap.get(info.key);
-        const cls = classifyTicket(t);
-        if (cls === 'PSB') item.psb++;
-        else if (cls === 'GANGGUAN') item.ggn++;
-        else item.lain++;
-      });
-
-      const sortedBulanEntries = Array.from(bulanMap.entries()).sort((a, b) => a[1].sortVal - b[1].sortVal);
-      document.getElementById('tbl-bulanan').innerHTML = sortedBulanEntries.map(([b, d]) => `
-        <tr>
-          <td class="py-2 px-3 font-medium">${b}</td>
-          <td class="py-2 px-3 text-right text-indigo-500 font-semibold">${d.psb}</td>
-          <td class="py-2 px-3 text-right text-rose-500 font-semibold">${d.ggn}</td>
-          <td class="py-2 px-3 text-right theme-muted">${d.lain}</td>
-        </tr>
-      `).join('');
-
-      const topTek = Object.entries(stats.teknisi).sort((a, b) => b[1].total - a[1].total).slice(0, 8);
-      document.getElementById('tbl-teknisi').innerHTML = topTek.map(([tk, d]) => {
-        const slaTxt = d.slaEval ? `${((d.slaPass / d.slaEval) * 100).toFixed(0)}%` : '-';
-        const totTxt = Number.isInteger(d.total) ? d.total : d.total.toFixed(1);
-        const selTxt = Number.isInteger(d.selesai) ? d.selesai : d.selesai.toFixed(1);
-        return `
-          <tr>
-            <td class="py-2 px-3 font-medium">${tk}</td>
-            <td class="py-2 px-3 text-right font-semibold">${totTxt}</td>
-            <td class="py-2 px-3 text-right text-emerald-600 font-semibold">${selTxt}</td>
-            <td class="py-2 px-3 text-right text-blue-600 font-bold">${slaTxt}</td>
-          </tr>
-        `;
-      }).join('') || '<tr><td colspan="4" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
-
-      const avgPsb = stats.tktKabelPsb ? (stats.kabelPsb / stats.tktKabelPsb).toFixed(1).replace('.', ',') : '0,0';
-      const avgMaint = stats.tktKabelMaint ? (stats.kabelMaint / stats.tktKabelMaint).toFixed(1).replace('.', ',') : '0,0';
-      const avgTot = totalTktKabel ? (totalKabel / totalTktKabel).toFixed(1).replace('.', ',') : '0,0';
-
-      document.getElementById('k-unlogged-info').textContent = `${stats.psbSelesaiTanpaKabel} tiket PSB selesai belum diinput meter kabel (0 M)`;
-      document.getElementById('k-psb-m').textContent = `${stats.kabelPsb.toLocaleString('id-ID')} M`;
-      document.getElementById('k-psb-sub').textContent = `Terisi Kabel: ${stats.tktKabelPsb} tkt | Rata2: ${avgPsb} M/Tkt`;
-      document.getElementById('k-maint-m').textContent = `${stats.kabelMaint.toLocaleString('id-ID')} M`;
-      document.getElementById('k-maint-sub').textContent = `Terisi Kabel: ${stats.tktKabelMaint} tkt | Rata2: ${avgMaint} M/Tkt`;
-      document.getElementById('k-tot-m').textContent = `${totalKabel.toLocaleString('id-ID')} M`;
-      document.getElementById('k-tot-sub').textContent = `Total Terisi: ${totalTktKabel} tkt | Rata2: ${avgTot} M/Tkt`;
-
-      document.getElementById('tbl-kabel-efisiensi').innerHTML = `
-        <tr><td class="py-2 px-3">Aktivasi Pelanggan (PSB)</td><td class="py-2 px-3 text-right">${stats.tktKabelPsb}</td><td class="py-2 px-3 text-right font-semibold">${stats.kabelPsb.toLocaleString('id-ID')} M</td><td class="py-2 px-3 text-right">${avgPsb} M</td></tr>
-        <tr><td class="py-2 px-3">Maintenance & Perubahan</td><td class="py-2 px-3 text-right">${stats.tktKabelMaint}</td><td class="py-2 px-3 text-right font-semibold">${stats.kabelMaint.toLocaleString('id-ID')} M</td><td class="py-2 px-3 text-right">${avgMaint} M</td></tr>
-        <tr class="theme-subtle font-bold"><td class="py-2 px-3">Total Pemakaian Kabel</td><td class="py-2 px-3 text-right">${totalTktKabel}</td><td class="py-2 px-3 text-right">${totalKabel.toLocaleString('id-ID')} M</td><td class="py-2 px-3 text-right">${avgTot} M</td></tr>
-      `;
-
-      const topKabelAreas = Object.entries(stats.areaKabel)
-        .filter(([, v]) => v.psb > 0 || v.maint > 0)
-        .sort((a, b) => (b[1].psb + b[1].maint) - (a[1].psb + a[1].maint))
-        .slice(0, 6);
-
-      document.getElementById('tbl-kabel-area').innerHTML = topKabelAreas.map(([ar, v]) => `
-        <tr><td class="py-2 px-3 font-medium">${ar}</td><td class="py-2 px-3 text-right font-semibold text-blue-600">${v.psb.toLocaleString('id-ID')} M</td><td class="py-2 px-3 text-right font-semibold text-amber-600">${v.maint.toLocaleString('id-ID')} M</td></tr>
-      `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Belum ada pemakaian kabel</td></tr>';
-
-      renderCharts(sortedBulanEntries, stats);
-    }
-
-    function renderRepeatComplaintsSection(stats) {
-      const minThreshold = Number(document.getElementById('repeat-min-filter')?.value || 2);
-      const allCust = Object.values(stats.customerComplaints || {});
-      const repeatersCount = allCust.filter(c => c.total >= 2).length;
-      document.getElementById('repeat-badge-summary').textContent = `${repeatersCount} Konsumen Komplain Berulang (>=2x)`;
-
-      const filteredCust = allCust
-        .filter(c => c.total >= minThreshold)
-        .sort((a, b) => b.total - a.total || ((b.lastDate || 0) - (a.lastDate || 0)))
-        .slice(0, 25);
-
-      const tbody = document.getElementById('tbl-repeat-customers');
-      tbody.innerHTML = filteredCust.map(c => {
-        const monthBadges = Object.entries(c.byMonth)
-          .sort((a, b) => a[1].sortVal - b[1].sortVal)
-          .map(([mName, info]) => {
-            const isHigh = info.count >= 2;
-            return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold mr-1 mb-1 ${isHigh ? 'bg-rose-500/15 text-rose-600 border border-rose-500/30' : 'theme-subtle border theme-muted'}">${mName}: <b>${info.count}x</b></span>`;
-          }).join('');
-
-        const topCause = Object.entries(c.causes).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
-        const escapedName = c.nama.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
-        return `
-          <tr class="hover:bg-slate-500/5">
-            <td class="py-2 px-3">
-              <button type="button" onclick="jumpToCustomerTickets('${escapedName}')" class="text-left font-bold text-blue-600 hover:underline">
-                ${c.nama}
-              </button>
-              <div class="text-[10px] theme-muted font-mono">${c.idPel}</div>
-            </td>
-            <td class="py-2 px-3 font-medium">${c.area}</td>
-            <td class="py-2 px-3 text-right">
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${c.total >= 3 ? 'bg-rose-600 text-white' : 'bg-amber-500/20 text-amber-700'}">
-                ${c.total}x
-              </span>
-            </td>
-            <td class="py-2 px-3">${monthBadges}</td>
-            <td class="py-2 px-3 text-[11px] theme-muted">${topCause}</td>
-          </tr>
-        `;
-      }).join('') || `<tr><td colspan="5" class="py-6 text-center theme-muted">Tidak ada konsumen dengan minimal ${minThreshold}x laporan gangguan pada filter ini.</td></tr>`;
-
-      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      const textColor = isDark ? '#cbd5e1' : '#475569';
-      const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(203, 213, 225, 0.5)';
-
-      const sortedMonths = Object.entries(stats.monthlyComplaints || {})
-        .sort((a, b) => a[1].sortVal - b[1].sortVal);
-
-      const labels = sortedMonths.map(x => x[0]);
-      const totalReportsData = sortedMonths.map(x => x[1].totalReports);
-      const uniqueCustData = sortedMonths.map(x => Object.keys(x[1].customerCounts).length);
-      const repeatReportsData = sortedMonths.map(x => {
-        return Object.values(x[1].customerCounts)
-          .filter(cnt => cnt >= 2)
-          .reduce((sum, cnt) => sum + cnt, 0);
-      });
-
-      const ctxRep = document.getElementById('chart-repeat-bulanan');
-      if (!ctxRep) return;
-      if (repeatChartInstance) {
-        repeatChartInstance.destroy();
-        repeatChartInstance = null;
-      }
-
-      repeatChartInstance = new Chart(ctxRep, {
-        type: 'bar',
-        data: {
-          labels: labels.length ? labels : ['Belum Ada Data'],
-          datasets: [
-            {
-              type: 'line',
-              label: 'Konsumen Unik Terdampak',
-              data: uniqueCustData.length ? uniqueCustData : [0],
-              borderColor: '#2563eb',
-              backgroundColor: '#2563eb',
-              borderWidth: 2.5,
-              tension: 0.3,
-              pointRadius: 3.5,
-              fill: false,
-              order: 0
-            },
-            {
-              type: 'bar',
-              label: 'Laporan dari Komplain Berulang (>=2x/bln)',
-              data: repeatReportsData.length ? repeatReportsData : [0],
-              backgroundColor: '#f59e0b',
-              borderRadius: 4,
-              order: 1
-            },
-            {
-              type: 'bar',
-              label: 'Total Laporan Gangguan Masuk',
-              data: totalReportsData.length ? totalReportsData : [0],
-              backgroundColor: 'rgba(225, 29, 72, 0.82)',
-              borderRadius: 4,
-              order: 2
-            }
+    window.RAJASA_DATA = {
+      company: "PT Rajasa Sinergi Komunikasi",
+      brand: "RAJASA NETWORK",
+      dataSyncDate: "05 Des 2026",
+      kpiCards6: [
+        { title: "Total Tiket Masuk", badge: "Akumulasi", value: "50 Tiket", note: "Selesai: 38 (76,0%) | Proses: 12" },
+        { title: "Tingkat Penyelesaian", badge: "SLA Rate", value: "76,0%", note: "38 Selesai dari 50 Tiket Masuk" },
+        { title: "Aktivasi Baru (PSB)", badge: "76,0% Porsi", value: "38 Tiket", note: "Pertumbuhan pelanggan baru aktif" },
+        { title: "Gangguan Non-PSB", badge: "24,0% Porsi", value: "12 Tiket", note: "LOS 33% | Redaman 17% | Modem 17%" },
+        { title: "Tiket Open / Pending", badge: "Backlog", value: "10 Open | 2 Pending", note: "Target penyelesaian: <= 48 jam" },
+        { title: "Total Kabel Dropcore", badge: "Material DC", value: "1.317 M", note: "PSB: 1.317 M (77,5 M/tkt) | Maint: 0 M" }
+      ],
+      briefSummary: [
+        { aspect: "Performa Tiket & SLA", summary: "50 tiket masuk dengan penyelesaian 76,0% (38 selesai); komposisi didominasi aktivasi PSB 76% (38 tiket) dan gangguan Non-PSB 24% (12 tiket)." },
+        { aspect: "Backlog Aktif", summary: "Terdapat 10 tiket OPEN dan 2 tiket PENDING yang perlu dituntaskan segera agar tidak menumpuk lintas hari." },
+        { aspect: "Material Kabel Dropcore", summary: "Total pemakaian 1.317 meter (rata-rata 77,5 m/tiket), tertinggi di Cihaur (394 m) dan Cikangkung (349 m)." },
+        { aspect: "Kendala & Solusi Inti", summary: "Isu utama ada pada redaman/LOS berulang di Ciemas, tiket OPEN tanpa teknisi, dan penundaan dismantle. Solusi: sweep redaman/ODP, assign teknisi harian, dan wajibkan format tanggal-jam." }
+      ],
+      monthlyTrend: {
+        labels: ["Jun", "Jul", "Agu", "Sep", "Okt", "Nov-Des"],
+        psb: [6, 5, 7, 6, 6, 8],
+        nonPsb: [4, 2, 3, 2, 3, 2]
+      },
+      dropcoreByArea: {
+        labels: ["Cihaur", "Cikangkung", "Cigaru", "Cibenda", "Area Lainnya"],
+        meters: [394, 349, 145, 64, 425]
+      },
+      technicians: [
+        { name: "AJAT", tickets: 9, mttr: "2j 15m", sla: "88% SLA" },
+        { name: "RISDA", tickets: 8, mttr: "3j 40m", sla: "82% SLA" },
+        { name: "OSEP", tickets: 6, mttr: "4j 10m", sla: "80% SLA" },
+        { name: "HENDRI", tickets: 1, mttr: "2j 50m", sla: "100% SLA" },
+        { name: "AGIS", tickets: 1, mttr: "2j 12m", sla: "100% SLA" },
+        { name: "ALPI / HADI", tickets: 0, mttr: "-", sla: "Standby" }
+      ],
+      repeatComplaints: [
+        { area: "CIEMAS — Redaman Tinggi & LOS", freq: "Berulang", kpi: "2–3 jam", action: "Sweep ODP/splitter & cek koneksi distribusi" },
+        { area: "MEKAR JAYA & CIBENDA — WiFi / Modem", freq: "Tinggi", kpi: "0,5–2 jam", action: "Remote troubleshooting & cek jarak ODP" },
+        { area: "CIGARU & CIEMAS — Dismantle / Isolir", freq: "Tertahan", kpi: "Admin", action: "Sinkronkan status bayar & jadwal penarikan" },
+        { area: "PERUMAHAN — Tiket Open Tanpa Teknisi", freq: "Lintas Hari", kpi: "<= 48 jam", action: "Assign teknisi harian & konfirmasi pelanggan" }
+      ],
+      kpiMaster: [
+        { code: "F001", name: "LOS", hours: "2 jam" },
+        { code: "F002", name: "Redaman Tinggi", hours: "3 jam" },
+        { code: "F003", name: "Modem Rusak", hours: "2 jam" },
+        { code: "F004", name: "Kabel Dropcore Putus", hours: "3 jam" },
+        { code: "F005", name: "ODP Rusak", hours: "4 jam" },
+        { code: "F006", name: "OLT Down", hours: "1 jam" },
+        { code: "F007", name: "Router Bermasalah", hours: "2 jam" },
+        { code: "F008", name: "Gangguan Listrik", hours: "6 jam" },
+        { code: "F009", name: "Konfigurasi WiFi", hours: "0,5 jam" },
+        { code: "F010", name: "Gangguan Backbone", hours: "2 jam" },
+        { code: "F012", name: "FO-CUT", hours: "4 jam" }
+      ],
+      tickets: [
+        { id: "RJ-TKT-20261002-080400-001", customer: "KHAIRUL YUDA PRAWIRA", area: "PERUM ALUNA 2", issue: "LOS", tech: "-", status: "OPEN", note: "Belum ter-assign teknisi" },
+        { id: "RJ-TKT-20261001-191300-001", customer: "YANTO PERMANA", area: "CIEMAS", issue: "REDAMAN TINGGI", tech: "RISDA", status: "SELESAI", note: "18 jam 43 menit" },
+        { id: "RJ-TKT-20261002-081400-001", customer: "SUSI", area: "MEKARJAYA", issue: "MODEM BERMASALAH", tech: "AJAT", status: "SELESAI", note: "Ganti modem (1 jam 56 menit)" },
+        { id: "RJ-TKT-20261003-150500-001", customer: "WENTI", area: "CIBENDA", issue: "ISOLIR / DISMANTLE", tech: "ALPI", status: "SELESAI", note: "Modem sudah ditarik" },
+        { id: "RJ-TKT-20261003-131100-001", customer: "M RAFI SEDA PRATAMA", area: "CIHAUR", issue: "REDAMAN TINGGI", tech: "RISDA", status: "SELESAI", note: "1 jam 03 menit" }
+      ],
+      regionalReviews: [
+        {
+          wilayah: "CIEMAS",
+          mingguan: "Gangguan aktif tertinggi pada snapshot (3 tiket / 25% non-PSB) & 1 PSB aktif; fokus penyelesaian cepat agar sesuai KPI LOS (2 jam) dan Redaman Tinggi (3 jam).",
+          bulanan: "Gangguan Redaman Tinggi & LOS berulang di jalur yang sama, disertai penundaan dismantle saat status pembayaran berubah atau batal pasang.",
+          kendala: [
+            "Redaman tinggi berulang pada jalur distribusi.",
+            "Penundaan penarikan perangkat (dismantle) setelah pelunasan/batal pasang.",
+            "Waktu lapor kosong pada sebagian tiket yang mengganggu akurasi SLA."
+          ],
+          solusi: [
+            "Jangka Pendek (Mingguan): Sweep redaman di titik ODP/splitter Ciemas & wajibkan validasi jam lapor sebelum tiket ditutup.",
+            "Jangka Panjang (Bulanan): Integrasikan konfirmasi pembayaran admin/sales secara real-time dengan jadwal teknisi."
           ]
         },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 10 } } }
+        {
+          wilayah: "CIHAUR",
+          mingguan: "Aktivitas tinggi pada pertumbuhan (8 tiket PSB, kabel 394 M) disertai 2 tiket gangguan yang harus dijaga di bawah target KPI.",
+          bulanan: "Motor utama penambahan pelanggan baru dengan tarikan dropcore panjang, namun sempat terjadi lonjakan redaman tinggi secara klaster.",
+          kendala: [
+            "Konsumsi kabel dropcore tinggi (rata-rata di atas area lain) sehingga durasi instalasi lebih lama.",
+            "Gangguan redaman massal/klaster pada jam sibuk."
+          ],
+          solusi: [
+            "Jangka Pendek (Mingguan): Bundling rute teknisi (RISDA/OSEP/tim area) untuk instalasi PSB satu jalur.",
+            "Jangka Panjang (Bulanan): Evaluasi penambahan ODP baru di titik padat Cihaur untuk memangkas tarikan dropcore."
+          ]
+        },
+        {
+          wilayah: "CIGARU",
+          mingguan: "Beban seimbang antara pasang baru (6 PSB, kabel 145 M) dan gangguan (2 tiket); fokus menekan durasi penarikan isolir.",
+          bulanan: "Pertumbuhan PSB stabil dengan kabel pendek (~24 M/tiket), namun proses dismantle perangkat isolir sering tertahan lintas hari.",
+          kendala: [
+            "Tiket isolir/dismantle tertahan lama menunggu koordinasi penarikan atau pelunasan susulan.",
+            "Prioritas penarikan aset kalah oleh jadwal PSB baru."
+          ],
+          solusi: [
+            "Jangka Pendek (Mingguan): Tetapkan 1 slot hari khusus tiap minggu untuk menyapu bersih tiket dismantle di Cigaru.",
+            "Jangka Panjang (Bulanan): Pisahkan metrik SLA gangguan teknis (LOS/redaman) dari SLA administratif (dismantle)."
+          ]
+        },
+        {
+          wilayah: "CIKANGKUNG",
+          mingguan: "Permintaan PSB tinggi (8 tiket, kabel 349 M) tanpa lonjakan gangguan berarti pada minggu berjalan.",
+          bulanan: "Ekspansi pelanggan baru berjalan agresif di seluruh bulan, menuntut kesiapan stok kabel dropcore dan ONT/modem.",
+          kendala: [
+            "Risiko kehabisan stok kabel dropcore & ONT akibat tingginya volume instalasi.",
+            "Antrean jadwal aktivasi saat permintaan menumpuk di akhir pekan."
+          ],
+          solusi: [
+            "Jangka Pendek (Mingguan): Audit stok kabel & ONT setiap awal minggu sebelum pembagian tiket sales.",
+            "Jangka Panjang (Bulanan): Terapkan kuota harian instalasi per tim teknisi & booking jadwal pasang H-1."
+          ]
+        },
+        {
+          wilayah: "MEKAR JAYA & CIBENDA",
+          mingguan: "Jaringan relatif stabil pada minggu berjalan (0 tiket gangguan aktif pada snapshot), dengan tarikan kabel PSB di Cibenda (64 M).",
+          bulanan: "Volume tiket historis tinggi pada ganti modem/router, konfigurasi WiFi (KPI 0,5 jam), redaman tinggi, serta PSB batal pasang.",
+          kendala: [
+            "Keluhan WiFi lemot/konfigurasi yang sebenarnya bisa selesai remote tanpa kunjungan.",
+            "Prospek PSB sales terlalu jauh dari ODP atau belum siap biaya saat teknisi tiba.",
+            "Isian Tanggal Selesai memakai teks ('SUDAH UP KEMBALI') sehingga rumus durasi error."
+          ],
+          solusi: [
+            "Jangka Pendek (Mingguan): Maksimalkan remote troubleshooting NOC/CS (< 30 menit) & wajibkan format tanggal-jam baku.",
+            "Jangka Panjang (Bulanan): Wajibkan sales mengecek jarak rumah ke ODP via koordinat sebelum input tiket PSB."
+          ]
+        },
+        {
+          wilayah: "PERUMAHAN & AREA LAINNYA",
+          mingguan: "Akumulasi 15 PSB (429 M kabel) di Perum Setiabudi, Perum Tiara, Perum Aluna 2, Sukaraja, dll., serta tiket OPEN tanpa teknisi.",
+          bulanan: "Keluhan didominasi konfigurasi WiFi, LOS lokal, serta tiket OPEN lintas bulan yang belum ditutup (ticket hygiene).",
+          kendala: [
+            "Tiket status OPEN tanpa nama teknisi penanggung jawab sehingga menggantung.",
+            "Pelanggan sulit dihubungi saat teknisi akan berkunjung."
+          ],
+          solusi: [
+            "Jangka Pendek (Mingguan): Audit harian 12 tiket OPEN/PENDING & pastikan seluruhnya memiliki teknisi penanggung jawab.",
+            "Jangka Panjang (Bulanan): Terapkan aturan auto-close / reschedule 2x24 jam jika pelanggan tidak merespons."
+          ]
+        }
+      ],
+      checklist: [
+        "Penyisiran Backlog: Tutup atau jadwalkan ulang 10 tiket OPEN & 2 tiket PENDING dalam 48 jam pertama.",
+        "Standarisasi Input Timestamp: Wajibkan format tanggal-jam pada Waktu Lapor & Tanggal Selesai (tanpa teks).",
+        "Pemerataan Beban Teknisi: Distribusikan tiket agar tidak menumpuk di AJAT (18%), RISDA (16%), dan OSEP (12%)."
+      ]
+    };
+
+    (function () {
+      const D = window.RAJASA_DATA;
+      const KEY_PRINT = "rajasa_last_print_ts";
+      const KEY_THEME = "rajasa_theme_mode";
+      const KEY_SB_URL = "rajasa_sb_url";
+      const KEY_SB_KEY = "rajasa_sb_key";
+
+      let trendChart = null;
+      let dcChart = null;
+      let fullReportGenerated = false;
+
+      window.switchTab = function (tabId) {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${tabId}`));
+      };
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      function applyTheme(mode) {
+        document.body.setAttribute("data-theme", mode);
+        localStorage.setItem(KEY_THEME, mode);
+        document.querySelectorAll("[data-theme-btn]").forEach(b => {
+          b.classList.toggle("active", b.dataset.themeBtn === mode);
+        });
+        renderCharts(mode);
+      }
+
+      document.querySelectorAll("[data-theme-btn]").forEach(btn => {
+        btn.addEventListener("click", () => applyTheme(btn.dataset.themeBtn));
+      });
+
+      function renderCharts(mode) {
+        const isDark = mode === "dark";
+        const gridColor = isDark ? "rgba(148,163,184,0.18)" : "rgba(15,23,42,0.1)";
+        const tickColor = isDark ? "#cbd5e1" : "#334155";
+        const bar1 = mode === "emerald" ? "#059669" : (isDark ? "#38bdf8" : "#2563eb");
+        const bar2 = mode === "emerald" ? "#f59e0b" : (isDark ? "#f97316" : "#ea580c");
+
+        if (trendChart) trendChart.destroy();
+        trendChart = new Chart(document.getElementById("monthlyTrendChart"), {
+          type: "bar",
+          data: {
+            labels: D.monthlyTrend.labels,
+            datasets: [
+              { label: "Aktivasi PSB", data: D.monthlyTrend.psb, backgroundColor: bar1, borderRadius: 4 },
+              { label: "Gangguan Non-PSB", data: D.monthlyTrend.nonPsb, backgroundColor: bar2, borderRadius: 4 }
+            ]
           },
-          scales: {
-            x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } },
-            y: { beginAtZero: true, ticks: { color: textColor, font: { size: 10 }, precision: 0 }, grid: { color: gridColor } }
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: tickColor, font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: tickColor }, grid: { color: gridColor } },
+              y: { ticks: { color: tickColor }, grid: { color: gridColor }, beginAtZero: true }
+            }
           }
-        }
-      });
-    }
+        });
 
-    function renderCharts(sortedBulanEntries, stats) {
-      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-      const textColor = isDark ? '#cbd5e1' : '#475569';
-      const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(203, 213, 225, 0.5)';
-
-      const labels = sortedBulanEntries.map(x => x[0]);
-      const ctxTren = document.getElementById('chart-tren');
-      if (trenChartInstance) trenChartInstance.destroy();
-      trenChartInstance = new Chart(ctxTren, {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: [
-            { label: 'Aktivasi PSB', data: sortedBulanEntries.map(x => x[1].psb), backgroundColor: '#4f46e5', borderRadius: 5 },
-            { label: 'Gangguan Teknis Murni', data: sortedBulanEntries.map(x => x[1].ggn), backgroundColor: '#e11d48', borderRadius: 5 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom', labels: { color: textColor } } },
-          scales: {
-            x: { ticks: { color: textColor }, grid: { display: false } },
-            y: { ticks: { color: textColor }, grid: { color: gridColor } }
+        if (dcChart) dcChart.destroy();
+        dcChart = new Chart(document.getElementById("dropcoreAreaChart"), {
+          type: "bar",
+          data: {
+            labels: D.dropcoreByArea.labels,
+            datasets: [
+              { label: "Kabel Dropcore (Meter)", data: D.dropcoreByArea.meters, backgroundColor: bar1, borderRadius: 4 }
+            ]
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+              y: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } }
+            }
           }
-        }
-      });
-
-      const ctxKat = document.getElementById('chart-kategori');
-      if (katChartInstance) katChartInstance.destroy();
-      katChartInstance = new Chart(ctxKat, {
-        type: 'doughnut',
-        data: {
-          labels: ['Aktivasi PSB', 'Gangguan Murni', 'Perubahan Layanan', 'Admin / Isolir'],
-          datasets: [{ data: [stats.psb, stats.gangguan, stats.perubahan, stats.admin], backgroundColor: ['#4f46e5', '#e11d48', '#0891b2', '#f59e0b'], borderWidth: 0 }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'bottom', labels: { color: textColor } } }
-        }
-      });
-    }
-
-    // =========================================================================
-    // OPERASIONAL TIKET & WABLAS
-    // =========================================================================
-    function formatDisplayTime(iso) {
-      const d = parseFlexibleDate(iso);
-      if (!d) return iso || '-';
-      return d.toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }).slice(0, 16);
-    }
-
-    function renderTickets() {
-      const q = document.getElementById('filter-search').value.toLowerCase();
-      const st = document.getElementById('filter-status').value;
-      const ar = document.getElementById('filter-area').value;
-      const tk = document.getElementById('filter-teknisi').value;
-
-      const filtered = state.tickets.filter(t => {
-        const status = normalizeStatus(t.status);
-        if (st === 'ACTIVE' && status === 'SELESAI') return false;
-        if (st !== 'ALL' && st !== 'ACTIVE' && status !== st) return false;
-        if (ar && String(t.area || '').trim().toUpperCase() !== ar) return false;
-        if (tk && !splitTechnicians(t.penugasan_kepada).includes(tk)) return false;
-        if (q) {
-          const hay = `${t.nama_pelanggan} ${t.id_pelanggan} ${t.id_tiket} ${t.keluhan_pelanggan} ${t.area}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
-
-      document.getElementById('filter-info').textContent = `Menampilkan ${filtered.length} dari ${state.tickets.length} tiket`;
-
-      const container = document.getElementById('ticket-list');
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="theme-card p-8 rounded-2xl text-center theme-muted text-sm border">Tidak ada tiket yang sesuai filter.</div>`;
-        return;
+        });
       }
 
-      container.innerHTML = filtered.slice(0, 150).map(t => {
-        const status = normalizeStatus(t.status);
-        const cls = classifyTicket(t);
-        const badge = status === 'OPEN' ? 'bg-rose-500/15 text-rose-600' :
-                      status === 'PENDING' ? 'bg-amber-500/15 text-amber-600' : 'bg-emerald-500/15 text-emerald-600';
-        return `
-          <div class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div class="space-y-1">
-              <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span class="px-2 py-0.5 rounded-md text-xs font-bold ${badge}">${status}</span>
-                <span class="text-xs font-mono theme-muted">${t.id_tiket}</span>
-                <span class="text-xs theme-subtle px-2 py-0.5 rounded-md font-semibold border">${t.area}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 font-bold">${cls}</span>
-              </div>
-              <div class="font-bold text-sm sm:text-base">${t.nama_pelanggan} <span class="font-normal text-xs theme-muted">(${t.id_pelanggan || 'Non-ID'})</span></div>
-              <div class="text-xs theme-muted leading-relaxed">
-                <span class="font-semibold">Keluhan:</span> ${t.keluhan_pelanggan} &bull;
-                <span class="font-semibold">Root Cause:</span> ${t.root_cause || '-'}
-                ${t.solusi ? ` &bull; <span class="font-semibold">Solusi:</span> ${t.solusi}` : ''}
-              </div>
-              <div class="text-xs theme-muted">
-                Lapor: ${formatDisplayTime(t.waktu_lapor)} &bull; Teknisi: <strong>${t.penugasan_kepada || '-'}</strong>
-                ${Number(t.material_kabel_dc) > 0 ? ` &bull; Kabel: <strong class="text-blue-600">${t.material_kabel_dc}m</strong>` : ''}
-              </div>
+      function renderExecutive() {
+        document.getElementById("exec-kpi-grid").innerHTML = D.kpiCards6.map(k => `
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-title">${k.title}</span>
+              <span class="kpi-badge">${k.badge}</span>
             </div>
-            <div class="grid grid-cols-2 md:flex gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-200/50">
-              <button onclick="openWaShare(${t.id})" class="px-3 py-2 md:py-1.5 rounded-xl border border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10 text-xs font-semibold text-center">
-                Copy WA
-              </button>
-              <button onclick="openTicketModal('EDIT', ${t.id})" class="px-3.5 py-2 md:py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold text-center shadow-sm">
-                Update
-              </button>
-            </div>
+            <div class="kpi-num">${k.value}</div>
+            <div class="kpi-note">${k.note}</div>
           </div>
-        `;
-      }).join('');
-    }
+        `).join("");
 
-    function openTicketModal(mode, id = null) {
-      document.getElementById('f-mode').value = mode;
-      if (mode === 'NEW') {
-        document.getElementById('modal-title').textContent = 'Buat Tiket Baru';
-        document.getElementById('ticket-form').reset();
-        document.getElementById('f-nama').readOnly = false;
-        document.getElementById('f-area').readOnly = false;
-        document.getElementById('f-keluhan').readOnly = false;
-      } else {
-        const t = state.tickets.find(item => item.id === id);
-        if (!t) return;
-        document.getElementById('modal-title').textContent = 'Update Tiket: ' + t.id_tiket;
-        document.getElementById('f-id').value = t.id;
-        document.getElementById('f-id-tiket').value = t.id_tiket;
-        document.getElementById('f-nama').value = t.nama_pelanggan;
-        document.getElementById('f-id-pel').value = t.id_pelanggan || '';
-        document.getElementById('f-area').value = t.area;
-        document.getElementById('f-pengirim').value = t.dikirim_oleh || 'PELANGGAN';
-        document.getElementById('f-keluhan').value = t.keluhan_pelanggan;
-        document.getElementById('f-root').value = t.root_cause || '';
-        document.getElementById('f-teknisi').value = t.penugasan_kepada || '';
-        document.getElementById('f-status').value = normalizeStatus(t.status);
-        document.getElementById('f-prioritas').value = t.prioritas || 'MEDIUM';
-        document.getElementById('f-kabel').value = t.material_kabel_dc || '';
-        document.getElementById('f-solusi').value = t.solusi || '';
-        document.getElementById('f-ket').value = t.keterangan || '';
+        document.getElementById("exec-tech-body").innerHTML = D.technicians.map(t => `
+          <tr>
+            <td><strong>${t.name}</strong></td>
+            <td>${t.tickets}</td>
+            <td>${t.mttr}</td>
+            <td><strong>${t.sla}</strong></td>
+          </tr>
+        `).join("");
 
-        document.getElementById('f-nama').readOnly = true;
-        document.getElementById('f-area').readOnly = true;
-        document.getElementById('f-keluhan').readOnly = true;
+        document.getElementById("exec-repeat-body").innerHTML = D.repeatComplaints.map(r => `
+          <tr>
+            <td><strong>${r.area}</strong></td>
+            <td>${r.freq}</td>
+            <td>${r.kpi}</td>
+            <td>${r.action}</td>
+          </tr>
+        `).join("");
       }
-      openModal('ticket-modal');
-    }
 
-    async function saveTicket(e) {
-      e.preventDefault();
-      const btn = document.getElementById('btn-save-tkt');
-      btn.disabled = true;
-      btn.textContent = 'Menyimpan...';
-
-      try {
-        const mode = document.getElementById('f-mode').value;
-        const statusVal = normalizeStatus(document.getElementById('f-status').value);
-        const nowIso = new Date().toISOString();
-
-        if (mode === 'NEW') {
-          const pad = n => String(n).padStart(2, '0');
-          const d = new Date();
-          const idTiket = `RJ-TKT-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-001`;
-          const maxNo = state.tickets.reduce((m, x) => Math.max(m, Number(x.no_urut) || 0), 0);
-
-          const row = {
-            no_urut: maxNo + 1,
-            id_tiket: idTiket,
-            nama_pelanggan: document.getElementById('f-nama').value.trim(),
-            id_pelanggan: document.getElementById('f-id-pel').value.trim(),
-            waktu_lapor: nowIso,
-            dikirim_oleh: document.getElementById('f-pengirim').value.trim().toUpperCase(),
-            area: document.getElementById('f-area').value.trim().toUpperCase(),
-            keluhan_pelanggan: document.getElementById('f-keluhan').value.trim().toUpperCase(),
-            root_cause: document.getElementById('f-root').value,
-            solusi: document.getElementById('f-solusi').value.trim().toUpperCase(),
-            material_kabel_dc: Number(document.getElementById('f-kabel').value) || 0,
-            prioritas: document.getElementById('f-prioritas').value,
-            penugasan_kepada: document.getElementById('f-teknisi').value,
-            status: statusVal,
-            tanggal_selesai: statusVal === 'SELESAI' ? nowIso : null,
-            keterangan: document.getElementById('f-ket').value.trim()
-          };
-
-          const { data, error } = await sbClient.from('tickets').insert([row]).select().single();
-          if (error) throw error;
-
-          const waText = buildWaText(data);
-          const waSent = await triggerWaWebhook(waText);
-          closeModal('ticket-modal');
-          showWaModal(waText, waSent);
-        } else {
-          const id = Number(document.getElementById('f-id').value);
-          const existing = state.tickets.find(x => x.id === id);
-          const updates = {
-            root_cause: document.getElementById('f-root').value,
-            solusi: document.getElementById('f-solusi').value.trim().toUpperCase(),
-            material_kabel_dc: Number(document.getElementById('f-kabel').value) || 0,
-            prioritas: document.getElementById('f-prioritas').value,
-            penugasan_kepada: document.getElementById('f-teknisi').value,
-            status: statusVal,
-            tanggal_selesai: statusVal === 'SELESAI' ? (existing.tanggal_selesai || nowIso) : null,
-            keterangan: document.getElementById('f-ket').value.trim()
-          };
-
-          const { data, error } = await sbClient.from('tickets').update(updates).eq('id', id).select().single();
-          if (error) throw error;
-
-          const waText = buildWaText(data);
-          let waSent = null;
-          if (normalizeStatus(existing.status) !== statusVal) {
-            waSent = await triggerWaWebhook(waText);
-          }
-          closeModal('ticket-modal');
-          showWaModal(waText, waSent);
-        }
-
-        await loadAllData();
-      } catch (err) {
-        alert('Gagal menyimpan tiket: ' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Simpan Tiket';
+      function renderTickets() {
+        const area = document.getElementById("tkt-area-filter").value;
+        const status = document.getElementById("tkt-status-filter").value;
+        const list = D.tickets.filter(t =>
+          (area === "ALL" || t.area === area) &&
+          (status === "ALL" || t.status === status)
+        );
+        document.getElementById("tkt-table-body").innerHTML = list.map(t => `
+          <tr>
+            <td><code>${t.id}</code></td>
+            <td>${t.customer}</td>
+            <td><strong>${t.area}</strong></td>
+            <td>${t.issue}</td>
+            <td>${t.tech}</td>
+            <td><strong>${t.status}</strong></td>
+            <td>${t.note}</td>
+          </tr>
+        `).join("");
       }
-    }
 
-    function openWaSettingsModal() {
-      const s = state.settings;
-      document.getElementById('s-enabled').checked = s.wa_enabled !== false;
-      document.getElementById('s-auto-report').checked = s.auto_report_enabled !== false;
-      document.getElementById('s-provider').value = s.wa_provider || 'WABLAS';
-      document.getElementById('s-domain').value = s.wablas_domain || 'https://solo.wablas.com';
-      document.getElementById('s-token').value = s.wa_token || '';
-      document.getElementById('s-group').value = s.wa_group_id || '';
-      document.getElementById('s-pin').value = '';
-      document.getElementById('s-new-pin').value = '';
-      toggleDomainField();
-      openModal('wa-settings-modal');
-    }
-
-    function toggleDomainField() {
-      const prov = document.getElementById('s-provider').value;
-      document.getElementById('domain-wrapper').style.display = prov === 'WABLAS' ? 'block' : 'none';
-    }
-
-    async function saveWaSettings(e) {
-      e.preventDefault();
-      const inputPin = document.getElementById('s-pin').value.trim();
-      const currentPin = (state.settings.admin_pin || '123456').trim();
-      if (inputPin !== currentPin) return alert('PIN Admin salah! Pengaturan tidak disimpan.');
-
-      const newPin = document.getElementById('s-new-pin').value.trim();
-      if (newPin && newPin.length < 4) return alert('PIN Admin baru minimal 4 karakter.');
-
-      const updates = {
-        id: 1,
-        wa_enabled: document.getElementById('s-enabled').checked,
-        auto_report_enabled: document.getElementById('s-auto-report').checked,
-        wa_provider: document.getElementById('s-provider').value,
-        wablas_domain: document.getElementById('s-domain').value.trim().replace(/\/+$/, ''),
-        wa_token: document.getElementById('s-token').value.trim(),
-        wa_group_id: document.getElementById('s-group').value.trim(),
-        admin_pin: newPin || currentPin,
-        updated_at: new Date().toISOString()
-      };
-
-      const { data, error } = await sbClient.from('app_settings').upsert(updates).select().single();
-      if (error) return alert('Gagal menyimpan pengaturan: ' + error.message);
-
-      state.settings = data;
-      const waOk = state.settings.wa_enabled && state.settings.wa_token && state.settings.wa_group_id;
-      document.getElementById('wa-dot').className = waOk ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-rose-400';
-
-      if (document.getElementById('s-test').value === '1') {
-        const sent = await triggerWaWebhook('✅ *TEST KONEKSI WABLAS - RAJASA NETWORK*\nPengaturan Wablas & Laporan Terjadwal berhasil disimpan.', true);
-        alert(sent ? 'Pengaturan tersimpan & pesan tes terkirim ke grup WA!' : 'Pengaturan tersimpan, namun tes kirim gagal.');
-      } else {
-        alert('Pengaturan berhasil disimpan.');
+      function formatDateID(d) {
+        const m = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+        return `${String(d.getDate()).padStart(2, "0")} ${m[d.getMonth()]} ${d.getFullYear()}`;
       }
-      closeModal('wa-settings-modal');
-    }
 
-    async function sendWeeklyReportNow() {
-      try {
-        const res = await fetch('/api/weekly-report?force=1');
-        const json = await res.json();
-        alert(json.sent ? 'Rekap laporan rapat berhasil dikirim ke grup WhatsApp!' : 'Gagal mengirim: ' + (json.reason || json.error));
-      } catch (e) {
-        alert('Error mengirim laporan terjadwal: ' + e.message);
+      function formatDateTimeID(d) {
+        return `${formatDateID(d)}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")} WIB`;
       }
-    }
 
-    async function triggerWaWebhook(message, force = false) {
-      const s = state.settings;
-      if ((!s.wa_enabled && !force) || !s.wa_token || !s.wa_group_id) return false;
-      try {
-        const res = await fetch('/api/send-wa', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ provider: s.wa_provider, domain: s.wablas_domain, token: s.wa_token, groupId: s.wa_group_id, message })
-        });
-        const json = await res.json();
-        return Boolean(json.sent);
-      } catch (e) {
-        return false;
-      }
-    }
-
-    function buildWaText(t) {
-      return [
-        `*RAJASA NETWORK — INFO TIKET [${normalizeStatus(t.status)}]*`,
-        `*ID Tiket:* ${t.id_tiket}`,
-        `*Pelanggan:* ${t.nama_pelanggan} (${t.id_pelanggan || '-'})`,
-        `*Area:* ${t.area}`,
-        `*Waktu Lapor:* ${formatDisplayTime(t.waktu_lapor)}`,
-        `*Keluhan:* ${t.keluhan_pelanggan}`,
-        `*Prioritas:* ${t.prioritas || 'MEDIUM'}`,
-        `*Teknisi:* ${t.penugasan_kepada || '-'}`,
-        `*Status:* ${normalizeStatus(t.status)}`,
-        `*Root Cause:* ${t.root_cause || '-'}`,
-        `*Solusi:* ${t.solusi || '-'}`
-      ].join('\n');
-    }
-
-    function openWaShare(id) {
-      const t = state.tickets.find(x => x.id === id);
-      if (!t) return;
-      showWaModal(buildWaText(t), null);
-    }
-
-    function showWaModal(text, waSent) {
-      document.getElementById('wa-text').value = text;
-      const badge = document.getElementById('wa-badge');
-      if (waSent === true) {
-        badge.textContent = '✓ Terkirim Otomatis ke Grup WA';
-        badge.className = 'text-xs px-2 py-0.5 rounded font-medium bg-emerald-100 text-emerald-700';
-      } else if (waSent === false) {
-        badge.textContent = 'Manual Copy (Auto-WA Nonaktif/Gagal)';
-        badge.className = 'text-xs px-2 py-0.5 rounded font-medium bg-slate-100 text-slate-600';
-      } else {
-        badge.className = 'hidden';
-      }
-      openModal('wa-modal');
-    }
-
-    function copyWaText() {
-      const el = document.getElementById('wa-text');
-      el.select();
-      navigator.clipboard.writeText(el.value);
-      alert('Teks laporan tiket berhasil disalin!');
-    }
-
-    function exportCsvBackup() {
-      if (!state.tickets.length) return;
-      const headers = ['no_urut','id_tiket','nama_pelanggan','id_pelanggan','waktu_lapor','dikirim_oleh','area','keluhan_pelanggan','klasifikasi_valid','root_cause','solusi','material_kabel_dc','prioritas','penugasan_kepada','status_valid','tanggal_selesai','durasi_jam','keterangan'];
-      const rows = [headers.join(',')];
-      state.tickets.forEach(t => {
-        const m = computeTicketMetrics(t);
-        const enriched = {
-          ...t,
-          klasifikasi_valid: m.cls,
-          status_valid: m.status,
-          durasi_jam: m.durationHours !== null ? m.durationHours.toFixed(2) : ''
+      function getRanges(anchorStr) {
+        const end = anchorStr ? new Date(anchorStr + "T12:00:00") : new Date("2026-12-05T12:00:00");
+        const s7 = new Date(end); s7.setDate(end.getDate() - 6);
+        const s30 = new Date(end); s30.setDate(end.getDate() - 29);
+        return {
+          shortRange: `${formatDateID(s7)} - ${formatDateID(end)} (7 Hari)`,
+          longRange: `${formatDateID(s30)} - ${formatDateID(end)} (30 Hari)`
         };
-        rows.push(headers.map(h => `"${String(enriched[h] ?? '').replace(/"/g, '""')}"`).join(','));
+      }
+
+      function renderBriefSummary(areaFilter) {
+        const rows = areaFilter === "ALL"
+          ? D.briefSummary
+          : [
+              ...D.briefSummary.slice(0, 3),
+              ...D.regionalReviews
+                .filter(r => r.wilayah === areaFilter)
+                .map(r => ({
+                  aspect: `Fokus Wilayah (${r.wilayah})`,
+                  summary: `1 Minggu: ${r.mingguan} | Kendala: ${r.kendala[0]} | Solusi: ${r.solusi[0]}`
+                }))
+            ];
+
+        document.getElementById("brief-summary-rows").innerHTML = rows.map(item => `
+          <tr>
+            <td><strong>${item.aspect}</strong></td>
+            <td>${item.summary}</td>
+          </tr>
+        `).join("");
+
+        document.getElementById("brief-actions").innerHTML = D.checklist.map(c => `<li>${c}</li>`).join("");
+      }
+
+      function generateFullReport(areaFilter) {
+        const rows = areaFilter === "ALL"
+          ? D.regionalReviews
+          : D.regionalReviews.filter(r => r.wilayah === areaFilter);
+
+        document.getElementById("rep-regional-body").innerHTML = rows.map(r => `
+          <tr>
+            <td><strong>${r.wilayah}</strong></td>
+            <td>${r.mingguan}</td>
+            <td>${r.bulanan}</td>
+            <td><ul>${r.kendala.map(k => `<li>${k}</li>`).join("")}</ul></td>
+            <td><ul>${r.solusi.map(s => `<li>${s}</li>`).join("")}</ul></td>
+          </tr>
+        `).join("");
+
+        document.getElementById("rep-checklist").innerHTML = D.checklist.map(c => `<li>${c}</li>`).join("");
+        document.getElementById("rep-kpi-list").innerHTML = D.kpiMaster.slice(0, 6).map(k => `<li><strong>${k.name}:</strong> ${k.hours}</li>`).join("");
+        fullReportGenerated = true;
+        document.body.classList.add("show-full-report");
+      }
+
+      function backToBrief() {
+        document.body.classList.remove("show-full-report");
+      }
+
+      function syncTimestamps(markNew) {
+        const nowStr = formatDateTimeID(new Date());
+        const lastSaved = localStorage.getItem(KEY_PRINT) || "Belum ada riwayat cetak";
+        const ranges = getRanges(document.getElementById("rep-anchor-date").value);
+
+        document.getElementById("brief-printed-now").textContent = `Dicetak: ${nowStr}`;
+        document.getElementById("brief-last-printed").textContent = `Laporan Terakhir: ${lastSaved}`;
+        document.getElementById("brief-short-range").textContent = `1 Minggu: ${ranges.shortRange}`;
+        document.getElementById("brief-long-range").textContent = `1 Bulan: ${ranges.longRange}`;
+        document.getElementById("brief-footer-note").textContent =
+          `Summaries Brief Rajasa Network — Dicetak ${nowStr} (Data: ${D.dataSyncDate}). Klik "Laporan lengkap" untuk detail penuh.`;
+
+        document.getElementById("rep-printed-now").textContent = `Dicetak: ${nowStr}`;
+        document.getElementById("rep-last-printed").textContent = `Laporan Terakhir: ${lastSaved}`;
+        document.getElementById("last-print-pill").textContent = `Laporan Terakhir: ${lastSaved}`;
+        document.getElementById("rep-short-range").textContent = `Jangka Pendek (1 Minggu): ${ranges.shortRange}`;
+        document.getElementById("rep-long-range").textContent = `Jangka Panjang (1 Bulan): ${ranges.longRange}`;
+        document.getElementById("rep-footer-note").textContent =
+          `Penanda Laporan Lengkap Rajasa Network: Dicetak pada ${nowStr} (Sinkronisasi data: ${D.dataSyncDate}). ` +
+          `Acuan laporan sebelumnya: ${lastSaved}.`;
+
+        if (markNew) {
+          localStorage.setItem(KEY_PRINT, nowStr);
+          document.getElementById("last-print-pill").textContent = `Laporan Terakhir: ${nowStr}`;
+        }
+      }
+
+      function exportMeetingPDF4Pages() {
+        syncTimestamps(true);
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+        const nowStr = formatDateTimeID(new Date());
+
+        doc.setFontSize(14);
+        doc.text("LAPORAN RAPAT EKSEKUTIF — RAJASA NETWORK", 14, 18);
+        doc.setFontSize(9.5);
+        doc.text(`PT Rajasa Sinergi Komunikasi | Dicetak: ${nowStr}`, 14, 24);
+        doc.autoTable({
+          startY: 30,
+          head: [["Indikator KPI", "Capaian", "Keterangan"]],
+          body: D.kpiCards6.map(k => [k.title, k.value, k.note])
+        });
+
+        doc.addPage();
+        doc.setFontSize(12);
+        doc.text("EVALUASI PER WILAYAH (MINGGUAN & BULANAN)", 14, 16);
+        doc.autoTable({
+          startY: 22,
+          styles: { fontSize: 8 },
+          head: [["Wilayah", "1 Minggu", "1 Bulan", "Kendala Utama", "Alternatif Solusi"]],
+          body: D.regionalReviews.map(r => [r.wilayah, r.mingguan, r.bulanan, r.kendala.join("; "), r.solusi.join("; ")])
+        });
+
+        doc.addPage();
+        doc.setFontSize(12);
+        doc.text("PERFORMA TEKNISI & KOMPLAIN BERULANG", 14, 16);
+        doc.autoTable({
+          startY: 22,
+          head: [["Teknisi", "Tiket", "MTTR", "SLA / Status"]],
+          body: D.technicians.map(t => [t.name, String(t.tickets), t.mttr, t.sla])
+        });
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 10,
+          head: [["Area / Isu Berulang", "Frekuensi", "Target KPI", "Tindakan Prioritas"]],
+          body: D.repeatComplaints.map(r => [r.area, r.freq, r.kpi, r.action])
+        });
+
+        doc.addPage();
+        doc.setFontSize(12);
+        doc.text("DAFTAR TIKET & CHECKLIST TINDAK LANJUT", 14, 16);
+        doc.autoTable({
+          startY: 22,
+          styles: { fontSize: 8 },
+          head: [["ID Tiket", "Pelanggan", "Wilayah", "Keluhan", "Teknisi", "Status"]],
+          body: D.tickets.map(t => [t.id, t.customer, t.area, t.issue, t.tech, t.status])
+        });
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 10,
+          head: [["No", "Checklist Tindakan Prioritas"]],
+          body: D.checklist.map((c, i) => [String(i + 1), c])
+        });
+
+        doc.save(`Laporan_Rapat_Rajasa_Network_${document.getElementById("rep-anchor-date").value}.pdf`);
+      }
+
+      function initUI() {
+        const repSel = document.getElementById("rep-area-filter");
+        D.regionalReviews.forEach(r => {
+          const o = document.createElement("option");
+          o.value = r.wilayah; o.textContent = r.wilayah;
+          repSel.appendChild(o);
+        });
+
+        const tktSel = document.getElementById("tkt-area-filter");
+        [...new Set(D.tickets.map(t => t.area))].forEach(a => {
+          const o = document.createElement("option");
+          o.value = a; o.textContent = a;
+          tktSel.appendChild(o);
+        });
+
+        document.getElementById("master-kpi-tbody").innerHTML = D.kpiMaster.map(m => `
+          <tr><td><strong>${m.code}</strong></td><td>${m.name}</td><td>${m.hours}</td></tr>
+        `).join("");
+
+        document.getElementById("sb-url").value = localStorage.getItem(KEY_SB_URL) || "";
+        document.getElementById("sb-key").value = localStorage.getItem(KEY_SB_KEY) || "";
+      }
+
+      document.getElementById("tkt-area-filter").addEventListener("change", renderTickets);
+      document.getElementById("tkt-status-filter").addEventListener("change", renderTickets);
+      document.getElementById("rep-area-filter").addEventListener("change", e => {
+        renderBriefSummary(e.target.value);
+        if (fullReportGenerated) generateFullReport(e.target.value);
       });
-      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `RajasaNetwork_Ticketing_${new Date().toISOString().slice(0,10)}.csv`;
-      a.click();
-    }
+      document.getElementById("btn-generate-full").addEventListener("click", () => {
+        generateFullReport(document.getElementById("rep-area-filter").value);
+      });
+      document.getElementById("btn-back-brief").addEventListener("click", backToBrief);
+      document.getElementById("rep-anchor-date").addEventListener("change", () => syncTimestamps(false));
+      document.getElementById("btn-mark-time").addEventListener("click", () => syncTimestamps(true));
+      document.getElementById("btn-print-page").addEventListener("click", () => {
+        syncTimestamps(true);
+        window.print();
+      });
+      document.getElementById("btn-export-pdf").addEventListener("click", exportMeetingPDF4Pages);
+      document.getElementById("btn-save-sb").addEventListener("click", () => {
+        localStorage.setItem(KEY_SB_URL, document.getElementById("sb-url").value.trim());
+        localStorage.setItem(KEY_SB_KEY, document.getElementById("sb-key").value.trim());
+        alert("Konfigurasi Supabase tersimpan.");
+      });
 
-    function openModal(id) {
-      document.getElementById(id).classList.remove('hidden');
-      document.getElementById(id).classList.add('flex');
-    }
 
-    function closeModal(id) {
-      document.getElementById(id).classList.add('hidden');
-      document.getElementById(id).classList.remove('flex');
-    }
+      // Inisialisasi Klien Supabase jika SUPABASE_URL & SUPABASE_ANON_KEY tersedia
+      const activeSbUrl = (window.RAJASA_SUPABASE_CONFIG && window.RAJASA_SUPABASE_CONFIG.SUPABASE_URL) || localStorage.getItem(KEY_SB_URL) || "";
+      const activeSbKey = (window.RAJASA_SUPABASE_CONFIG && window.RAJASA_SUPABASE_CONFIG.SUPABASE_ANON_KEY) || localStorage.getItem(KEY_SB_KEY) || "";
+      window.rajasaSupabaseClient = null;
+      if (activeSbUrl && activeSbKey && window.supabase && typeof window.supabase.createClient === "function") {
+        window.rajasaSupabaseClient = window.supabase.createClient(activeSbUrl, activeSbKey);
+        document.getElementById("sync-status-pill").textContent = `Supabase Aktif • ${D.dataSyncDate}`;
+      }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      setTheme(localStorage.getItem('rsk_ui_theme') || 'blue');
-      applyStoredLogo();
-      loadAllData();
-    });
+      const savedTheme = localStorage.getItem(KEY_THEME) || "blue";
+      initUI();
+      renderExecutive();
+      renderTickets();
+      renderBriefSummary("ALL");
+      syncTimestamps(false);
+      applyTheme(savedTheme);
+    })();
   </script>
-
-    <script>
-      function renderSummariesBrief() {
-        const rows = state.tickets || [];
-        const stats = runAnalytics(rows);
-        const totalKabel = stats.kabelPsb + stats.kabelMaint;
-        const topArea = Object.entries(stats.areaGangguan).sort((a, b) => b[1] - a[1])[0];
-        const topRoot = Object.entries(stats.rootCause).sort((a, b) => b[1] - a[1])[0];
-        const repeatCount = Object.values(stats.customerComplaints || {}).filter(c => c.total >= 2).length;
-
-        const metaEl = document.getElementById('brief-meta-line');
-        if (metaEl) {
-          metaEl.textContent = `Cakupan data: ${stats.total.toLocaleString('id-ID')} tiket • Diperbarui ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB`;
-        }
-
-        const cards = [
-          {
-            label: 'Performa & SLA',
-            value: `${pct(stats.selesai, stats.total)} Selesai | SLA ${stats.slaRate.toFixed(1).replace('.', ',')}%`,
-            desc: `${stats.selesai} selesai dari ${stats.total} tiket • MTTR ${stats.mttrHours.toFixed(1).replace('.', ',')} jam`
-          },
-          {
-            label: 'Backlog Aktif',
-            value: `${stats.open + stats.pending} Tiket (${stats.open} Open, ${stats.pending} Pending)`,
-            desc: 'Prioritaskan penutupan tiket lintas hari & konfirmasi jadwal teknisi'
-          },
-          {
-            label: 'Komposisi & Kabel Dropcore',
-            value: `${stats.psb} PSB • ${stats.gangguan} Gangguan • ${totalKabel.toLocaleString('id-ID')} M`,
-            desc: `Kabel PSB: ${stats.kabelPsb.toLocaleString('id-ID')} M | Kabel Maint: ${stats.kabelMaint.toLocaleString('id-ID')} M`
-          },
-          {
-            label: 'Hotspot & Komplain Berulang',
-            value: topArea ? `${topArea[0]} (${topArea[1]} ggn) • ${repeatCount} Konsumen >=2x` : `${repeatCount} Konsumen >=2x`,
-            desc: topRoot ? `Root cause dominan: ${topRoot[0]} (${topRoot[1]} tiket)` : 'Pantau redaman ODP & keluhan berulang per bulan'
-          }
-        ];
-
-        const gridEl = document.getElementById('brief-summary-grid');
-        if (gridEl) {
-          gridEl.innerHTML = cards.map(c => `
-            <div class="theme-subtle p-3 rounded-xl border">
-              <div class="text-[10px] font-bold uppercase theme-muted">${c.label}</div>
-              <div class="font-extrabold text-sm mt-0.5">${c.value}</div>
-              <div class="text-[11px] theme-muted mt-0.5">${c.desc}</div>
-            </div>
-          `).join('');
-        }
-      }
-
-      function buildRegionalEvaluationRows(rows) {
-        const areaBuckets = {};
-        rows.forEach(t => {
-          const m = computeTicketMetrics(t);
-          if (!areaBuckets[m.area]) {
-            areaBuckets[m.area] = { total: 0, psb: 0, ggn: 0, openPend: 0, kabel: 0, causes: {} };
-          }
-          const b = areaBuckets[m.area];
-          b.total++;
-          b.kabel += m.kabel;
-          if (m.cls === 'PSB') b.psb++;
-          if (m.cls === 'GANGGUAN') {
-            b.ggn++;
-            b.causes[m.rc] = (b.causes[m.rc] || 0) + 1;
-          }
-          if (m.status !== 'SELESAI') b.openPend++;
-        });
-
-        const sorted = Object.entries(areaBuckets).sort((a, b) => b[1].total - a[1].total);
-        if (!sorted.length) {
-          return [{
-            wilayah: 'SEMUA AREA',
-            mingguan: 'Belum ada tiket tercatat.',
-            bulanan: 'Belum ada rekap bulanan.',
-            kendala: 'Menunggu sinkronisasi data tiket.',
-            solusi: 'Periksa koneksi Supabase dan muat ulang data.'
-          }];
-        }
-
-        return sorted.map(([wilayah, b]) => {
-          const topCause = Object.entries(b.causes).sort((a, b) => b[1] - a[1])[0];
-          const kendalaList = [];
-          if (b.ggn > 0 && topCause) kendalaList.push(`Gangguan dominan: ${topCause[0]} (${topCause[1]} tiket)`);
-          if (b.openPend > 0) kendalaList.push(`${b.openPend} tiket masih OPEN/PENDING`);
-          if (!kendalaList.length) kendalaList.push('Tidak ada kendala menonjol pada periode ini');
-
-          const solusiList = [];
-          if (b.ggn > 0) solusiList.push('Cek redaman ODP/splitter & pastikan resolusi sesuai KPI');
-          if (b.openPend > 0) solusiList.push('Assign teknisi & follow-up status pelanggan harian');
-          if (!solusiList.length) solusiList.push('Pertahankan kualitas instalasi PSB & pencatatan kabel');
-
-          return {
-            wilayah,
-            mingguan: `${b.total} tiket (${b.psb} PSB, ${b.ggn} Ggn) • ${b.kabel.toLocaleString('id-ID')} M`,
-            bulanan: `Akumulasi ${b.total} tiket dengan ${b.openPend} backlog aktif`,
-            kendala: kendalaList.join('; '),
-            solusi: solusiList.join('; ')
-          };
-        });
-      }
-
-      function toggleFullEvaluationReport(forceState) {
-        const box = document.getElementById('full-evaluation-report');
-        if (!box) return;
-        const shouldShow = typeof forceState === 'boolean' ? forceState : box.classList.contains('hidden');
-
-        if (shouldShow) {
-          const rows = getFilteredDashboardRows();
-          const evalRows = buildRegionalEvaluationRows(rows);
-          const meta = document.getElementById('full-report-meta');
-          if (meta) {
-            meta.textContent = `Digenerate: ${new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })} WIB • Total ${rows.length} tiket dianalisis`;
-          }
-          const tbody = document.getElementById('tbl-full-regional-eval');
-          if (tbody) {
-            tbody.innerHTML = evalRows.map(r => `
-              <tr>
-                <td class="py-2.5 px-3 font-bold">${r.wilayah}</td>
-                <td class="py-2.5 px-3">${r.mingguan}</td>
-                <td class="py-2.5 px-3">${r.bulanan}</td>
-                <td class="py-2.5 px-3">${r.kendala}</td>
-                <td class="py-2.5 px-3">${r.solusi}</td>
-              </tr>
-            `).join('');
-          }
-          box.classList.remove('hidden');
-        } else {
-          box.classList.add('hidden');
-        }
-      }
-
-      const _origRenderDashboard = window.renderDashboard;
-      if (typeof _origRenderDashboard === 'function') {
-        window.renderDashboard = function () {
-          _origRenderDashboard.apply(this, arguments);
-          renderSummariesBrief();
-        };
-      }
-    </script>
-
 </body>
 </html>
