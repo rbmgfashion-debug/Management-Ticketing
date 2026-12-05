@@ -688,8 +688,7 @@
       updateStatsAndIndicators();
 
       if (document.getElementById('s-test').value === '1') {
-        const sent = await triggerWaWebhook('✅ *TEST KONEKSI WABLAS - RSK TICKETING*
-Pengaturan Wablas berhasil disimpan dari Portal Web.', true);
+        const sent = await triggerWaWebhook('✅ *TEST KONEKSI WABLAS - RSK TICKETING*\nPengaturan Wablas berhasil disimpan dari Portal Web.', true);
         alert(sent ? 'Pengaturan tersimpan & pesan tes terkirim ke grup WA!' : 'Pengaturan tersimpan, namun tes kirim gagal. Periksa Domain/Token/ID Grup.');
       } else {
         alert('Pengaturan Wablas berhasil disimpan.');
@@ -721,27 +720,19 @@ Pengaturan Wablas berhasil disimpan dari Portal Web.', true);
     }
 
     function buildWaText(t) {
-      return `*INFO TIKET [${(t.status || 'OPEN').toUpperCase()}]*
-` +
-        `*ID Tiket:* ${t.id_tiket}
-` +
-        `*Pelanggan:* ${t.nama_pelanggan} (${t.id_pelanggan || '-'})
-` +
-        `*Area:* ${t.area}
-` +
-        `*Waktu Lapor:* ${formatDisplayTime(t.waktu_lapor)}
-` +
-        `*Keluhan:* ${t.keluhan_pelanggan}
-` +
-        `*Prioritas:* ${t.prioritas || 'MEDIUM'}
-` +
-        `*Teknisi:* ${t.penugasan_kepada || '-'}
-` +
-        `*Status:* ${(t.status || 'OPEN').toUpperCase()}
-` +
-        `*Root Cause:* ${t.root_cause || '-'}
-` +
-        `*Solusi:* ${t.solusi || '-'}`;
+      return [
+        `*INFO TIKET [${(t.status || 'OPEN').toUpperCase()}]*`,
+        `*ID Tiket:* ${t.id_tiket}`,
+        `*Pelanggan:* ${t.nama_pelanggan} (${t.id_pelanggan || '-'})`,
+        `*Area:* ${t.area}`,
+        `*Waktu Lapor:* ${formatDisplayTime(t.waktu_lapor)}`,
+        `*Keluhan:* ${t.keluhan_pelanggan}`,
+        `*Prioritas:* ${t.prioritas || 'MEDIUM'}`,
+        `*Teknisi:* ${t.penugasan_kepada || '-'}`,
+        `*Status:* ${(t.status || 'OPEN').toUpperCase()}`,
+        `*Root Cause:* ${t.root_cause || '-'}`,
+        `*Solusi:* ${t.solusi || '-'}`
+      ].join('\n');
     }
 
     function openWaShare(id) {
