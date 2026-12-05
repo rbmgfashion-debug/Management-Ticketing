@@ -920,17 +920,8 @@
     // OPSIONAL: Isi langsung URL & Anon Key Supabase Anda di sini agar otomatis
     // terhubung di semua HP/PC tanpa perlu input manual di tombol DB
     // =========================================================================
-    const PRESET_SUPABASE_URL = 'https://ijxlrcinsqrzsiimlzxg.supabase.co';
-    const PRESET_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30';
-
-    let sbClient = null;
-    let state = {
-      tickets: [],
-      categories: [],
-      technicians: [],
-      areas: ['MEKARJAYA', 'CIHAUR', 'CIEMAS', 'CIBENDA', 'CIGARU', 'CIKANGKUNG', 'SUKARAJA', 'PERUM TIARA 11', 'PERUM TIARA 13'],
-      settings: { wa_enabled: true, wa_provider: 'WABLAS', wablas_domain: 'https://solo.wablas.com', wa_token: '', wa_group_id: '', admin_pin: '123456' }
-    };
+  const PRESET_SUPABASE_URL = 'https://ijxlrcinsqrzsiimlzxg.supabase.co'; // <-- Ganti dengan Project URL Supabase Anda
+    const PRESET_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30'; // <-- Ganti dengan Anon Public Key Supabase Anda
 
     function getDbConfig() {
       return {
@@ -942,15 +933,17 @@
     function initSupabase() {
       const cfg = getDbConfig();
       if (!cfg.url || !cfg.key) {
-        document.getElementById('setup-banner').classList.remove('hidden');
-        document.getElementById('db-dot').className = 'w-2 h-2 rounded-full bg-rose-400';
+        document.getElementById('setup-banner')?.classList.remove('hidden');
+        const dbDot = document.getElementById('db-dot');
+        if (dbDot) dbDot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        console.warn('URL atau Anon Key Supabase belum diisi.');
         return false;
       }
       if (!window.supabase || !window.supabase.createClient) {
         alert('Library Supabase gagal dimuat. Periksa koneksi internet Anda.');
         return false;
       }
-      document.getElementById('setup-banner').classList.add('hidden');
+      document.getElementById('setup-banner')?.classList.add('hidden');
       sbClient = window.supabase.createClient(cfg.url, cfg.key);
       return true;
     }
