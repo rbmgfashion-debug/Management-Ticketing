@@ -1,54 +1,204 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="blue">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PT Rajasa Sinergi Komunikasi — Ticketing & Executive Dashboard</title>
+  <title>PT RSK Solusi Digital — Executive Ticketing & Field Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
-    body { background-color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
+    :root {
+      --bg-page: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border-card: #e2e8f0;
+      --header-from: #1d4ed8;
+      --header-to: #0f172a;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+    }
+
+    html[data-theme="emerald"] {
+      --bg-page: #f0fdf4;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #064e3b;
+      --text-muted: #475569;
+      --border-card: #d1fae5;
+      --header-from: #047857;
+      --header-to: #064e3b;
+      --accent: #059669;
+      --accent-soft: #ecfdf5;
+    }
+
+    html[data-theme="dark"] {
+      --bg-page: #0b1120;
+      --bg-card: #111827;
+      --bg-subtle: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-card: #1f2937;
+      --header-from: #0f172a;
+      --header-to: #1e1b4b;
+      --accent: #38bdf8;
+      --accent-soft: #1e293b;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .theme-card {
+      background-color: var(--bg-card);
+      border-color: var(--border-card);
+    }
+
+    .theme-subtle {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-card);
+    }
+
+    .theme-header {
+      background: linear-gradient(135deg, var(--header-from) 0%, var(--header-to) 100%);
+    }
+
+    .theme-muted {
+      color: var(--text-muted);
+    }
+
+    /* Mode Cetak / Export PDF Laporan Rapat */
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding-bottom: 0 !important;
+        font-size: 11px !important;
+      }
+      .no-print { display: none !important; }
+      .print-only { display: block !important; }
+      .theme-card, .theme-subtle {
+        background: #ffffff !important;
+        border-color: #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+      .theme-muted { color: #475569 !important; }
+      .avoid-break { break-inside: avoid; page-break-inside: avoid; }
+      canvas { max-height: 190px !important; }
+    }
   </style>
 </head>
-<body class="text-slate-800 pb-20">
+<body class="pb-20">
 
-  <!-- Header -->
-  <header class="bg-blue-700 text-white shadow-md sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <h1 class="font-bold text-base md:text-lg tracking-tight">PT RSK SOLUSI DIGITAL</h1>
-        <p class="text-xs text-blue-100">Executive Dashboard & Sistem Manajemen Tiket Lapangan</p>
+  <!-- ===================================================================== -->
+  <!-- KOP LAPORAN KHUSUS SAAT PRINT / EXPORT PDF RAPAT                      -->
+  <!-- ===================================================================== -->
+  <div id="print-letterhead" class="hidden print-only border-b-2 border-slate-800 pb-3 mb-4">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <img id="print-logo-img" src="" alt="Logo RSK" class="w-12 h-12 object-contain rounded-lg hidden">
+        <div id="print-logo-fallback" class="w-12 h-12 rounded-xl bg-blue-700 text-white flex items-center justify-center font-extrabold text-lg">
+          RSK
+        </div>
+        <div>
+          <div class="text-lg font-extrabold tracking-tight text-slate-900">PT RSK SOLUSI DIGITAL</div>
+          <div class="text-xs text-slate-600">Laporan Evaluasi Operasional Jaringan, Aktivasi PSB & Performa Teknisi</div>
+        </div>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="text-right text-xs text-slate-600">
+        <div class="font-bold text-slate-900 uppercase">Dokumen Rapat Internal</div>
+        <div id="print-meta-filter">Filter: Semua Area | Semua Periode</div>
+        <div id="print-meta-date">Dicetak: -</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- HEADER APLIKASI MODERN                                                -->
+  <!-- ===================================================================== -->
+  <header class="theme-header text-white shadow-lg sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand + Logo -->
+      <div class="flex items-center gap-3">
+        <div onclick="openLogoModal()" title="Klik untuk ganti logo perusahaan"
+          class="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center cursor-pointer overflow-hidden shrink-0 transition">
+          <img id="header-logo-img" src="" alt="Logo" class="w-full h-full object-contain p-1 hidden">
+          <svg id="header-logo-svg" class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-base md:text-lg tracking-tight">PT RSK SOLUSI DIGITAL</h1>
+            <span class="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/15 border border-white/20">
+              NOC & Field Ops
+            </span>
+          </div>
+          <p class="text-xs text-blue-100/90">Executive Dashboard & Sistem Manajemen Tiket Lapangan</p>
+        </div>
+      </div>
+
+      <!-- Toolbar Action -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <!-- Theme Switcher -->
+        <div class="flex items-center bg-black/25 p-1 rounded-lg border border-white/15 mr-1" title="Ganti Tema Tampilan">
+          <button onclick="setTheme('blue')" id="thm-blue" class="w-5 h-5 rounded-md bg-blue-500 border border-white/60 transition" title="Tema Corporate Blue"></button>
+          <button onclick="setTheme('emerald')" id="thm-emerald" class="w-5 h-5 rounded-md bg-emerald-500 ml-1 opacity-70 hover:opacity-100 transition" title="Tema Emerald Fiber"></button>
+          <button onclick="setTheme('dark')" id="thm-dark" class="w-5 h-5 rounded-md bg-slate-900 ml-1 border border-slate-500 opacity-70 hover:opacity-100 transition" title="Tema Dark Mode (Presentasi Rapat)"></button>
+        </div>
+
+        <button onclick="openLogoModal()" title="Atur Logo Perusahaan"
+          class="bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20 transition">
+          🖼️ Logo
+        </button>
+
+        <button onclick="exportMeetingReport()" title="Export Laporan Rapat (PDF / Print)"
+          class="bg-amber-500 hover:bg-amber-600 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-bold shadow transition flex items-center gap-1">
+          <span>🖨️ Laporan Rapat</span>
+        </button>
+
         <button onclick="openDbModal()" title="Koneksi Database Supabase"
-          class="bg-blue-800 hover:bg-blue-900 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-blue-400 flex items-center gap-1.5">
+          class="bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20 flex items-center gap-1.5 transition">
           <span>DB</span>
           <span id="db-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
         </button>
+
         <button onclick="openWaSettingsModal()" title="Pengaturan Wablas / WA Gateway"
-          class="bg-blue-800 hover:bg-blue-900 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-blue-400 flex items-center gap-1.5">
+          class="bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20 flex items-center gap-1.5 transition">
           <span>⚙ Wablas</span>
           <span id="wa-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
         </button>
-        <button onclick="loadAllData()" class="bg-blue-600 hover:bg-blue-500 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-blue-400">
-          ↻ Refresh
+
+        <button onclick="loadAllData()" title="Muat Ulang Data"
+          class="bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-white/20 transition">
+          ↻
         </button>
-        <button onclick="openTicketModal('NEW')" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold shadow">
+
+        <button onclick="openTicketModal('NEW')"
+          class="bg-emerald-500 hover:bg-emerald-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold shadow transition">
           + Tiket Baru
         </button>
       </div>
     </div>
 
     <!-- Navigation Tabs -->
-    <div class="bg-blue-800/80 border-t border-blue-600">
+    <div class="bg-black/20 border-t border-white/10">
       <div class="max-w-7xl mx-auto px-4 flex gap-6 text-xs font-semibold">
         <button id="tab-btn-dashboard" onclick="switchTab('dashboard')"
-          class="py-2.5 border-b-2 border-white text-white flex items-center gap-1.5">
+          class="py-2.5 border-b-2 border-white text-white flex items-center gap-1.5 transition">
           <span>📊 Executive Dashboard</span>
         </button>
         <button id="tab-btn-tickets" onclick="switchTab('tickets')"
-          class="py-2.5 border-b-2 border-transparent text-blue-200 hover:text-white flex items-center gap-1.5">
+          class="py-2.5 border-b-2 border-transparent text-white/70 hover:text-white flex items-center gap-1.5 transition">
           <span>🎫 Operasional & Daftar Tiket</span>
           <span id="badge-active-count" class="bg-rose-500 text-white text-[10px] px-1.5 py-0.2 rounded-full">0</span>
         </button>
@@ -58,7 +208,7 @@
 
   <main class="max-w-7xl mx-auto px-4 mt-4">
     <!-- Banner Setup DB jika belum terhubung -->
-    <div id="setup-banner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 p-4 rounded-xl mb-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+    <div id="setup-banner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 p-4 rounded-xl mb-4 flex flex-col md:flex-row md:items-center justify-between gap-3 no-print">
       <div class="text-sm">
         <div class="font-bold">Koneksi Database Supabase Belum Diatur</div>
         <div class="text-xs text-amber-800 mt-0.5">Klik tombol <b>Atur Koneksi Supabase</b> untuk memasukkan Project URL & Anon Key dari dashboard Supabase Anda.</div>
@@ -69,26 +219,26 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- VIEW 1: EXECUTIVE DASHBOARD (SESUAI SHEET EXECUTIVE DASHBOARD)        -->
+    <!-- VIEW 1: EXECUTIVE DASHBOARD                                           -->
     <!-- ===================================================================== -->
     <section id="view-dashboard" class="space-y-4">
       <!-- Dashboard Filter Bar -->
-      <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+      <div class="theme-card p-3.5 rounded-2xl shadow-sm border grid grid-cols-1 md:grid-cols-4 gap-3 items-end no-print">
         <div>
-          <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Filter Area Operasional</label>
-          <select id="dash-filter-area" onchange="renderDashboard()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold bg-slate-50">
+          <label class="block text-[11px] font-bold theme-muted uppercase mb-1">Filter Area Operasional</label>
+          <select id="dash-filter-area" onchange="renderDashboard()" class="w-full theme-subtle border rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none">
             <option value="ALL">SEMUA AREA</option>
           </select>
         </div>
         <div>
-          <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Filter Periode / Bulan</label>
-          <select id="dash-filter-bulan" onchange="renderDashboard()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold bg-slate-50">
+          <label class="block text-[11px] font-bold theme-muted uppercase mb-1">Filter Periode / Bulan</label>
+          <select id="dash-filter-bulan" onchange="renderDashboard()" class="w-full theme-subtle border rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none">
             <option value="ALL">SEMUA PERIODE (2026)</option>
           </select>
         </div>
         <div>
-          <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Filter Kategori Tiket</label>
-          <select id="dash-filter-kategori" onchange="renderDashboard()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold bg-slate-50">
+          <label class="block text-[11px] font-bold theme-muted uppercase mb-1">Filter Kategori Tiket</label>
+          <select id="dash-filter-kategori" onchange="renderDashboard()" class="w-full theme-subtle border rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none">
             <option value="ALL">SEMUA KATEGORI</option>
             <option value="PSB">AKTIVASI PELANGGAN (PSB)</option>
             <option value="GANGGUAN">GANGGUAN TEKNIS JARINGAN</option>
@@ -96,197 +246,207 @@
           </select>
         </div>
         <div class="flex gap-2">
-          <button onclick="resetDashFilters()" class="w-full py-2 px-3 rounded-lg border border-slate-300 text-xs font-medium text-slate-600 hover:bg-slate-50">
-            Reset Filter
+          <button onclick="resetDashFilters()" class="w-full py-2 px-3 rounded-xl border theme-subtle text-xs font-semibold hover:opacity-80 transition">
+            Reset
           </button>
-          <button onclick="exportCsvBackup()" class="w-full py-2 px-3 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-medium">
-            ⬇ Backup CSV
+          <button onclick="exportMeetingReport()" class="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+            📄 PDF Rapat
           </button>
         </div>
       </div>
 
-      <!-- 6 Executive KPI Cards (2 Baris x 3 Kolom seperti Sheet Dashboard) -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <!-- Card 1: Total Tiket -->
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-blue-600">
-          <div class="text-xs font-bold text-slate-500 uppercase">📊 Total Tiket Masuk</div>
-          <div id="d-total" class="text-2xl font-extrabold text-slate-800 mt-1">0</div>
-          <div class="text-xs text-slate-500 mt-1">Akumulasi Seluruh Tiket Layanan</div>
+      <!-- 6 Executive KPI Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 avoid-break">
+        <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-blue-600">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold theme-muted uppercase">📊 Total Tiket Masuk</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600">ALL LAYANAN</span>
+          </div>
+          <div id="d-total" class="text-2xl font-extrabold mt-1.5">0</div>
+          <div class="text-xs theme-muted mt-1">Akumulasi Seluruh Tiket Layanan</div>
         </div>
-        <!-- Card 2: Selesai & Rate -->
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-emerald-500">
-          <div class="text-xs font-bold text-slate-500 uppercase">✅ Tiket Selesai & Rate</div>
-          <div id="d-selesai" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
-          <div id="d-selesai-sub" class="text-xs text-slate-600 font-medium mt-1">Tingkat Selesai: 0,0%</div>
+
+        <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-emerald-500">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold theme-muted uppercase">✅ Tiket Selesai & Rate</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600">RESOLVED</span>
+          </div>
+          <div id="d-selesai" class="text-2xl font-extrabold text-emerald-500 mt-1.5">0</div>
+          <div id="d-selesai-sub" class="text-xs theme-muted font-medium mt-1">Tingkat Selesai: 0,0%</div>
         </div>
-        <!-- Card 3: Dalam Proses -->
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-amber-500">
-          <div class="text-xs font-bold text-slate-500 uppercase">⏳ Tiket Dalam Proses (Open/Pending)</div>
-          <div id="d-proses" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
-          <div id="d-proses-sub" class="text-xs text-slate-600 font-medium mt-1">Open: 0 | Pending: 0</div>
+
+        <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-amber-500">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold theme-muted uppercase">⏳ Tiket Dalam Proses</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600">BACKLOG</span>
+          </div>
+          <div id="d-proses" class="text-2xl font-extrabold text-amber-500 mt-1.5">0</div>
+          <div id="d-proses-sub" class="text-xs theme-muted font-medium mt-1">Open: 0 | Pending: 0</div>
         </div>
-        <!-- Card 4: Aktivasi PSB -->
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-indigo-500">
-          <div class="text-xs font-bold text-slate-500 uppercase">🚀 Aktivasi Pelanggan Baru (PSB)</div>
-          <div id="d-psb" class="text-2xl font-extrabold text-indigo-600 mt-1">0</div>
-          <div id="d-psb-sub" class="text-xs text-slate-600 font-medium mt-1">Rasio PSB: 0,0% dari Total Tiket</div>
+
+        <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-indigo-500">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold theme-muted uppercase">🚀 Aktivasi Baru (PSB)</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-500">GROWTH</span>
+          </div>
+          <div id="d-psb" class="text-2xl font-extrabold text-indigo-500 mt-1.5">0</div>
+          <div id="d-psb-sub" class="text-xs theme-muted font-medium mt-1">Rasio PSB: 0,0% dari Total Tiket</div>
         </div>
-        <!-- Card 5: Gangguan Non-PSB -->
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-rose-500">
-          <div class="text-xs font-bold text-slate-500 uppercase">⚠️ Gangguan & Layanan (Non-PSB)</div>
-          <div id="d-nonpsb" class="text-2xl font-extrabold text-rose-600 mt-1">0</div>
-          <div id="d-nonpsb-sub" class="text-xs text-slate-600 font-medium mt-1">Rasio Gangguan: 0,0% dari Total Tiket</div>
+
+        <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-rose-500">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold theme-muted uppercase">⚠️ Gangguan (Non-PSB)</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-500">MAINTENANCE</span>
+          </div>
+          <div id="d-nonpsb" class="text-2xl font-extrabold text-rose-500 mt-1.5">0</div>
+          <div id="d-nonpsb-sub" class="text-xs theme-muted font-medium mt-1">Rasio Gangguan: 0,0% dari Total Tiket</div>
         </div>
-        <!-- Card 6: Total Kabel DC -->
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 border-t-4 border-t-cyan-600">
-          <div class="text-xs font-bold text-slate-500 uppercase">📦 Total Pemakaian Kabel Dropcore</div>
-          <div id="d-kabel" class="text-2xl font-extrabold text-cyan-700 mt-1">0 M</div>
-          <div id="d-kabel-sub" class="text-xs text-slate-600 font-medium mt-1">PSB: 0 M (0,0%) | Maint: 0 M (0,0%)</div>
+
+        <div class="theme-card p-4 rounded-2xl shadow-sm border border-t-4 border-t-cyan-500">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold theme-muted uppercase">📦 Pemakaian Kabel DC</span>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600">MATERIAL</span>
+          </div>
+          <div id="d-kabel" class="text-2xl font-extrabold text-cyan-600 mt-1.5">0 M</div>
+          <div id="d-kabel-sub" class="text-xs theme-muted font-medium mt-1">PSB: 0 M (0,0%) | Maint: 0 M (0,0%)</div>
         </div>
       </div>
 
       <!-- Visualisasi Grafik Operasional -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 lg:col-span-2">
-          <div class="text-xs font-bold text-slate-700 uppercase mb-2">📈 Tren Bulanan: Aktivasi PSB vs Gangguan Non-PSB (2026)</div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 avoid-break">
+        <div class="theme-card p-4 rounded-2xl shadow-sm border lg:col-span-2">
+          <div class="text-xs font-bold uppercase mb-2">📈 Tren Bulanan: Aktivasi PSB vs Gangguan Non-PSB (2026)</div>
           <div class="h-56">
             <canvas id="chart-tren"></canvas>
           </div>
         </div>
-        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-          <div class="text-xs font-bold text-slate-700 uppercase mb-2">🍩 Komposisi Kategori Layanan</div>
+        <div class="theme-card p-4 rounded-2xl shadow-sm border">
+          <div class="text-xs font-bold uppercase mb-2">🍩 Komposisi Kategori Layanan</div>
           <div class="h-56 flex items-center justify-center">
             <canvas id="chart-kategori"></canvas>
           </div>
         </div>
       </div>
 
-      <!-- Tabel Rekapitulasi Baris 1: Top 5 Area Gangguan, Top 5 Root Cause, Kategori & Status -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <!-- Top 5 Area Gangguan -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <!-- Tabel Rekapitulasi Baris 1 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 avoid-break">
+        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top 5 Area Gangguan (Non-PSB)</div>
           <table class="w-full text-xs">
-            <thead class="bg-slate-50 text-slate-500 border-b">
+            <thead class="theme-subtle theme-muted border-b">
               <tr>
                 <th class="text-left py-2 px-3">Area</th>
                 <th class="text-right py-2 px-3">Tiket</th>
                 <th class="text-right py-2 px-3">Porsi %</th>
               </tr>
             </thead>
-            <tbody id="tbl-top-area-gangguan" class="divide-y divide-slate-100"></tbody>
+            <tbody id="tbl-top-area-gangguan" class="divide-y divide-slate-200/50"></tbody>
           </table>
         </div>
 
-        <!-- Top 5 Root Cause -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top 5 Root Cause (Penyebab)</div>
           <table class="w-full text-xs">
-            <thead class="bg-slate-50 text-slate-500 border-b">
+            <thead class="theme-subtle theme-muted border-b">
               <tr>
                 <th class="text-left py-2 px-3">Root Cause</th>
                 <th class="text-right py-2 px-3">Tiket</th>
                 <th class="text-right py-2 px-3">Porsi %</th>
               </tr>
             </thead>
-            <tbody id="tbl-top-root" class="divide-y divide-slate-100"></tbody>
+            <tbody id="tbl-top-root" class="divide-y divide-slate-200/50"></tbody>
           </table>
         </div>
 
-        <!-- Kategori & Status Tiket -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Kategori & Status Tiket</div>
           <table class="w-full text-xs">
-            <thead class="bg-slate-50 text-slate-500 border-b">
+            <thead class="theme-subtle theme-muted border-b">
               <tr>
                 <th class="text-left py-2 px-3">Klasifikasi / Status</th>
                 <th class="text-right py-2 px-3">Tiket</th>
                 <th class="text-right py-2 px-3">Porsi %</th>
               </tr>
             </thead>
-            <tbody id="tbl-kategori-status" class="divide-y divide-slate-100"></tbody>
+            <tbody id="tbl-kategori-status" class="divide-y divide-slate-200/50"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- Tabel Rekapitulasi Baris 2: Top Area PSB, Tren Bulanan, Beban Teknisi -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <!-- Top Area Aktivasi PSB -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <!-- Tabel Rekapitulasi Baris 2 -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 avoid-break">
+        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-indigo-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top Area Aktivasi (PSB)</div>
           <table class="w-full text-xs">
-            <thead class="bg-slate-50 text-slate-500 border-b">
+            <thead class="theme-subtle theme-muted border-b">
               <tr>
                 <th class="text-left py-2 px-3">Area</th>
                 <th class="text-right py-2 px-3">Total PSB</th>
                 <th class="text-right py-2 px-3">Kabel (M)</th>
               </tr>
             </thead>
-            <tbody id="tbl-top-psb" class="divide-y divide-slate-100"></tbody>
+            <tbody id="tbl-top-psb" class="divide-y divide-slate-200/50"></tbody>
           </table>
         </div>
 
-        <!-- Tren Bulanan 2026 -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-blue-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Rekap Bulanan (Periode 2026)</div>
           <table class="w-full text-xs">
-            <thead class="bg-slate-50 text-slate-500 border-b">
+            <thead class="theme-subtle theme-muted border-b">
               <tr>
                 <th class="text-left py-2 px-3">Bulan</th>
                 <th class="text-right py-2 px-3">PSB</th>
                 <th class="text-right py-2 px-3">Non-PSB</th>
               </tr>
             </thead>
-            <tbody id="tbl-bulanan" class="divide-y divide-slate-100"></tbody>
+            <tbody id="tbl-bulanan" class="divide-y divide-slate-200/50"></tbody>
           </table>
         </div>
 
-        <!-- Teknisi Lapangan -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-emerald-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Performa Teknisi Lapangan</div>
           <table class="w-full text-xs">
-            <thead class="bg-slate-50 text-slate-500 border-b">
+            <thead class="theme-subtle theme-muted border-b">
               <tr>
                 <th class="text-left py-2 px-3">Teknisi</th>
                 <th class="text-right py-2 px-3">Ditangani</th>
                 <th class="text-right py-2 px-3">Share %</th>
               </tr>
             </thead>
-            <tbody id="tbl-teknisi" class="divide-y divide-slate-100"></tbody>
+            <tbody id="tbl-teknisi" class="divide-y divide-slate-200/50"></tbody>
           </table>
         </div>
       </div>
 
-      <!-- Bagian Khusus: Analisis & Rincian Penggunaan Kabel Dropcore -->
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+      <!-- Analisis Penggunaan Kabel Dropcore -->
+      <div class="theme-card p-4 rounded-2xl shadow-sm border space-y-3 avoid-break">
         <div class="border-b pb-2">
-          <h3 class="text-xs font-bold text-slate-800 uppercase">📦 Analisis & Rincian Penggunaan Kabel Dropcore (PSB vs Maintenance)</h3>
+          <h3 class="text-xs font-bold uppercase">📦 Analisis & Rincian Penggunaan Kabel Dropcore (PSB vs Maintenance)</h3>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <div class="text-[11px] font-bold text-slate-500">🔌 KABEL DC - AKTIVASI (PSB)</div>
-            <div id="k-psb-m" class="text-lg font-extrabold text-blue-700 mt-0.5">0 M</div>
-            <div id="k-psb-sub" class="text-[11px] text-slate-600 mt-0.5">Tiket: 0 | Rata2: 0,0 M/Tkt (0,0%)</div>
+          <div class="theme-subtle p-3 rounded-xl border">
+            <div class="text-[11px] font-bold theme-muted">🔌 KABEL DC - AKTIVASI (PSB)</div>
+            <div id="k-psb-m" class="text-lg font-extrabold text-blue-600 mt-0.5">0 M</div>
+            <div id="k-psb-sub" class="text-[11px] theme-muted mt-0.5">Tiket: 0 | Rata2: 0,0 M/Tkt (0,0%)</div>
           </div>
-          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <div class="text-[11px] font-bold text-slate-500">🛠️ KABEL DC - MAINTENANCE (GANGGUAN)</div>
-            <div id="k-maint-m" class="text-lg font-extrabold text-amber-700 mt-0.5">0 M</div>
-            <div id="k-maint-sub" class="text-[11px] text-slate-600 mt-0.5">Tiket: 0 | Rata2: 0,0 M/Tkt (0,0%)</div>
+          <div class="theme-subtle p-3 rounded-xl border">
+            <div class="text-[11px] font-bold theme-muted">🛠️ KABEL DC - MAINTENANCE (GANGGUAN)</div>
+            <div id="k-maint-m" class="text-lg font-extrabold text-amber-600 mt-0.5">0 M</div>
+            <div id="k-maint-sub" class="text-[11px] theme-muted mt-0.5">Tiket: 0 | Rata2: 0,0 M/Tkt (0,0%)</div>
           </div>
-          <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <div class="text-[11px] font-bold text-slate-500">📦 TOTAL KABEL DROPCORE</div>
-            <div id="k-tot-m" class="text-lg font-extrabold text-slate-800 mt-0.5">0 M</div>
-            <div id="k-tot-sub" class="text-[11px] text-slate-600 mt-0.5">Tiket: 0 | Rata2: 0,0 M/Tkt (100%)</div>
+          <div class="theme-subtle p-3 rounded-xl border">
+            <div class="text-[11px] font-bold theme-muted">📦 TOTAL KABEL DROPCORE</div>
+            <div id="k-tot-m" class="text-lg font-extrabold mt-0.5">0 M</div>
+            <div id="k-tot-sub" class="text-[11px] theme-muted mt-0.5">Tiket: 0 | Rata2: 0,0 M/Tkt (100%)</div>
           </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-1">
-          <!-- Metrik Efisiensi Kabel -->
-          <div class="border rounded-lg overflow-hidden">
-            <div class="bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">📊 Metrik Tiket & Efisiensi Kabel</div>
+          <div class="border rounded-xl overflow-hidden">
+            <div class="theme-subtle px-3 py-2 text-xs font-bold border-b">📊 Metrik Tiket & Efisiensi Kabel</div>
             <table class="w-full text-xs">
-              <thead class="bg-slate-50 text-slate-500 border-b">
+              <thead class="theme-subtle theme-muted border-b">
                 <tr>
                   <th class="text-left py-2 px-3">Kategori Layanan</th>
                   <th class="text-right py-2 px-3">Jml Tiket</th>
@@ -294,23 +454,45 @@
                   <th class="text-right py-2 px-3">Rata2 (M)</th>
                 </tr>
               </thead>
-              <tbody id="tbl-kabel-efisiensi" class="divide-y divide-slate-100"></tbody>
+              <tbody id="tbl-kabel-efisiensi" class="divide-y divide-slate-200/50"></tbody>
             </table>
           </div>
 
-          <!-- Rincian Kabel per Top Area -->
-          <div class="border rounded-lg overflow-hidden">
-            <div class="bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">🗺️ Rincian Kabel PSB vs Maint per Area</div>
+          <div class="border rounded-xl overflow-hidden">
+            <div class="theme-subtle px-3 py-2 text-xs font-bold border-b">🗺️ Rincian Kabel PSB vs Maint per Area</div>
             <table class="w-full text-xs">
-              <thead class="bg-slate-50 text-slate-500 border-b">
+              <thead class="theme-subtle theme-muted border-b">
                 <tr>
                   <th class="text-left py-2 px-3">Area Operasional</th>
                   <th class="text-right py-2 px-3">Kabel PSB (M)</th>
                   <th class="text-right py-2 px-3">Kabel Maint (M)</th>
                 </tr>
               </thead>
-              <tbody id="tbl-kabel-area" class="divide-y divide-slate-100"></tbody>
+              <tbody id="tbl-kabel-area" class="divide-y divide-slate-200/50"></tbody>
             </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Catatan & Tanda Tangan Rapat (Hanya muncul saat Print / Export PDF) -->
+      <div class="hidden print-only border border-slate-300 rounded-xl p-4 mt-4 avoid-break">
+        <div class="text-xs font-bold uppercase text-slate-800 mb-2">📝 Catatan & Arahan Evaluasi Rapat Operasional:</div>
+        <div id="print-meeting-notes" class="text-xs text-slate-700 whitespace-pre-line min-h-[55px] border-b border-dashed border-slate-300 pb-3 mb-4"></div>
+        <div class="grid grid-cols-3 gap-4 text-center text-xs text-slate-700 pt-2">
+          <div>
+            <div>Disusun Oleh (NOC / Admin),</div>
+            <div class="h-14"></div>
+            <div class="font-bold border-t border-slate-400 mx-6 pt-1">Admin Ticketing</div>
+          </div>
+          <div>
+            <div>Mengetahui,</div>
+            <div class="h-14"></div>
+            <div class="font-bold border-t border-slate-400 mx-6 pt-1">Koordinator Teknisi</div>
+          </div>
+          <div>
+            <div>Disetujui Oleh,</div>
+            <div class="h-14"></div>
+            <div class="font-bold border-t border-slate-400 mx-6 pt-1">Supervisor Operasional</div>
           </div>
         </div>
       </div>
@@ -319,40 +501,90 @@
     <!-- ===================================================================== -->
     <!-- VIEW 2: OPERASIONAL & DAFTAR TIKET                                    -->
     <!-- ===================================================================== -->
-    <section id="view-tickets" class="hidden space-y-4">
-      <!-- Filter Bar -->
-      <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-5 gap-2.5">
+    <section id="view-tickets" class="hidden space-y-4 no-print">
+      <div class="theme-card p-3 rounded-2xl shadow-sm border grid grid-cols-1 md:grid-cols-5 gap-2.5">
         <input type="text" id="filter-search" oninput="renderTickets()" placeholder="Cari nama, ID pelanggan, tiket..."
-          class="border border-slate-300 rounded-lg px-3 py-2 text-sm md:col-span-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        <select id="filter-status" onchange="renderTickets()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+          class="theme-subtle border rounded-xl px-3 py-2 text-sm md:col-span-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <select id="filter-status" onchange="renderTickets()" class="theme-subtle border rounded-xl px-3 py-2 text-sm">
           <option value="ACTIVE">Status: OPEN & PENDING</option>
           <option value="ALL">Semua Status</option>
           <option value="OPEN">OPEN Saja</option>
           <option value="PENDING">PENDING Saja</option>
           <option value="SELESAI">SELESAI Saja</option>
         </select>
-        <select id="filter-area" onchange="renderTickets()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+        <select id="filter-area" onchange="renderTickets()" class="theme-subtle border rounded-xl px-3 py-2 text-sm">
           <option value="">Semua Area</option>
         </select>
-        <select id="filter-teknisi" onchange="renderTickets()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+        <select id="filter-teknisi" onchange="renderTickets()" class="theme-subtle border rounded-xl px-3 py-2 text-sm">
           <option value="">Semua Teknisi</option>
         </select>
       </div>
 
-      <!-- Info Bar -->
-      <div class="flex items-center justify-between text-xs text-slate-500 px-1">
+      <div class="flex items-center justify-between text-xs theme-muted px-1">
         <span id="filter-info">Menampilkan 0 tiket</span>
-        <button onclick="exportCsvBackup()" class="text-blue-600 hover:underline font-medium">⬇ Unduh Backup CSV</button>
+        <button onclick="exportCsvBackup()" class="text-blue-600 hover:underline font-semibold">⬇ Unduh Backup CSV</button>
       </div>
 
-      <!-- Ticket List -->
       <div id="ticket-list" class="space-y-2.5"></div>
     </section>
   </main>
 
+  <!-- ===================================================================== -->
+  <!-- MODAL LOGO PERUSAHAAN                                                 -->
+  <!-- ===================================================================== -->
+  <div id="logo-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3 no-print">
+    <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl">
+      <div class="flex justify-between items-center border-b pb-3 mb-4">
+        <h2 class="font-bold text-base">Branding & Logo Perusahaan</h2>
+        <button onclick="closeModal('logo-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <p class="text-slate-600">Unggah logo <b>PT RSK Solusi Digital</b> (PNG/JPG/SVG). Logo akan tampil di header web dan otomatis muncul pada kop <b>Laporan Rapat (PDF)</b>.</p>
+        <div class="flex items-center gap-4 bg-slate-50 p-3 rounded-xl border">
+          <div class="w-16 h-16 rounded-xl bg-white border flex items-center justify-center overflow-hidden shrink-0">
+            <img id="preview-logo-img" src="" class="w-full h-full object-contain p-1 hidden">
+            <span id="preview-logo-text" class="font-extrabold text-blue-700 text-sm">RSK</span>
+          </div>
+          <div class="space-y-2">
+            <input type="file" id="logo-file-input" accept="image/*" onchange="handleLogoUpload(event)" class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-700 cursor-pointer">
+            <button type="button" onclick="removeCustomLogo()" class="text-rose-600 hover:underline font-medium">Hapus Logo Kustom</button>
+          </div>
+        </div>
+        <div class="flex justify-end pt-2 border-t">
+          <button onclick="closeModal('logo-modal')" class="px-4 py-2 rounded-lg bg-slate-800 text-white font-semibold">Selesai</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL CATATAN SEBELUM EXPORT LAPORAN RAPAT                            -->
+  <!-- ===================================================================== -->
+  <div id="report-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3 no-print">
+    <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl">
+      <div class="flex justify-between items-center border-b pb-3 mb-4">
+        <h2 class="font-bold text-base">Export Laporan Rapat (PDF / Print)</h2>
+        <button onclick="closeModal('report-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <p class="text-slate-600">Laporan akan merangkum seluruh metrik, grafik, dan tabel sesuai filter yang sedang aktif di <b>Executive Dashboard</b>.</p>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Agenda / Catatan Evaluasi Rapat (Opsional):</label>
+          <textarea id="input-meeting-notes" rows="4" placeholder="Contoh:&#10;1. Evaluasi tiket gangguan LOS di area Ciemas & Cihaur.&#10;2. Target penyelesaian tiket pending sebelum hari Senin.&#10;3. Audit pemakaian kabel dropcore PSB." class="w-full border rounded-xl p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t">
+          <button onclick="closeModal('report-modal')" class="px-4 py-2 rounded-lg border text-slate-600">Batal</button>
+          <button onclick="triggerPrintReport()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold">
+            🖨️ Cetak / Simpan PDF
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Form Tiket (Buat / Update) -->
-  <div id="ticket-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-40 p-3 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl my-auto">
+  <div id="ticket-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-40 p-3 overflow-y-auto no-print">
+    <div class="bg-white text-slate-800 rounded-2xl max-w-lg w-full p-5 shadow-xl my-auto">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
         <h2 id="modal-title" class="font-bold text-base text-slate-800">Tiket Baru</h2>
         <button onclick="closeModal('ticket-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
@@ -446,8 +678,8 @@
   </div>
 
   <!-- Modal Pengaturan Wablas / Fonnte -->
-  <div id="wa-settings-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl my-auto">
+  <div id="wa-settings-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3 overflow-y-auto no-print">
+    <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl my-auto">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
         <div>
           <h2 class="font-bold text-base text-slate-800">Pengaturan Wablas / WA Gateway</h2>
@@ -515,8 +747,8 @@
   </div>
 
   <!-- Modal Koneksi Supabase -->
-  <div id="db-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl">
+  <div id="db-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3 no-print">
+    <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
         <h2 class="font-bold text-base text-slate-800">Koneksi Database Supabase</h2>
         <button onclick="closeModal('db-modal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
@@ -539,8 +771,8 @@
   </div>
 
   <!-- Modal Share WA -->
-  <div id="wa-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl">
+  <div id="wa-modal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center z-50 p-3 no-print">
+    <div class="bg-white text-slate-800 rounded-2xl max-w-md w-full p-5 shadow-xl">
       <div class="flex items-center justify-between mb-2">
         <h3 class="font-bold text-base text-emerald-700">Format Laporan Tiket</h3>
         <span id="wa-badge" class="text-xs px-2 py-0.5 rounded font-medium"></span>
@@ -554,8 +786,8 @@
   </div>
 
   <script>
-    const PRESET_SUPABASE_URL = 'https://ijxlrcinsqrzsiimlzxg.supabase.co';
-    const PRESET_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30';
+    const PRESET_SUPABASE_URL = '';
+    const PRESET_SUPABASE_ANON_KEY = '';
 
     let sbClient = null;
     let trenChartInstance = null;
@@ -569,18 +801,97 @@
       settings: { wa_enabled: true, wa_provider: 'WABLAS', wablas_domain: 'https://solo.wablas.com', wa_token: '', wa_group_id: '', admin_pin: '123456' }
     };
 
+    // =========================================================================
+    // THEME, LOGO & EXPORT LAPORAN RAPAT
+    // =========================================================================
+    function setTheme(themeName) {
+      document.documentElement.setAttribute('data-theme', themeName);
+      localStorage.setItem('rsk_ui_theme', themeName);
+
+      ['blue', 'emerald', 'dark'].forEach(t => {
+        const el = document.getElementById('thm-' + t);
+        if (el) el.style.opacity = t === themeName ? '1' : '0.55';
+      });
+
+      if (state.tickets.length > 0) renderDashboard();
+    }
+
+    function applyStoredLogo() {
+      const logoData = localStorage.getItem('rsk_custom_logo');
+      const hImg = document.getElementById('header-logo-img');
+      const hSvg = document.getElementById('header-logo-svg');
+      const pImg = document.getElementById('print-logo-img');
+      const pFallback = document.getElementById('print-logo-fallback');
+      const prevImg = document.getElementById('preview-logo-img');
+      const prevTxt = document.getElementById('preview-logo-text');
+
+      if (logoData) {
+        hImg.src = logoData; hImg.classList.remove('hidden'); hSvg.classList.add('hidden');
+        pImg.src = logoData; pImg.classList.remove('hidden'); pFallback.classList.add('hidden');
+        prevImg.src = logoData; prevImg.classList.remove('hidden'); prevTxt.classList.add('hidden');
+      } else {
+        hImg.classList.add('hidden'); hSvg.classList.remove('hidden');
+        pImg.classList.add('hidden'); pFallback.classList.remove('hidden');
+        prevImg.classList.add('hidden'); prevTxt.classList.remove('hidden');
+      }
+    }
+
+    function openLogoModal() {
+      applyStoredLogo();
+      openModal('logo-modal');
+    }
+
+    function handleLogoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        localStorage.setItem('rsk_custom_logo', evt.target.result);
+        applyStoredLogo();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeCustomLogo() {
+      localStorage.removeItem('rsk_custom_logo');
+      document.getElementById('logo-file-input').value = '';
+      applyStoredLogo();
+    }
+
+    function exportMeetingReport() {
+      switchTab('dashboard');
+      openModal('report-modal');
+    }
+
+    function triggerPrintReport() {
+      const fArea = document.getElementById('dash-filter-area').value;
+      const fBulan = document.getElementById('dash-filter-bulan').value;
+      const fKat = document.getElementById('dash-filter-kategori').value;
+      const notes = document.getElementById('input-meeting-notes').value.trim();
+
+      document.getElementById('print-meta-filter').textContent = `Area: ${fArea} | Periode: ${fBulan} | Kategori: ${fKat}`;
+      document.getElementById('print-meta-date').textContent = 'Dicetak: ' + new Date().toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' });
+      document.getElementById('print-meeting-notes').textContent = notes || 'Tidak ada catatan tambahan.';
+
+      closeModal('report-modal');
+      setTimeout(() => window.print(), 250);
+    }
+
+    // =========================================================================
+    // TAB NAVIGATION & SUPABASE PAGINATION (LOAD >1.000 ROWS)
+    // =========================================================================
     function switchTab(tab) {
       const isDash = tab === 'dashboard';
       document.getElementById('view-dashboard').classList.toggle('hidden', !isDash);
       document.getElementById('view-tickets').classList.toggle('hidden', isDash);
 
       document.getElementById('tab-btn-dashboard').className = isDash
-        ? 'py-2.5 border-b-2 border-white text-white flex items-center gap-1.5'
-        : 'py-2.5 border-b-2 border-transparent text-blue-200 hover:text-white flex items-center gap-1.5';
+        ? 'py-2.5 border-b-2 border-white text-white flex items-center gap-1.5 transition'
+        : 'py-2.5 border-b-2 border-transparent text-white/70 hover:text-white flex items-center gap-1.5 transition';
 
       document.getElementById('tab-btn-tickets').className = !isDash
-        ? 'py-2.5 border-b-2 border-white text-white flex items-center gap-1.5'
-        : 'py-2.5 border-b-2 border-transparent text-blue-200 hover:text-white flex items-center gap-1.5';
+        ? 'py-2.5 border-b-2 border-white text-white flex items-center gap-1.5 transition'
+        : 'py-2.5 border-b-2 border-transparent text-white/70 hover:text-white flex items-center gap-1.5 transition';
     }
 
     function getDbConfig() {
@@ -617,7 +928,7 @@
       if (initSupabase()) loadAllData();
     }
 
-   async function fetchAllTickets() {
+    async function fetchAllTickets() {
       let allRows = [];
       let from = 0;
       const step = 1000;
@@ -633,10 +944,9 @@
         if (!data || data.length === 0) break;
 
         allRows = allRows.concat(data);
-        if (data.length < step) break; // Sudah mencapai halaman terakhir
+        if (data.length < step) break;
         from += step;
       }
-
       return allRows;
     }
 
@@ -677,7 +987,10 @@
         alert('Gagal terhubung ke Supabase: ' + err.message);
       }
     }
-    
+
+    // =========================================================================
+    // EXECUTIVE DASHBOARD LOGIC
+    // =========================================================================
     function classifyTicket(t) {
       const rc = (t.root_cause || '').toUpperCase();
       const kl = (t.keluhan_pelanggan || '').toUpperCase();
@@ -695,7 +1008,6 @@
     }
 
     function populateDropdowns() {
-      // Dropdowns Tab Tiket
       const fArea = document.getElementById('filter-area');
       const dArea = document.getElementById('area-options');
       const prevArea = fArea.value;
@@ -707,7 +1019,6 @@
       });
       fArea.value = prevArea;
 
-      // Dropdown Area Dashboard
       const dashArea = document.getElementById('dash-filter-area');
       const prevDashArea = dashArea.value;
       dashArea.innerHTML = '<option value="ALL">SEMUA AREA</option>';
@@ -716,7 +1027,6 @@
       });
       dashArea.value = prevDashArea || 'ALL';
 
-      // Dropdown Bulan Dashboard
       const dashBulan = document.getElementById('dash-filter-bulan');
       const prevDashBulan = dashBulan.value;
       const monthSet = new Set();
@@ -730,7 +1040,6 @@
       });
       dashBulan.value = prevDashBulan || 'ALL';
 
-      // Teknisi & Kategori Modal
       const fTek = document.getElementById('filter-teknisi');
       const mTek = document.getElementById('f-teknisi');
       const prevTek = fTek.value;
@@ -825,7 +1134,6 @@
       const totalKabel = kabelPsb + kabelMaint;
       const totalTiketKabel = tiketKabelPsb + tiketKabelMaint;
 
-      // Update 6 Kartu KPI
       document.getElementById('d-total').textContent = total.toLocaleString('id-ID');
       document.getElementById('d-selesai').textContent = selesai.toLocaleString('id-ID');
       document.getElementById('d-selesai-sub').textContent = `Tingkat Selesai: ${pct(selesai, total)}`;
@@ -838,36 +1146,32 @@
       document.getElementById('d-kabel').textContent = `${totalKabel.toLocaleString('id-ID')} M`;
       document.getElementById('d-kabel-sub').textContent = `PSB: ${kabelPsb.toLocaleString('id-ID')} M (${pct(kabelPsb, totalKabel)}) | Maint: ${kabelMaint.toLocaleString('id-ID')} M (${pct(kabelMaint, totalKabel)})`;
 
-      // Tabel 1: Top 5 Area Gangguan
       const topAreaGangguan = Object.entries(areaGangguanMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
       document.getElementById('tbl-top-area-gangguan').innerHTML = topAreaGangguan.map(([ar, cnt]) => `
         <tr>
           <td class="py-2 px-3 font-medium">${ar}</td>
           <td class="py-2 px-3 text-right font-semibold">${cnt}</td>
-          <td class="py-2 px-3 text-right text-slate-500">${pct(cnt, nonPsbCount)}</td>
+          <td class="py-2 px-3 text-right theme-muted">${pct(cnt, nonPsbCount)}</td>
         </tr>
-      `).join('') || '<tr><td colspan="3" class="py-4 text-center text-slate-400">Tidak ada data</td></tr>';
+      `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
 
-      // Tabel 2: Top 5 Root Cause
       const topRoot = Object.entries(rootCauseMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
       document.getElementById('tbl-top-root').innerHTML = topRoot.map(([rc, cnt]) => `
         <tr>
           <td class="py-2 px-3 font-medium">${rc}</td>
           <td class="py-2 px-3 text-right font-semibold">${cnt}</td>
-          <td class="py-2 px-3 text-right text-slate-500">${pct(cnt, nonPsbCount)}</td>
+          <td class="py-2 px-3 text-right theme-muted">${pct(cnt, nonPsbCount)}</td>
         </tr>
-      `).join('') || '<tr><td colspan="3" class="py-4 text-center text-slate-400">Tidak ada data</td></tr>';
+      `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
 
-      // Tabel 3: Kategori & Status
       document.getElementById('tbl-kategori-status').innerHTML = `
-        <tr><td class="py-2 px-3">Aktivasi Pelanggan (PSB)</td><td class="py-2 px-3 text-right font-semibold">${psbCount}</td><td class="py-2 px-3 text-right text-slate-500">${pct(psbCount, total)}</td></tr>
-        <tr><td class="py-2 px-3">Gangguan Teknis Jaringan</td><td class="py-2 px-3 text-right font-semibold">${gangguanCount}</td><td class="py-2 px-3 text-right text-slate-500">${pct(gangguanCount, total)}</td></tr>
-        <tr><td class="py-2 px-3">Administrasi / Isolir</td><td class="py-2 px-3 text-right font-semibold">${adminCount}</td><td class="py-2 px-3 text-right text-slate-500">${pct(adminCount, total)}</td></tr>
-        <tr class="bg-emerald-50/60"><td class="py-2 px-3 font-semibold text-emerald-700">Status: SELESAI</td><td class="py-2 px-3 text-right font-bold text-emerald-700">${selesai}</td><td class="py-2 px-3 text-right text-emerald-700">${pct(selesai, total)}</td></tr>
-        <tr class="bg-amber-50/60"><td class="py-2 px-3 font-semibold text-amber-700">Status: OPEN / PENDING</td><td class="py-2 px-3 text-right font-bold text-amber-700">${open + pending}</td><td class="py-2 px-3 text-right text-amber-700">${pct(open + pending, total)}</td></tr>
+        <tr><td class="py-2 px-3">Aktivasi Pelanggan (PSB)</td><td class="py-2 px-3 text-right font-semibold">${psbCount}</td><td class="py-2 px-3 text-right theme-muted">${pct(psbCount, total)}</td></tr>
+        <tr><td class="py-2 px-3">Gangguan Teknis Jaringan</td><td class="py-2 px-3 text-right font-semibold">${gangguanCount}</td><td class="py-2 px-3 text-right theme-muted">${pct(gangguanCount, total)}</td></tr>
+        <tr><td class="py-2 px-3">Administrasi / Isolir</td><td class="py-2 px-3 text-right font-semibold">${adminCount}</td><td class="py-2 px-3 text-right theme-muted">${pct(adminCount, total)}</td></tr>
+        <tr class="bg-emerald-500/10"><td class="py-2 px-3 font-semibold text-emerald-600">Status: SELESAI</td><td class="py-2 px-3 text-right font-bold text-emerald-600">${selesai}</td><td class="py-2 px-3 text-right text-emerald-600">${pct(selesai, total)}</td></tr>
+        <tr class="bg-amber-500/10"><td class="py-2 px-3 font-semibold text-amber-600">Status: OPEN / PENDING</td><td class="py-2 px-3 text-right font-bold text-amber-600">${open + pending}</td><td class="py-2 px-3 text-right text-amber-600">${pct(open + pending, total)}</td></tr>
       `;
 
-      // Tabel 4: Top Area PSB
       const topPsb = Object.entries(areaPsbMap).sort((a, b) => b[1].count - a[1].count).slice(0, 6);
       document.getElementById('tbl-top-psb').innerHTML = topPsb.map(([ar, obj]) => `
         <tr>
@@ -875,9 +1179,8 @@
           <td class="py-2 px-3 text-right font-semibold">${obj.count}</td>
           <td class="py-2 px-3 text-right text-blue-600 font-semibold">${obj.kabel.toLocaleString('id-ID')} M</td>
         </tr>
-      `).join('') || '<tr><td colspan="3" class="py-4 text-center text-slate-400">Tidak ada data</td></tr>';
+      `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
 
-      // Tabel 5: Tren Bulanan 2026
       const bulanOrder = ['Jun-2026', 'Jul-2026', 'Agu-2026', 'Sep-2026', 'Okt-2026', 'Nov-2026', 'Des-2026'];
       const bulanStats = {};
       bulanOrder.forEach(b => bulanStats[b] = { psb: 0, nonPsb: 0 });
@@ -893,22 +1196,20 @@
       document.getElementById('tbl-bulanan').innerHTML = activeMonths.map(b => `
         <tr>
           <td class="py-2 px-3 font-medium">${b}</td>
-          <td class="py-2 px-3 text-right text-indigo-600 font-semibold">${bulanStats[b].psb}</td>
-          <td class="py-2 px-3 text-right text-rose-600 font-semibold">${bulanStats[b].nonPsb}</td>
+          <td class="py-2 px-3 text-right text-indigo-500 font-semibold">${bulanStats[b].psb}</td>
+          <td class="py-2 px-3 text-right text-rose-500 font-semibold">${bulanStats[b].nonPsb}</td>
         </tr>
       `).join('');
 
-      // Tabel 6: Teknisi Lapangan
-      const topTek = Object.entries(teknisiMap).sort((a, b) => b[1] - a[1]).slice(0, 7);
+      const topTek = Object.entries(teknisiMap).sort((a, b) => b[1] - a[1]).slice(0, 8);
       document.getElementById('tbl-teknisi').innerHTML = topTek.map(([tk, cnt]) => `
         <tr>
           <td class="py-2 px-3 font-medium">${tk}</td>
           <td class="py-2 px-3 text-right font-semibold">${cnt}</td>
-          <td class="py-2 px-3 text-right text-slate-500">${pct(cnt, total)}</td>
+          <td class="py-2 px-3 text-right theme-muted">${pct(cnt, total)}</td>
         </tr>
-      `).join('') || '<tr><td colspan="3" class="py-4 text-center text-slate-400">Tidak ada data</td></tr>';
+      `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Tidak ada data</td></tr>';
 
-      // Section Analisis Kabel Dropcore
       const avgPsb = tiketKabelPsb ? (kabelPsb / tiketKabelPsb).toFixed(1).replace('.', ',') : '0,0';
       const avgMaint = tiketKabelMaint ? (kabelMaint / tiketKabelMaint).toFixed(1).replace('.', ',') : '0,0';
       const avgTot = totalTiketKabel ? (totalKabel / totalTiketKabel).toFixed(1).replace('.', ',') : '0,0';
@@ -923,7 +1224,7 @@
       document.getElementById('tbl-kabel-efisiensi').innerHTML = `
         <tr><td class="py-2 px-3">Aktivasi Pelanggan (PSB)</td><td class="py-2 px-3 text-right">${tiketKabelPsb}</td><td class="py-2 px-3 text-right font-semibold">${kabelPsb.toLocaleString('id-ID')} M</td><td class="py-2 px-3 text-right">${avgPsb} M</td></tr>
         <tr><td class="py-2 px-3">Maintenance (Gangguan)</td><td class="py-2 px-3 text-right">${tiketKabelMaint}</td><td class="py-2 px-3 text-right font-semibold">${kabelMaint.toLocaleString('id-ID')} M</td><td class="py-2 px-3 text-right">${avgMaint} M</td></tr>
-        <tr class="bg-slate-50 font-bold"><td class="py-2 px-3">Total Pemakaian Kabel</td><td class="py-2 px-3 text-right">${totalTiketKabel}</td><td class="py-2 px-3 text-right">${totalKabel.toLocaleString('id-ID')} M</td><td class="py-2 px-3 text-right">${avgTot} M</td></tr>
+        <tr class="theme-subtle font-bold"><td class="py-2 px-3">Total Pemakaian Kabel</td><td class="py-2 px-3 text-right">${totalTiketKabel}</td><td class="py-2 px-3 text-right">${totalKabel.toLocaleString('id-ID')} M</td><td class="py-2 px-3 text-right">${avgTot} M</td></tr>
       `;
 
       const topKabelAreas = Object.entries(areaKabelMap)
@@ -934,15 +1235,19 @@
       document.getElementById('tbl-kabel-area').innerHTML = topKabelAreas.map(([ar, v]) => `
         <tr>
           <td class="py-2 px-3 font-medium">${ar}</td>
-          <td class="py-2 px-3 text-right font-semibold text-blue-700">${v.psb.toLocaleString('id-ID')} M</td>
-          <td class="py-2 px-3 text-right font-semibold text-amber-700">${v.maint.toLocaleString('id-ID')} M</td>
+          <td class="py-2 px-3 text-right font-semibold text-blue-600">${v.psb.toLocaleString('id-ID')} M</td>
+          <td class="py-2 px-3 text-right font-semibold text-amber-600">${v.maint.toLocaleString('id-ID')} M</td>
         </tr>
-      `).join('') || '<tr><td colspan="3" class="py-4 text-center text-slate-400">Belum ada pemakaian kabel</td></tr>';
+      `).join('') || '<tr><td colspan="3" class="py-4 text-center theme-muted">Belum ada pemakaian kabel</td></tr>';
 
       renderCharts(activeMonths, bulanStats, psbCount, gangguanCount, adminCount);
     }
 
     function renderCharts(months, bulanStats, psbCount, gangguanCount, adminCount) {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const textColor = isDark ? '#cbd5e1' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(203, 213, 225, 0.5)';
+
       const ctxTren = document.getElementById('chart-tren');
       if (trenChartInstance) trenChartInstance.destroy();
       trenChartInstance = new Chart(ctxTren, {
@@ -950,11 +1255,19 @@
         data: {
           labels: months,
           datasets: [
-            { label: 'Aktivasi PSB', data: months.map(m => bulanStats[m].psb), backgroundColor: '#4f46e5', borderRadius: 4 },
-            { label: 'Gangguan Non-PSB', data: months.map(m => bulanStats[m].nonPsb), backgroundColor: '#e11d48', borderRadius: 4 }
+            { label: 'Aktivasi PSB', data: months.map(m => bulanStats[m].psb), backgroundColor: '#4f46e5', borderRadius: 5 },
+            { label: 'Gangguan Non-PSB', data: months.map(m => bulanStats[m].nonPsb), backgroundColor: '#e11d48', borderRadius: 5 }
           ]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { color: textColor } } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { display: false } },
+            y: { ticks: { color: textColor }, grid: { color: gridColor } }
+          }
+        }
       });
 
       const ctxKat = document.getElementById('chart-kategori');
@@ -965,13 +1278,21 @@
           labels: ['Aktivasi PSB', 'Gangguan Teknis', 'Admin / Isolir'],
           datasets: [{
             data: [psbCount, gangguanCount, adminCount],
-            backgroundColor: ['#4f46e5', '#e11d48', '#f59e0b']
+            backgroundColor: ['#4f46e5', '#e11d48', '#f59e0b'],
+            borderWidth: 0
           }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { color: textColor } } }
+        }
       });
     }
 
+    // =========================================================================
+    // OPERASIONAL TIKET & WABLAS
+    // =========================================================================
     function formatDisplayTime(iso) {
       if (!iso) return '-';
       const d = new Date(iso);
@@ -1002,38 +1323,38 @@
 
       const container = document.getElementById('ticket-list');
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="bg-white p-8 rounded-xl text-center text-slate-500 text-sm border">Tidak ada tiket yang sesuai filter.</div>`;
+        container.innerHTML = `<div class="theme-card p-8 rounded-2xl text-center theme-muted text-sm border">Tidak ada tiket yang sesuai filter.</div>`;
         return;
       }
 
       container.innerHTML = filtered.slice(0, 150).map(t => {
         const status = (t.status || 'OPEN').toUpperCase();
-        const badge = status === 'OPEN' ? 'bg-rose-100 text-rose-700' :
-                      status === 'PENDING' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700';
+        const badge = status === 'OPEN' ? 'bg-rose-500/15 text-rose-600' :
+                      status === 'PENDING' ? 'bg-amber-500/15 text-amber-600' : 'bg-emerald-500/15 text-emerald-600';
         return `
-          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="theme-card p-4 rounded-2xl shadow-sm border flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2 py-0.5 rounded text-xs font-bold ${badge}">${status}</span>
-                <span class="text-xs font-mono text-slate-500">${t.id_tiket}</span>
-                <span class="text-xs bg-slate-100 px-2 py-0.5 rounded font-medium">${t.area}</span>
+                <span class="px-2 py-0.5 rounded-md text-xs font-bold ${badge}">${status}</span>
+                <span class="text-xs font-mono theme-muted">${t.id_tiket}</span>
+                <span class="text-xs theme-subtle px-2 py-0.5 rounded-md font-semibold border">${t.area}</span>
               </div>
-              <div class="font-bold text-slate-800">${t.nama_pelanggan} <span class="font-normal text-xs text-slate-500">(${t.id_pelanggan || 'Non-ID'})</span></div>
-              <div class="text-xs text-slate-600">
+              <div class="font-bold">${t.nama_pelanggan} <span class="font-normal text-xs theme-muted">(${t.id_pelanggan || 'Non-ID'})</span></div>
+              <div class="text-xs theme-muted">
                 <span class="font-semibold">Keluhan:</span> ${t.keluhan_pelanggan} &bull;
                 <span class="font-semibold">Root Cause:</span> ${t.root_cause || '-'}
                 ${t.solusi ? ` &bull; <span class="font-semibold">Solusi:</span> ${t.solusi}` : ''}
               </div>
-              <div class="text-xs text-slate-500">
-                Lapor: ${formatDisplayTime(t.waktu_lapor)} &bull; Teknisi: <strong class="text-slate-700">${t.penugasan_kepada || '-'}</strong>
+              <div class="text-xs theme-muted">
+                Lapor: ${formatDisplayTime(t.waktu_lapor)} &bull; Teknisi: <strong>${t.penugasan_kepada || '-'}</strong>
                 ${Number(t.material_kabel_dc) > 0 ? ` &bull; Kabel: <strong class="text-blue-600">${t.material_kabel_dc}m</strong>` : ''}
               </div>
             </div>
             <div class="flex gap-2 shrink-0">
-              <button onclick="openWaShare(${t.id})" class="px-3 py-1.5 rounded-lg border border-emerald-300 text-emerald-700 hover:bg-emerald-50 text-xs font-medium">
+              <button onclick="openWaShare(${t.id})" class="px-3 py-1.5 rounded-xl border border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10 text-xs font-semibold">
                 Copy WA
               </button>
-              <button onclick="openTicketModal('EDIT', ${t.id})" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
+              <button onclick="openTicketModal('EDIT', ${t.id})" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
                 Update
               </button>
             </div>
@@ -1309,7 +1630,12 @@
       document.getElementById(id).classList.remove('flex');
     }
 
-    window.onload = () => { if (initSupabase()) loadAllData(); };
+    window.onload = () => {
+      const savedTheme = localStorage.getItem('rsk_ui_theme') || 'blue';
+      setTheme(savedTheme);
+      applyStoredLogo();
+      if (initSupabase()) loadAllData();
+    };
   </script>
 </body>
 </html>
