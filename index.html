@@ -864,9 +864,11 @@
     // =========================================================================
     // KREDENSIAL SUPABASE PERMANEN (ISI SEKALI DI SINI - TANPA POPUP UNTUK TIM)
     // =========================================================================
+ // =========================================================================
+    // KREDENSIAL SUPABASE PERMANEN (ISI SEKALI DI SINI - TANPA POPUP UNTUK TIM)
+    // =========================================================================
     const SUPABASE_URL = 'https://ijxlrcinsqrzsiimlzxg.supabase.co';
-    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30';
-
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30';
 
     const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     let trenChartInstance = null;
@@ -924,13 +926,13 @@
       const sol = String(t.solusi || '').trim().toUpperCase();
       const combined = `${rc} ${kl} ${sol}`;
 
-      if (/(ISOLIR|TAGIHAN|BILLING|BAYAR|LUNAS|ADMIN|ADMINISTRASI)/.test(combined)) {
+      if (/\b(ISOLIR|TAGIHAN|BILLING|BAYAR|LUNAS|ADMIN|ADMINISTRASI)\b/.test(combined)) {
         return 'ADMIN';
       }
-      if (/(RELOKASI|PINDAH|UPGRADE|DOWNGRADE|GANTI PAKET|DISMANTLE|CABUT|BERHENTI|SURVEY|MIGRASI)/.test(combined)) {
+      if (/\b(RELOKASI|PINDAH|UPGRADE|DOWNGRADE|GANTI PAKET|DISMANTLE|CABUT|BERHENTI|SURVEY|MIGRASI)\b/.test(combined)) {
         return 'PERUBAHAN';
       }
-      if (/(PSB|PASANG BARU|AKTIVASI|INSTALASI BARU|PEMASANGAN BARU)/.test(combined)) {
+      if (/\b(PSB|PASANG BARU|AKTIVASI|INSTALASI BARU|PEMASANGAN BARU)\b/.test(combined)) {
         return 'PSB';
       }
       return 'GANGGUAN';
@@ -939,10 +941,9 @@
     function splitTechnicians(rawTek) {
       const str = String(rawTek || '').trim().toUpperCase();
       if (!str || str === '-' || str === 'NULL') return ['BELUM DITUGASKAN'];
-      const parts = str.split(/\s*(?:&|\/|,|\+|DAN)\s*/).map(s => s.trim()).filter(Boolean);
+      const parts = str.split(/\s*(?:&|\/|,|\+|\bDAN\b)\s*/).map(s => s.trim()).filter(Boolean);
       return parts.length ? parts : ['BELUM DITUGASKAN'];
     }
-
     function computeTicketMetrics(t) {
       const status = normalizeStatus(t.status);
       const cls = classifyTicket(t);
