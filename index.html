@@ -571,25 +571,25 @@
       <!-- Bar Filter & Urutan Prioritas Pengerjaan -->
       <div class="theme-card p-3 rounded-2xl shadow-sm border space-y-2.5">
         <div class="grid grid-cols-2 md:grid-cols-6 gap-2 sm:gap-2.5">
-          <input type="text" id="filter-search" oninput="renderTickets()" placeholder="Cari nama, ID pelanggan, tiket..."
+          <input type="text" id="filter-search" oninput="renderTickets(true)" placeholder="Cari nama, ID pelanggan, tiket..."
             class="theme-subtle border rounded-xl px-3 py-2.5 sm:py-2 text-sm col-span-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-          <select id="filter-status" onchange="renderTickets()" class="theme-subtle border rounded-xl px-2.5 py-2.5 sm:py-2 text-xs sm:text-sm font-semibold">
+          <select id="filter-status" onchange="renderTickets(true)" class="theme-subtle border rounded-xl px-2.5 py-2.5 sm:py-2 text-xs sm:text-sm font-semibold">
             <option value="ACTIVE">Status: OPEN & PENDING</option>
             <option value="ALL">Semua Status</option>
             <option value="OPEN">OPEN Saja</option>
             <option value="PENDING">PENDING Saja</option>
             <option value="SELESAI">SELESAI Saja</option>
           </select>
-          <select id="filter-priority" onchange="renderTickets()" class="theme-subtle border rounded-xl px-2.5 py-2.5 sm:py-2 text-xs sm:text-sm font-semibold">
+          <select id="filter-priority" onchange="renderTickets(true)" class="theme-subtle border rounded-xl px-2.5 py-2.5 sm:py-2 text-xs sm:text-sm font-semibold">
             <option value="">Prioritas: Semua (H→M→L)</option>
             <option value="HIGH">HIGH Saja</option>
             <option value="MEDIUM">MEDIUM Saja</option>
             <option value="LOW">LOW Saja</option>
           </select>
-          <select id="filter-area" onchange="renderTickets()" class="theme-subtle border rounded-xl px-2.5 py-2.5 sm:py-2 text-xs sm:text-sm">
+          <select id="filter-area" onchange="renderTickets(true)" class="theme-subtle border rounded-xl px-2.5 py-2.5 sm:py-2 text-xs sm:text-sm">
             <option value="">Semua Area</option>
           </select>
-          <select id="filter-teknisi" onchange="renderTickets()" class="theme-subtle border rounded-xl px-2.5 py-2.5 sm:py-2 text-xs sm:text-sm">
+          <select id="filter-teknisi" onchange="renderTickets(true)" class="theme-subtle border rounded-xl px-2.5 py-2.5 sm:py-2 text-xs sm:text-sm">
             <option value="">Semua Teknisi</option>
           </select>
         </div>
@@ -601,7 +601,7 @@
             <span class="theme-muted">+</span>
             <label for="sort-date-order" class="sr-only">Urutan Tanggal/Waktu (Prioritas ke-2)</label>
             <span id="sort-date-icon" aria-hidden="true" class="inline-flex items-center justify-center w-5 h-5 rounded bg-blue-500/15 text-blue-600 text-xs font-extrabold">↑</span>
-            <select id="sort-date-order" onchange="updateDateSortIcon(); renderTickets();" class="theme-subtle border border-blue-500/40 rounded-lg px-2.5 py-1 text-xs font-bold text-blue-600 focus:outline-none">
+            <select id="sort-date-order" onchange="updateDateSortIcon(); renderTickets(true);" class="theme-subtle border border-blue-500/40 rounded-lg px-2.5 py-1 text-xs font-bold text-blue-600 focus:outline-none">
               <option value="OLDEST">↑ 2. Tanggal / Ascending</option>
               <option value="NEWEST">↓ 2. Tanggal / Descending</option>
             </select>
@@ -612,12 +612,27 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-between text-xs theme-muted px-1">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs theme-muted px-1">
         <span id="filter-info">Menampilkan 0 tiket</span>
-        <button onclick="exportCsvBackup()" class="text-blue-600 hover:underline font-semibold">⬇ Unduh CSV</button>
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5">
+            <label for="ticket-page-size" class="font-semibold">Per Halaman:</label>
+            <select id="ticket-page-size" onchange="changeTicketPageSize(this.value)" class="theme-subtle border rounded-lg px-2 py-1 text-xs font-bold focus:outline-none">
+              <option value="12">12</option>
+              <option value="24" selected>24</option>
+              <option value="48">48</option>
+              <option value="96">96</option>
+            </select>
+          </div>
+          <button onclick="exportCsvBackup()" class="text-blue-600 hover:underline font-semibold">⬇ Unduh CSV</button>
+        </div>
       </div>
 
+      <div id="ticket-pagination-top" class="hidden flex flex-wrap items-center justify-between gap-2 theme-card px-3 py-2 rounded-xl border shadow-sm text-xs"></div>
+
       <div id="ticket-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+
+      <div id="ticket-pagination-bottom" class="hidden flex flex-wrap items-center justify-between gap-2 theme-card px-3.5 py-2.5 rounded-2xl border shadow-sm text-xs"></div>
     </section>
 
     <!-- ===================================================================== -->
@@ -1312,7 +1327,7 @@
       switchTab('tickets');
       document.getElementById('filter-status').value = 'ALL';
       document.getElementById('filter-search').value = customerName;
-      renderTickets();
+      renderTickets(true);
     }
 
     // =========================================================================
@@ -2265,6 +2280,76 @@
     const PRIORITY_ORDER_MAP = { HIGH: 1, MEDIUM: 2, LOW: 3 };
     let top10OpenCollapsed = false;
     let highlightedTicketDbId = null;
+    let ticketCurrentPage = 1;
+    let ticketPageSize = 24;
+
+    function changeTicketPageSize(val) {
+      ticketPageSize = Math.max(6, Number(val) || 24);
+      ticketCurrentPage = 1;
+      renderTickets(false);
+    }
+
+    function goToTicketPage(pageNum, scrollToTop = true) {
+      ticketCurrentPage = Math.max(1, Number(pageNum) || 1);
+      renderTickets(false);
+      if (scrollToTop) {
+        const listEl = document.getElementById('ticket-list');
+        if (listEl) listEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function buildPaginationHtml(totalItems, totalPages, currentPage, startIdx, endIdx) {
+      if (totalItems === 0 || totalPages <= 1) return '';
+
+      const pages = [];
+      const delta = 1;
+      for (let i = 1; i <= totalPages; i++) {
+        if (i === 1 || i === totalPages || (i >= currentPage - delta && i <= currentPage + delta)) {
+          pages.push(i);
+        } else if (pages[pages.length - 1] !== '...') {
+          pages.push('...');
+        }
+      }
+
+      const pageButtons = pages.map(p => {
+        if (p === '...') {
+          return `<span class="px-1.5 py-1 theme-muted select-none">…</span>`;
+        }
+        const active = p === currentPage;
+        return `<button type="button" onclick="goToTicketPage(${p})"
+          class="min-w-[30px] h-7 px-2 rounded-lg font-bold transition ${active ? 'bg-blue-600 text-white shadow-sm' : 'theme-subtle border hover:border-blue-500/50'}">
+          ${p}
+        </button>`;
+      }).join('');
+
+      return `
+        <div class="theme-muted font-medium">
+          Menampilkan <b class="text-blue-600">${startIdx + 1}–${endIdx}</b> dari <b>${totalItems.toLocaleString('id-ID')}</b> tiket
+          <span class="hidden sm:inline">(Halaman <b>${currentPage}</b> dari <b>${totalPages}</b>)</span>
+        </div>
+        <div class="flex items-center gap-1 flex-wrap">
+          <button type="button" onclick="goToTicketPage(1)" ${currentPage === 1 ? 'disabled' : ''}
+            title="Halaman Pertama"
+            class="h-7 px-2 rounded-lg border theme-subtle font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:border-blue-500/50 transition">
+            «
+          </button>
+          <button type="button" onclick="goToTicketPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}
+            class="h-7 px-2.5 rounded-lg border theme-subtle font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:border-blue-500/50 transition">
+            ‹ Prev
+          </button>
+          ${pageButtons}
+          <button type="button" onclick="goToTicketPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}
+            class="h-7 px-2.5 rounded-lg border theme-subtle font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:border-blue-500/50 transition">
+            Next ›
+          </button>
+          <button type="button" onclick="goToTicketPage(${totalPages})" ${currentPage === totalPages ? 'disabled' : ''}
+            title="Halaman Terakhir"
+            class="h-7 px-2 rounded-lg border theme-subtle font-bold disabled:opacity-40 disabled:cursor-not-allowed hover:border-blue-500/50 transition">
+            »
+          </button>
+        </div>
+      `;
+    }
 
     function formatAgingBadgeText(laporDate) {
       if (!laporDate) return '-';
@@ -2285,25 +2370,27 @@
 
     function focusTicketInList(ticketDbId, ticketCode) {
       highlightedTicketDbId = ticketDbId;
+      ticketCurrentPage = 1;
       document.getElementById('filter-status').value = 'ACTIVE';
       document.getElementById('filter-priority').value = '';
       document.getElementById('filter-area').value = '';
       document.getElementById('filter-teknisi').value = '';
       document.getElementById('filter-search').value = ticketCode || '';
-      renderTickets();
+      renderTickets(true);
       const el = document.getElementById('ticket-card-' + ticketDbId);
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     function resetTicketFilters() {
       highlightedTicketDbId = null;
+      ticketCurrentPage = 1;
       document.getElementById('filter-search').value = '';
       document.getElementById('filter-status').value = 'ACTIVE';
       document.getElementById('filter-priority').value = '';
       document.getElementById('filter-area').value = '';
       document.getElementById('filter-teknisi').value = '';
       document.getElementById('sort-date-order').value = 'OLDEST';
-      renderTickets();
+      renderTickets(true);
     }
 
     function renderTop10OldestOpenTickets() {
@@ -2361,7 +2448,8 @@
       }).join('');
     }
 
-    function renderTickets() {
+    function renderTickets(resetPage = false) {
+      if (resetPage) ticketCurrentPage = 1;
       renderTop10OldestOpenTickets();
 
       const q = document.getElementById('filter-search').value.toLowerCase();
@@ -2401,16 +2489,40 @@
       });
 
       updateDateSortIcon();
+      const totalFiltered = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(totalFiltered / ticketPageSize));
+      if (ticketCurrentPage > totalPages) ticketCurrentPage = totalPages;
+      if (ticketCurrentPage < 1) ticketCurrentPage = 1;
+
+      const startIdx = (ticketCurrentPage - 1) * ticketPageSize;
+      const endIdx = Math.min(startIdx + ticketPageSize, totalFiltered);
+      const pageItems = filtered.slice(startIdx, endIdx);
+
       const orderLabel = dateOrder === 'NEWEST' ? '↓ Tanggal / Descending (Terbaru)' : '↑ Tanggal / Ascending (Terlama)';
-      document.getElementById('filter-info').textContent = `Menampilkan ${filtered.length} dari ${state.tickets.length} tiket (Urutan: Prioritas H→M→L, lalu ${orderLabel})`;
+      document.getElementById('filter-info').textContent = totalFiltered > 0
+        ? `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalFiltered} tiket terfilter (Total DB: ${state.tickets.length}) • Hal. ${ticketCurrentPage}/${totalPages}`
+        : `Menampilkan 0 dari ${state.tickets.length} tiket (${orderLabel})`;
+
+      const pagHtml = buildPaginationHtml(totalFiltered, totalPages, ticketCurrentPage, startIdx, endIdx);
+      const pagTopEl = document.getElementById('ticket-pagination-top');
+      const pagBotEl = document.getElementById('ticket-pagination-bottom');
+      if (pagTopEl) {
+        pagTopEl.innerHTML = pagHtml;
+        pagTopEl.classList.toggle('hidden', !pagHtml);
+      }
+      if (pagBotEl) {
+        pagBotEl.innerHTML = pagHtml;
+        pagBotEl.classList.toggle('hidden', !pagHtml);
+      }
 
       const container = document.getElementById('ticket-list');
-      if (filtered.length === 0) {
+      if (totalFiltered === 0) {
         container.innerHTML = `<div class="col-span-full theme-card p-8 rounded-2xl text-center theme-muted text-sm border">Tidak ada tiket yang sesuai filter.</div>`;
         return;
       }
 
-      container.innerHTML = filtered.slice(0, 150).map((t, index) => {
+      container.innerHTML = pageItems.map((t, index) => {
+        const globalNumber = startIdx + index + 1;
         const status = normalizeStatus(t.status);
         const cls = classifyTicket(t);
         const prio = String(t.prioritas || 'MEDIUM').trim().toUpperCase();
@@ -2456,7 +2568,7 @@
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-start gap-2.5 min-w-0">
                 <div class="w-7 h-7 rounded-lg ${numBadgeCls} font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
-                  ${index + 1}
+                  ${globalNumber}
                 </div>
                 <div class="min-w-0">
                   <div class="font-extrabold text-sm leading-snug truncate" title="${t.nama_pelanggan}">${t.nama_pelanggan}</div>
