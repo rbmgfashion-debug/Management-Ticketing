@@ -624,33 +624,25 @@
       <div id="full-evaluation-report" class="hidden theme-card p-4 sm:p-5 rounded-2xl shadow-sm border space-y-4 border-t-4 border-t-indigo-600">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
           <div>
-            <h3 class="font-bold text-sm sm:text-base uppercase">Laporan Evaluasi Operasional & Kendala Wilayah (Lengkap)</h3>
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600">Executive Regional Briefing</div>
+            <h3 class="font-bold text-sm sm:text-base uppercase">Laporan Evaluasi Operasional & Kendala Wilayah</h3>
             <p id="full-report-meta" class="text-[11px] theme-muted mt-0.5"></p>
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl border theme-subtle text-xs font-semibold">
+            <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl border theme-subtle text-xs font-semibold hover:opacity-85 transition">
               🖨️ Cetak
             </button>
-            <button type="button" onclick="toggleFullEvaluationReport(false)" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold">
-              Tutup Laporan Lengkap
+            <button type="button" onclick="toggleFullEvaluationReport(false)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">
+              Tutup
             </button>
           </div>
         </div>
 
-        <div class="overflow-x-auto border rounded-xl">
-          <table class="w-full text-xs min-w-[680px]">
-            <thead class="bg-slate-800 text-white">
-              <tr>
-                <th class="text-left py-2.5 px-3">Wilayah</th>
-                <th class="text-left py-2.5 px-3">Jangka Pendek (1 Minggu)</th>
-                <th class="text-left py-2.5 px-3">Jangka Panjang (1 Bulan)</th>
-                <th class="text-left py-2.5 px-3">Kendala Utama</th>
-                <th class="text-left py-2.5 px-3">Alternatif Solusi</th>
-              </tr>
-            </thead>
-            <tbody id="tbl-full-regional-eval" class="divide-y divide-slate-200/60"></tbody>
-          </table>
-        </div>
+        <!-- Ringkasan Eksekutif Wilayah -->
+        <div id="full-report-kpi-strip" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+
+        <!-- Daftar Kartu Evaluasi Per Wilayah (Lebih Rapi, Tidak Berulang & Tidak Menumpuk Teks) -->
+        <div id="full-regional-cards" class="grid grid-cols-1 xl:grid-cols-2 gap-3.5"></div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4">
@@ -2652,55 +2644,133 @@
         }
       }
 
-      function buildRegionalEvaluationRows(rows) {
+      function buildRegionalEvaluationItems(rows) {
+        const now = new Date();
+        const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
+        const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 3600 * 1000);
+
         const areaBuckets = {};
         rows.forEach(t => {
           const m = computeTicketMetrics(t);
           if (!areaBuckets[m.area]) {
-            areaBuckets[m.area] = { total: 0, psb: 0, ggn: 0, openPend: 0, kabel: 0, causes: {} };
+            areaBuckets[m.area] = {
+              total: 0, selesai: 0, psb: 0, ggn: 0,
+              openCount: 0, pendingCount: 0,
+              kabelTotal: 0, kabelPsb: 0, kabelMaint: 0,
+              w7Total: 0, w7Psb: 0, w7Ggn: 0, w7Kabel: 0,
+              m30Total: 0, m30Psb: 0, m30Ggn: 0, m30Kabel: 0,
+              causes: {}, repeatCust: {}
+            };
           }
           const b = areaBuckets[m.area];
           b.total++;
-          b.kabel += m.kabel;
-          if (m.cls === 'PSB') b.psb++;
-          if (m.cls === 'GANGGUAN') {
-            b.ggn++;
-            b.causes[m.rc] = (b.causes[m.rc] || 0) + 1;
+          b.kabelTotal += m.kabel;
+          if (m.status === 'SELESAI') b.selesai++;
+          else if (m.status === 'PENDING') b.pendingCount++;
+          else b.openCount++;
+
+          if (m.cls === 'PSB') {
+            b.psb++;
+            b.kabelPsb += m.kabel;
+          } else {
+            b.kabelMaint += m.kabel;
+            if (m.cls === 'GANGGUAN') {
+              b.ggn++;
+              b.causes[m.rc] = (b.causes[m.rc] || 0) + 1;
+              const custKey = (t.id_pelanggan && String(t.id_pelanggan).trim() !== '-')
+                ? String(t.id_pelanggan).trim().toUpperCase()
+                : String(t.nama_pelanggan || 'ANON').trim().toUpperCase();
+              b.repeatCust[custKey] = (b.repeatCust[custKey] || 0) + 1;
+            }
           }
-          if (m.status !== 'SELESAI') b.openPend++;
+
+          if (m.laporDate) {
+            if (m.laporDate >= sevenDaysAgo) {
+              b.w7Total++;
+              if (m.cls === 'PSB') b.w7Psb++;
+              if (m.cls === 'GANGGUAN') b.w7Ggn++;
+              b.w7Kabel += m.kabel;
+            }
+            if (m.laporDate >= thirtyDaysAgo) {
+              b.m30Total++;
+              if (m.cls === 'PSB') b.m30Psb++;
+              if (m.cls === 'GANGGUAN') b.m30Ggn++;
+              b.m30Kabel += m.kabel;
+            }
+          }
         });
 
-        const sorted = Object.entries(areaBuckets).sort((a, b) => b[1].total - a[1].total);
-        if (!sorted.length) {
-          return [{
-            wilayah: 'SEMUA AREA',
-            mingguan: 'Belum ada tiket tercatat.',
-            bulanan: 'Belum ada rekap bulanan.',
-            kendala: 'Menunggu sinkronisasi data tiket.',
-            solusi: 'Periksa koneksi Supabase dan muat ulang data.'
-          }];
-        }
+        return Object.entries(areaBuckets)
+          .sort((a, b) => b[1].total - a[1].total)
+          .map(([wilayah, b]) => {
+            const backlog = b.openCount + b.pendingCount;
+            const completionPct = b.total ? ((b.selesai / b.total) * 100).toFixed(0) : '0';
+            const topCauses = Object.entries(b.causes).sort((a, b) => b[1] - a[1]).slice(0, 2);
+            const repeaters = Object.values(b.repeatCust).filter(cnt => cnt >= 2).length;
 
-        return sorted.map(([wilayah, b]) => {
-          const topCause = Object.entries(b.causes).sort((a, b) => b[1] - a[1])[0];
-          const kendalaList = [];
-          if (b.ggn > 0 && topCause) kendalaList.push(`Gangguan dominan: ${topCause[0]} (${topCause[1]} tiket)`);
-          if (b.openPend > 0) kendalaList.push(`${b.openPend} tiket masih OPEN/PENDING`);
-          if (!kendalaList.length) kendalaList.push('Tidak ada kendala menonjol pada periode ini');
+            // Fokus jangka pendek (7 hari & backlog mendesak): prioritas backlog & lonjakan gangguan
+            let fokusPendek = '';
+            if (backlog >= 6 || b.w7Ggn >= 12) {
+              fokusPendek = `Tuntaskan ${backlog} backlog (${b.openCount} Open, ${b.pendingCount} Pending) & tekan gangguan 7 hari (${b.w7Ggn} ggn).`;
+            } else if (backlog > 0) {
+              fokusPendek = `Selesaikan ${backlog} tiket aktif (${b.openCount} Open, ${b.pendingCount} Pending) & jaga SLA aktivasi (${b.w7Psb} PSB / 7 hr).`;
+            } else {
+              fokusPendek = `Backlog bersih (0 aktif) • ${b.w7Total} tiket / 7 hari (${b.w7Psb} PSB, ${b.w7Ggn} Ggn).`;
+            }
 
-          const solusiList = [];
-          if (b.ggn > 0) solusiList.push('Cek redaman ODP/splitter & pastikan resolusi sesuai KPI');
-          if (b.openPend > 0) solusiList.push('Assign teknisi & follow-up status pelanggan harian');
-          if (!solusiList.length) solusiList.push('Pertahankan kualitas instalasi PSB & pencatatan kabel');
+            // Fokus jangka panjang (30 hari & stabilitas infrastruktur): pertumbuhan PSB, redaman/root cause & efisiensi kabel
+            const avgKabelPsb = b.psb ? Math.round(b.kabelPsb / b.psb) : 0;
+            const fokusPanjang = `30 hr: ${b.m30Total} tiket (${b.m30Psb} PSB, ${b.m30Ggn} Ggn) • Kabel total ${b.kabelTotal.toLocaleString('id-ID')} M (rata-rata PSB ~${avgKabelPsb} M).`;
 
-          return {
-            wilayah,
-            mingguan: `${b.total} tiket (${b.psb} PSB, ${b.ggn} Ggn) • ${b.kabel.toLocaleString('id-ID')} M`,
-            bulanan: `Akumulasi ${b.total} tiket dengan ${b.openPend} backlog aktif`,
-            kendala: kendalaList.join('; '),
-            solusi: solusiList.join('; ')
-          };
-        });
+            // Kendala spesifik per wilayah
+            const kendalaItems = [];
+            if (topCauses.length) {
+              kendalaItems.push(`Root cause: ${topCauses.map(([k, v]) => `${k} (${v})`).join(', ')}`);
+            }
+            if (repeaters > 0) {
+              kendalaItems.push(`${repeaters} pelanggan komplain gangguan berulang (>=2x)`);
+            }
+            if (backlog > 0) {
+              kendalaItems.push(`${backlog} tiket belum tertutup (${b.openCount} Open / ${b.pendingCount} Pending)`);
+            }
+            if (!kendalaItems.length) {
+              kendalaItems.push('Tidak ada kendala teknis atau backlog signifikan');
+            }
+
+            // Rekomendasi tindakan spesifik sesuai penyebab wilayah
+            const solusiItems = [];
+            const causeStr = topCauses.map(x => x[0]).join(' ');
+            if (/LOS|REDAMAN|SPLITTER|DROP|PUTUS|KABEL|FO/i.test(causeStr)) {
+              solusiItems.push('Sweep redaman ODP/fat/splitter & perapihan jalur kabel dropcore di titik gangguan terbanyak.');
+            } else if (/MODEM|ONT|WIFI|ROUTER|LAMBAT|LEMOT/i.test(causeStr)) {
+              solusiItems.push('Audit perangkat ONT/router pelanggan & standarisasi konfigurasi/penggantian unit bermasalah.');
+            } else if (b.ggn > 0) {
+              solusiItems.push('Lakukan root-cause check pada tiket gangguan berulang & tetapkan batas waktu eskalasi.');
+            }
+            if (backlog > 0) {
+              solusiItems.push(`Prioritaskan jadwal kunjungan harian untuk ${backlog} tiket Open/Pending agar tidak menumpuk.`);
+            }
+            if (!solusiItems.length) {
+              solusiItems.push('Pertahankan SLA pemasangan PSB dan pastikan pencatatan meter kabel selalu terisi.');
+            }
+
+            return {
+              wilayah,
+              total: b.total,
+              selesai: b.selesai,
+              completionPct,
+              psb: b.psb,
+              ggn: b.ggn,
+              backlog,
+              kabelTotal: b.kabelTotal,
+              w7Total: b.w7Total,
+              m30Total: b.m30Total,
+              fokusPendek,
+              fokusPanjang,
+              kendalaItems,
+              solusiItems
+            };
+          });
       }
 
       function toggleFullEvaluationReport(forceState) {
@@ -2710,23 +2780,80 @@
 
         if (shouldShow) {
           const rows = getFilteredDashboardRows();
-          const evalRows = buildRegionalEvaluationRows(rows);
+          const items = buildRegionalEvaluationItems(rows);
+          const totalBacklog = items.reduce((s, x) => s + x.backlog, 0);
+          const topArea = items[0];
+
           const meta = document.getElementById('full-report-meta');
           if (meta) {
-            meta.textContent = `Digenerate: ${new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })} WIB • Total ${rows.length} tiket dianalisis`;
+            meta.textContent = `Digenerate ${new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })} WIB • ${rows.length.toLocaleString('id-ID')} tiket di ${items.length} wilayah`;
           }
-          const tbody = document.getElementById('tbl-full-regional-eval');
-          if (tbody) {
-            tbody.innerHTML = evalRows.map(r => `
-              <tr>
-                <td class="py-2.5 px-3 font-bold">${r.wilayah}</td>
-                <td class="py-2.5 px-3">${r.mingguan}</td>
-                <td class="py-2.5 px-3">${r.bulanan}</td>
-                <td class="py-2.5 px-3">${r.kendala}</td>
-                <td class="py-2.5 px-3">${r.solusi}</td>
-              </tr>
+
+          const kpiStrip = document.getElementById('full-report-kpi-strip');
+          if (kpiStrip) {
+            kpiStrip.innerHTML = [
+              { lbl: 'Wilayah Terpantau', val: `${items.length} Area`, sub: topArea ? `Volume tertinggi: ${topArea.wilayah} (${topArea.total})` : '-' },
+              { lbl: 'Backlog Lintas Wilayah', val: `${totalBacklog} Tiket`, sub: 'Perlu prioritas penutupan harian' },
+              { lbl: 'Aktivitas 7 Hari Terakhir', val: `${items.reduce((s, x) => s + x.w7Total, 0)} Tiket`, sub: 'Fokus respon cepat & SLA mingguan' },
+              { lbl: 'Aktivitas 30 Hari Terakhir', val: `${items.reduce((s, x) => s + x.m30Total, 0)} Tiket`, sub: 'Fokus keandalan jaringan & kapasitas' }
+            ].map(k => `
+              <div class="theme-subtle p-3 rounded-xl border">
+                <div class="text-[10px] font-bold uppercase theme-muted">${k.lbl}</div>
+                <div class="text-sm font-extrabold mt-0.5">${k.val}</div>
+                <div class="text-[11px] theme-muted mt-0.5">${k.sub}</div>
+              </div>
             `).join('');
           }
+
+          const cardsEl = document.getElementById('full-regional-cards');
+          if (cardsEl) {
+            if (!items.length) {
+              cardsEl.innerHTML = `<div class="theme-subtle p-6 rounded-xl border text-center text-xs theme-muted col-span-2">Belum ada data wilayah untuk ditampilkan.</div>`;
+            } else {
+              cardsEl.innerHTML = items.map(item => `
+                <div class="theme-subtle p-3.5 sm:p-4 rounded-2xl border space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+                    <div class="flex items-center gap-2">
+                      <span class="font-extrabold text-sm">${item.wilayah}</span>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-600">${item.total} Tiket (${item.completionPct}% Selesai)</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-[10px] font-bold">
+                      <span class="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-600">PSB: ${item.psb}</span>
+                      <span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-600">Ggn: ${item.ggn}</span>
+                      <span class="px-2 py-0.5 rounded-md ${item.backlog > 0 ? 'bg-amber-500/20 text-amber-700' : 'bg-emerald-500/15 text-emerald-600'}">Backlog: ${item.backlog}</span>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div class="theme-card p-2.5 rounded-xl border">
+                      <div class="text-[10px] font-extrabold uppercase text-blue-600 mb-0.5">Jangka Pendek (7 Hari)</div>
+                      <p class="text-[11px] leading-relaxed">${item.fokusPendek}</p>
+                    </div>
+                    <div class="theme-card p-2.5 rounded-xl border">
+                      <div class="text-[10px] font-extrabold uppercase text-indigo-600 mb-0.5">Jangka Panjang (30 Hari)</div>
+                      <p class="text-[11px] leading-relaxed">${item.fokusPanjang}</p>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div class="theme-card p-2.5 rounded-xl border border-rose-500/20">
+                      <div class="text-[10px] font-extrabold uppercase text-rose-600 mb-1">Kendala Utama</div>
+                      <ul class="list-disc list-inside space-y-0.5 text-[11px] theme-muted">
+                        ${item.kendalaItems.map(k => `<li>${k}</li>`).join('')}
+                      </ul>
+                    </div>
+                    <div class="theme-card p-2.5 rounded-xl border border-emerald-500/20">
+                      <div class="text-[10px] font-extrabold uppercase text-emerald-600 mb-1">Rekomendasi Tindakan</div>
+                      <ul class="list-disc list-inside space-y-0.5 text-[11px] theme-muted">
+                        ${item.solusiItems.map(s => `<li>${s}</li>`).join('')}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              `).join('');
+            }
+          }
+
           box.classList.remove('hidden');
         } else {
           box.classList.add('hidden');
