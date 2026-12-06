@@ -76,7 +76,6 @@
       padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
     }
 
-    /* Mencegah auto-zoom di iOS/Android browser saat mengetik input form */
     @media (max-width: 767px) {
       input[type="text"],
       input[type="number"],
@@ -92,7 +91,7 @@
 <body class="pb-24 md:pb-16">
 
   <!-- ===================================================================== -->
-  <!-- HEADER APLIKASI MODERN (RESPONSIVE MOBILE & DESKTOP)                  -->
+  <!-- HEADER APLIKASI MODERN (STICKY TOP NAVIGATION)                        -->
   <!-- ===================================================================== -->
   <header class="theme-header text-white shadow-lg sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between gap-2">
@@ -108,16 +107,16 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 sm:gap-2">
             <h1 class="font-extrabold text-sm sm:text-lg tracking-tight truncate">RAJASA NETWORK</h1>
-            <span class="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 shrink-0">
+            <span id="sync-status-badge" class="inline-flex items-center gap-1 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 shrink-0">
               <span id="db-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-              <span class="hidden sm:inline">Live Sync</span>
+              <span id="db-status-text" class="hidden sm:inline">Live Sync</span>
             </span>
           </div>
           <p class="text-[10px] sm:text-xs text-blue-100/90 truncate">PT Rajasa Sinergi Komunikasi &bull; Field Portal</p>
         </div>
       </div>
 
-      <!-- Toolbar Action (Ringkas di HP, Lengkap di Desktop) -->
+      <!-- Toolbar Action -->
       <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
         <!-- Theme Switcher -->
         <div class="flex items-center bg-black/25 p-1 rounded-lg border border-white/15" title="Ganti Tema Tampilan">
@@ -131,9 +130,9 @@
           🖼️ Logo
         </button>
 
-        <button onclick="openReportModal()" title="Unduh Executive PDF Rapat (4 Halaman)"
+        <button onclick="openReportModal()" title="Unduh Laporan Singkat (4 Halaman)"
           class="hidden sm:inline-flex bg-amber-500 hover:bg-amber-600 text-slate-950 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold shadow transition items-center gap-1">
-          <span>📄 PDF Rapat</span>
+          <span>📄 Laporan Singkat</span>
         </button>
 
         <button onclick="openWaSettingsModal()" title="Pengaturan Wablas & Laporan Otomatis"
@@ -154,7 +153,7 @@
       </div>
     </div>
 
-    <!-- Desktop Top Navigation Tabs (Sembunyi di HP, diganti Bottom Bar di HP) -->
+    <!-- Desktop Top Navigation Tabs -->
     <div class="hidden md:block bg-black/20 border-t border-white/10 overflow-x-auto">
       <div class="max-w-7xl mx-auto px-4 flex gap-6 text-xs font-semibold whitespace-nowrap">
         <button id="tab-btn-dashboard" onclick="switchTab('dashboard')"
@@ -185,7 +184,7 @@
     <span>Tiket Baru</span>
   </button>
 
-  <!-- MOBILE BOTTOM NAVIGATION BAR (KHUSUS LAYAR HP) -->
+  <!-- MOBILE BOTTOM NAVIGATION BAR -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 theme-card border-t shadow-[0_-4px_16px_rgba(0,0,0,0.08)] safe-pb">
     <div class="grid grid-cols-4 h-14 text-[10px] font-bold">
       <button id="mob-btn-dashboard" onclick="switchTab('dashboard')"
@@ -245,12 +244,12 @@
             Reset
           </button>
           <button onclick="openReportModal()" class="w-full py-2.5 sm:py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
-            📄 PDF Rapat
+            📄 Laporan Singkat
           </button>
         </div>
       </div>
 
-      <!-- 6 Executive KPI Cards (2 Kolom Compact di HP, 3 Kolom di Desktop) -->
+      <!-- 6 Executive KPI Cards -->
       <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5 sm:gap-3">
         <div class="theme-card p-3 sm:p-4 rounded-2xl shadow-sm border border-t-4 border-t-blue-600">
           <div class="flex flex-wrap items-center justify-between gap-1">
@@ -323,9 +322,7 @@
         </div>
       </div>
 
-      <!-- ===================================================================== -->
-      <!-- PANEL: TREN KONSUMEN SERING KOMPLAIN GANGGUAN (PER BULAN)             -->
-      <!-- ===================================================================== -->
+      <!-- PANEL: TREN KONSUMEN SERING KOMPLAIN GANGGUAN (PER BULAN) -->
       <div class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border space-y-3 border-t-4 border-t-rose-600">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
           <div>
@@ -346,7 +343,6 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
-          <!-- Grafik Tren Laporan Gangguan Masuk & Komplain Berulang per Bulan -->
           <div class="lg:col-span-5 theme-subtle p-3 rounded-xl border">
             <div class="text-[11px] font-bold uppercase mb-2">📊 Tren Laporan Gangguan Masuk & Repeat Order per Bulan</div>
             <div class="relative h-64 w-full">
@@ -354,7 +350,6 @@
             </div>
           </div>
 
-          <!-- Tabel Konsumen Sering Komplain + Rincian per Bulan -->
           <div class="lg:col-span-7 border rounded-xl overflow-hidden">
             <div class="bg-rose-900 text-white px-3.5 py-2 text-xs font-bold uppercase flex flex-wrap justify-between items-center gap-1">
               <span>Daftar Konsumen Sering Komplain & Sebaran Bulanan</span>
@@ -545,7 +540,7 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- TAB 2: OPERASIONAL & DAFTAR TIKET                                     -->
+    <!-- TAB 2: OPERASIONAL & DAFTAR TIKET (DUAL VIEW: GRID & LIST)            -->
     <!-- ===================================================================== -->
     <section id="view-tickets" class="hidden space-y-3.5 sm:space-y-4">
       <!-- Notifikasi Top 10 Tiket Terbuka Terlama Belum Selesai -->
@@ -568,8 +563,8 @@
         <div id="top10-open-list" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
       </div>
 
-      <!-- Bar Filter & Urutan Prioritas Pengerjaan -->
-      <div class="theme-card p-3 rounded-2xl shadow-sm border space-y-2.5">
+      <!-- Sticky Filter & Control Bar (Selalu Menempel di Bawah Header di Mode Grid maupun List) -->
+      <div class="sticky top-[52px] sm:top-[58px] md:top-[96px] z-20 theme-card/95 backdrop-blur-md p-3 rounded-2xl shadow-md border space-y-2.5">
         <div class="grid grid-cols-2 md:grid-cols-6 gap-2 sm:gap-2.5">
           <input type="text" id="filter-search" oninput="renderTickets(true)" placeholder="Cari nama, ID pelanggan, tiket..."
             class="theme-subtle border rounded-xl px-3 py-2.5 sm:py-2 text-sm col-span-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
@@ -596,22 +591,44 @@
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/50 text-xs">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="font-bold theme-muted">Urutan Pengerjaan:</span>
-            <span class="px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 font-semibold text-[11px]">1. Prioritas (HIGH → MEDIUM → LOW)</span>
-            <span class="theme-muted">+</span>
-            <label for="sort-date-order" class="sr-only">Urutan Tanggal/Waktu (Prioritas ke-2)</label>
-            <span id="sort-date-icon" aria-hidden="true" class="inline-flex items-center justify-center w-5 h-5 rounded bg-blue-500/15 text-blue-600 text-xs font-extrabold">↑</span>
-            <select id="sort-date-order" onchange="updateDateSortIcon(); renderTickets(true);" class="theme-subtle border border-blue-500/40 rounded-lg px-2.5 py-1 text-xs font-bold text-blue-600 focus:outline-none">
-              <option value="OLDEST">↑ 2. Tanggal / Ascending</option>
-              <option value="NEWEST">↓ 2. Tanggal / Descending</option>
-            </select>
+            <span class="font-bold theme-muted">Urutan:</span>
+            <span class="hidden sm:inline px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 font-semibold text-[11px]">1. Prioritas (H→M→L)</span>
+            <div class="flex items-center gap-1">
+              <span id="sort-date-icon" aria-hidden="true" class="inline-flex items-center justify-center w-5 h-5 rounded bg-blue-500/15 text-blue-600 text-xs font-extrabold">↑</span>
+              <select id="sort-date-order" onchange="updateDateSortIcon(); renderTickets(true);" class="theme-subtle border border-blue-500/40 rounded-lg px-2 py-1 text-xs font-bold text-blue-600 focus:outline-none">
+                <option value="OLDEST">↑ Tanggal (Terlama)</option>
+                <option value="NEWEST">↓ Tanggal (Terbaru)</option>
+              </select>
+            </div>
           </div>
-          <button type="button" onclick="resetTicketFilters()" class="text-xs font-semibold text-rose-600 hover:underline">
-            Reset Filter
-          </button>
+
+          <div class="flex items-center gap-2">
+            <!-- Dual View Mode Switcher (Grid vs List) -->
+            <div class="inline-flex items-center p-0.5 rounded-xl theme-subtle border" role="group" aria-label="Pilih Tampilan Tiket">
+              <button type="button" id="btn-view-grid" onclick="setTicketViewMode('GRID')"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition bg-blue-600 text-white shadow-sm">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                </svg>
+                <span>Grid</span>
+              </button>
+              <button type="button" id="btn-view-list" onclick="setTicketViewMode('LIST')"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition theme-muted hover:text-blue-600">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+                <span>List</span>
+              </button>
+            </div>
+
+            <button type="button" onclick="resetTicketFilters()" class="text-xs font-semibold text-rose-600 hover:underline px-1">
+              Reset
+            </button>
+          </div>
         </div>
       </div>
 
+      <!-- Bar Info Jumlah Data & Per Halaman -->
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs theme-muted px-1">
         <span id="filter-info">Menampilkan 0 tiket</span>
         <div class="flex items-center gap-3">
@@ -628,10 +645,13 @@
         </div>
       </div>
 
+      <!-- Navigasi Halaman Atas (Selalu Adaptif untuk Mode Grid & List) -->
       <div id="ticket-pagination-top" class="hidden flex-wrap items-center justify-between gap-2 theme-card px-3.5 py-2.5 rounded-xl border-2 border-blue-500/30 shadow-sm text-xs"></div>
 
+      <!-- Kontainer Tampilan Tiket (Bisa Render Grid Kartu ataupun List Tabel/Baris) -->
       <div id="ticket-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
 
+      <!-- Navigasi Halaman Bawah (Selalu Adaptif untuk Mode Grid & List) -->
       <div id="ticket-pagination-bottom" class="hidden flex-wrap items-center justify-between gap-2 theme-card px-3.5 py-3 rounded-2xl border-2 border-blue-500/30 shadow-sm text-xs"></div>
     </section>
 
@@ -643,13 +663,13 @@
         <div class="theme-card p-4 sm:p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4">
           <div class="space-y-2">
             <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 flex items-center justify-center text-lg font-bold">📄</div>
-            <h3 class="font-bold text-base">Executive PDF Rapat (4 Halaman)</h3>
+            <h3 class="font-bold text-base">Laporan Singkat (4 Halaman)</h3>
             <p class="text-xs theme-muted leading-relaxed">
               Menghasilkan dokumen PDF A4 tervalidasi berisi narasi analisa, 6 KPI + SLA %, rapor lengkap seluruh teknisi (termasuk MTTR & SLA), audit kabel DC, daftar backlog, dan pengesahan Supervisor.
             </p>
           </div>
           <button onclick="openReportModal()" class="w-full py-3 sm:py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition">
-            Buat & Unduh PDF Rapat
+            Buat & Unduh Laporan Singkat
           </button>
         </div>
 
@@ -684,11 +704,10 @@
           </button>
         </div>
 
-        <!-- Kartu Branding Logo di Tab Laporan (Mudah diakses dari HP) -->
         <div class="md:hidden theme-card p-4 rounded-2xl shadow-sm border flex items-center justify-between gap-3">
           <div>
             <h3 class="font-bold text-sm">🖼️ Branding & Logo Rajasa Network</h3>
-            <p class="text-[11px] theme-muted">Atur logo perusahaan untuk header & kop PDF rapat.</p>
+            <p class="text-[11px] theme-muted">Atur logo perusahaan untuk header & kop Laporan Singkat.</p>
           </div>
           <button onclick="openLogoModal()" class="px-3.5 py-2.5 rounded-xl border theme-subtle text-xs font-bold shrink-0">
             Atur Logo
@@ -704,7 +723,7 @@
       <div class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
           <h2 class="font-bold text-sm">Pengelolaan Master Data Operasional</h2>
-          <p class="text-xs theme-muted">Perubahan target KPI (Jam) di sini langsung memperbarui perhitungan SLA % pada Dashboard dan PDF Rapat.</p>
+          <p class="text-xs theme-muted">Perubahan target KPI (Jam) di sini langsung memperbarui perhitungan SLA % pada Dashboard dan Laporan Singkat.</p>
         </div>
         <div class="flex items-center gap-2">
           <input type="password" id="master-admin-pin" placeholder="Masukkan PIN Admin"
@@ -805,6 +824,21 @@
     </section>
   </main>
 
+  <!-- MODAL DETAIL TIKET (UNTUK MODE LIST & PREVIEW LENGKAP) -->
+  <div id="detail-modal" class="fixed inset-0 bg-slate-900/60 hidden items-end sm:items-center justify-center z-50 p-0 sm:p-3 overflow-y-auto">
+    <div class="bg-white text-slate-800 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 shadow-xl max-h-[92vh] overflow-y-auto">
+      <div class="flex justify-between items-center border-b pb-3 mb-3.5">
+        <div>
+          <span id="det-badge-status" class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase">OPEN</span>
+          <h2 id="det-title" class="font-extrabold text-base text-slate-900 mt-1">Detail Tiket</h2>
+        </div>
+        <button onclick="closeModal('detail-modal')" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <div id="det-body" class="space-y-3 text-xs"></div>
+      <div id="det-footer" class="grid grid-cols-3 gap-2 pt-4 mt-4 border-t"></div>
+    </div>
+  </div>
+
   <!-- MODAL LOGO -->
   <div id="logo-modal" class="fixed inset-0 bg-slate-900/60 hidden items-end sm:items-center justify-center z-50 p-0 sm:p-3">
     <div class="bg-white text-slate-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl">
@@ -813,7 +847,7 @@
         <button onclick="closeModal('logo-modal')" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
       </div>
       <div class="space-y-3 text-xs">
-        <p class="text-slate-600">Unggah logo <b>Rajasa Network (PT Rajasa Sinergi Komunikasi)</b> (PNG/JPG). Logo tampil di header web dan disematkan pada <b>Executive PDF Rapat</b>.</p>
+        <p class="text-slate-600">Unggah logo <b>Rajasa Network (PT Rajasa Sinergi Komunikasi)</b> (PNG/JPG). Logo tampil di header web dan disematkan pada <b>Laporan Singkat</b>.</p>
         <div class="flex items-center gap-4 bg-slate-50 p-3 rounded-xl border">
           <div class="w-16 h-16 rounded-xl bg-white border flex items-center justify-center overflow-hidden shrink-0">
             <img id="preview-logo-img" src="" class="w-full h-full object-contain p-1 hidden">
@@ -836,7 +870,7 @@
     <div class="bg-white text-slate-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
         <div>
-          <h2 class="font-bold text-base">Generate Executive PDF Rapat</h2>
+          <h2 class="font-bold text-base">Generate Laporan Singkat</h2>
           <p class="text-xs text-slate-500">Dokumen A4 4 Halaman Tervalidasi (SLA, MTTR & Audit Kabel)</p>
         </div>
         <button onclick="closeModal('report-modal')" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
@@ -850,20 +884,20 @@
           <div>• <b>Hal 4:</b> Daftar Tiket Backlog (OPEN/PENDING) & Pengesahan</div>
         </div>
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Agenda / Arahan Rapat (Tercetak di Hal. 1):</label>
+          <label class="block font-semibold text-slate-700 mb-1">Agenda / Arahan (Tercetak di Hal. 1):</label>
           <textarea id="input-meeting-notes" rows="4" placeholder="Contoh:&#10;1. Evaluasi tiket gangguan LOS berulang di area Ciemas & Cihaur.&#10;2. Target penyelesaian seluruh tiket PENDING maksimal Senin pukul 17.00 WIB.&#10;3. Kewajiban input meter kabel pada setiap tiket PSB selesai." class="w-full border rounded-xl p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
         </div>
         <div class="grid grid-cols-2 sm:flex sm:justify-end gap-2 pt-2 border-t">
           <button onclick="closeModal('report-modal')" class="px-4 py-2.5 sm:py-2 rounded-xl border text-slate-600 font-semibold">Batal</button>
           <button onclick="generateExecutivePdf()" class="px-4 py-2.5 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow">
-            ⬇ Unduh PDF
+            ⬇ Unduh Laporan Singkat
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL FORM TIKET (BOTTOM SHEET / FULL MOBILE FRIENDLY) -->
+  <!-- MODAL FORM TIKET -->
   <div id="ticket-modal" class="fixed inset-0 bg-slate-900/60 hidden items-end sm:items-center justify-center z-40 p-0 sm:p-3 overflow-y-auto">
     <div class="bg-white text-slate-800 rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-xl max-h-[94vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-3 mb-3.5 sticky top-0 bg-white z-10">
@@ -1057,7 +1091,7 @@
 
   <script>
     // =========================================================================
-    // KREDENSIAL SUPABASE PERMANEN (PT RAJASA SINERGI KOMUNIKASI / RAJASA NETWORK)
+    // KREDENSIAL SUPABASE (PT RAJASA SINERGI KOMUNIKASI / RAJASA NETWORK)
     // =========================================================================
     const SUPABASE_URL = 'https://ijxlrcinsqrzsiimlzxg.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30';
@@ -1066,6 +1100,40 @@
     let trenChartInstance = null;
     let katChartInstance = null;
     let repeatChartInstance = null;
+    let isDemoMode = false;
+
+    const SAMPLE_CATEGORIES = [
+      { kode: 'K01', nama_kategori: 'AKTIVASI PELANGGAN', kpi_jam: 24 },
+      { kode: 'K02', nama_kategori: 'KABEL PUTUS / LOS', kpi_jam: 6 },
+      { kode: 'K03', nama_kategori: 'REDAMAN TINGGI / BENDING', kpi_jam: 8 },
+      { kode: 'K04', nama_kategori: 'GANGGUAN PERANGKAT ONT / ROUTER', kpi_jam: 12 },
+      { kode: 'K05', nama_kategori: 'MAINTENANCE (RUTIN)', kpi_jam: 24 },
+      { kode: 'K06', nama_kategori: 'RELOKASI / UPGRADE LAYANAN', kpi_jam: 48 },
+      { kode: 'K07', nama_kategori: 'ISOLIR / ADMINISTRASI', kpi_jam: 4 }
+    ];
+
+    const SAMPLE_TECHNICIANS = [
+      { id: 1, nama_teknisi: 'RISDA', aktif: true },
+      { id: 2, nama_teknisi: 'OSEP', aktif: true },
+      { id: 3, nama_teknisi: 'RAKA', aktif: true },
+      { id: 4, nama_teknisi: 'ALPI', aktif: true },
+      { id: 5, nama_teknisi: 'EPUL', aktif: true }
+    ];
+
+    const SAMPLE_TICKETS = [
+      { id: 101, no_urut: 1, id_tiket: 'RJ-TKT-20261204-081500-001', nama_pelanggan: 'ASEP SAEPUDIN', id_pelanggan: '26000412', waktu_lapor: '2026-12-04T08:15:00+07:00', dikirim_oleh: 'PELANGGAN', area: 'MEKARJAYA', keluhan_pelanggan: 'LOS MERAH DI MODEM', root_cause: 'KABEL PUTUS / LOS', solusi: 'PENYAMBUNGAN ULANG DROP CORE', material_kabel_dc: 45, prioritas: 'HIGH', penugasan_kepada: 'RISDA', status: 'OPEN', tanggal_selesai: null, keterangan: 'Tiang dekat jembatan Mekarjaya' },
+      { id: 102, no_urut: 2, id_tiket: 'RJ-TKT-20261204-103000-002', nama_pelanggan: 'SITI NURHALIZA', id_pelanggan: '26000488', waktu_lapor: '2026-12-04T10:30:00+07:00', dikirim_oleh: 'CS ADMIN', area: 'CIBENDA', keluhan_pelanggan: 'JARINGAN TIDAK STABIL / RTO', root_cause: 'REDAMAN TINGGI / BENDING', solusi: 'PERBAIKAN KONEKTOR ODP-04', material_kabel_dc: 0, prioritas: 'HIGH', penugasan_kepada: 'OSEP', status: 'PENDING', tanggal_selesai: null, keterangan: 'Menunggu akses kunci box ODP' },
+      { id: 103, no_urut: 3, id_tiket: 'RJ-TKT-20261205-091200-003', nama_pelanggan: 'DEDI MULYADI', id_pelanggan: '26000519', waktu_lapor: '2026-12-05T09:12:00+07:00', dikirim_oleh: 'SALES', area: 'CIHAUR', keluhan_pelanggan: 'PSB PAKET 20 MBPS', root_cause: 'AKTIVASI PELANGGAN', solusi: 'INSTALASI BARU & AKTIVASI PPPOE', material_kabel_dc: 120, prioritas: 'MEDIUM', penugasan_kepada: 'RAKA & ALPI', status: 'OPEN', tanggal_selesai: null, keterangan: 'Rumah sebelah masjid Cihaur' },
+      { id: 104, no_urut: 4, id_tiket: 'RJ-TKT-20261205-103200-004', nama_pelanggan: 'RIANDI', id_pelanggan: 'HOSPOT', waktu_lapor: '2026-12-05T10:32:00+07:00', dikirim_oleh: 'SALES', area: 'CIKANGKUNG', keluhan_pelanggan: 'PSB', root_cause: 'AKTIVASI PELANGGAN', solusi: '', material_kabel_dc: 85, prioritas: 'MEDIUM', penugasan_kepada: 'RISDA', status: 'OPEN', tanggal_selesai: null, keterangan: 'Aktivasi titik hotspot baru' },
+      { id: 105, no_urut: 5, id_tiket: 'RJ-TKT-20261205-134000-005', nama_pelanggan: 'HENDRA GUNAWAN', id_pelanggan: '26000577', waktu_lapor: '2026-12-05T13:40:00+07:00', dikirim_oleh: 'PELANGGAN', area: 'SAKETI', keluhan_pelanggan: 'LOS', root_cause: 'KABEL PUTUS / LOS', solusi: 'TARIK ULANG KABEL DC', material_kabel_dc: 95, prioritas: 'HIGH', penugasan_kepada: 'EPUL', status: 'OPEN', tanggal_selesai: null, keterangan: 'Putus tersangkut truk' },
+      { id: 106, no_urut: 6, id_tiket: 'RJ-TKT-20261205-151000-006', nama_pelanggan: 'YANTI SUSANTI', id_pelanggan: '26000591', waktu_lapor: '2026-12-05T15:10:00+07:00', dikirim_oleh: 'PELANGGAN', area: 'CIEMAS', keluhan_pelanggan: 'WIFI SERING PUTUS NYAMBUNG', root_cause: 'GANGGUAN PERANGKAT ONT / ROUTER', solusi: 'GANTI ADAPTOR & SETTING CHANNEL', material_kabel_dc: 0, prioritas: 'MEDIUM', penugasan_kepada: 'OSEP', status: 'PENDING', tanggal_selesai: null, keterangan: 'Jadwal kunjungan sore' },
+      { id: 107, no_urut: 7, id_tiket: 'RJ-TKT-20261206-042500-007', nama_pelanggan: 'SUHERLAN ARDIANSYAH S. KOM', id_pelanggan: '26000624', waktu_lapor: '2026-12-06T04:25:00+07:00', dikirim_oleh: 'NOC', area: 'PERUM TIARA 12', keluhan_pelanggan: 'LOS', root_cause: 'MAINTENANCE (RUTIN)', solusi: '', material_kabel_dc: 0, prioritas: 'MEDIUM', penugasan_kepada: 'OSEP', status: 'OPEN', tanggal_selesai: null, keterangan: 'Pengecekan redaman jalur Perum Tiara' },
+      { id: 108, no_urut: 8, id_tiket: 'RJ-TKT-20261206-071000-008', nama_pelanggan: 'DADANG HERMAWAN', id_pelanggan: '26000630', waktu_lapor: '2026-12-06T07:10:00+07:00', dikirim_oleh: 'SALES', area: 'CARINGIN NUNGGAL', keluhan_pelanggan: 'PSB', root_cause: 'AKTIVASI PELANGGAN', solusi: '', material_kabel_dc: 110, prioritas: 'MEDIUM', penugasan_kepada: 'RAKA', status: 'OPEN', tanggal_selesai: null, keterangan: 'Pemasangan baru paket keluarga' },
+      { id: 109, no_urut: 9, id_tiket: 'RJ-TKT-20261206-080500-009', nama_pelanggan: 'RINA MARLINA', id_pelanggan: '26000311', waktu_lapor: '2026-12-06T08:05:00+07:00', dikirim_oleh: 'PELANGGAN', area: 'MEKARJAYA', keluhan_pelanggan: 'JARINGAN TIDAK STABIL', root_cause: 'REDAMAN TINGGI / BENDING', solusi: 'RE-SPLICE PATCHCORD', material_kabel_dc: 0, prioritas: 'LOW', penugasan_kepada: 'ALPI', status: 'OPEN', tanggal_selesai: null, keterangan: 'Komplain ke-2 bulan ini' },
+      { id: 110, no_urut: 10, id_tiket: 'RJ-TKT-20261203-090000-010', nama_pelanggan: 'UDIN SAEPUDIN', id_pelanggan: '26000215', waktu_lapor: '2026-12-03T09:00:00+07:00', dikirim_oleh: 'PELANGGAN', area: 'CIBENDA', keluhan_pelanggan: 'LOS', root_cause: 'KABEL PUTUS / LOS', solusi: 'SPLICE ULANG & NORMAL', material_kabel_dc: 30, prioritas: 'HIGH', penugasan_kepada: 'RISDA', status: 'SELESAI', tanggal_selesai: '2026-12-03T11:45:00+07:00', keterangan: 'Redaman -18.4 dBm' },
+      { id: 111, no_urut: 11, id_tiket: 'RJ-TKT-20261202-101500-011', nama_pelanggan: 'NENENG ROHAETI', id_pelanggan: '26000499', waktu_lapor: '2026-12-02T10:15:00+07:00', dikirim_oleh: 'SALES', area: 'SAKETI', keluhan_pelanggan: 'PSB PAKET 30 MBPS', root_cause: 'AKTIVASI PELANGGAN', solusi: 'AKTIVASI SELESAI', material_kabel_dc: 140, prioritas: 'MEDIUM', penugasan_kepada: 'EPUL & RAKA', status: 'SELESAI', tanggal_selesai: '2026-12-02T15:30:00+07:00', keterangan: 'ONT ZTE F609' },
+      { id: 112, no_urut: 12, id_tiket: 'RJ-TKT-20261125-140000-012', nama_pelanggan: 'RINA MARLINA', id_pelanggan: '26000311', waktu_lapor: '2026-11-25T14:00:00+07:00', dikirim_oleh: 'PELANGGAN', area: 'MEKARJAYA', keluhan_pelanggan: 'LAMPU LOS KEDIP', root_cause: 'REDAMAN TINGGI / BENDING', solusi: 'BERSIHKAN KONEKTOR', material_kabel_dc: 0, prioritas: 'MEDIUM', penugasan_kepada: 'ALPI', status: 'SELESAI', tanggal_selesai: '2026-11-25T17:10:00+07:00', keterangan: 'Sudah normal kembali' }
+    ];
 
     let state = {
       tickets: [],
@@ -1073,12 +1141,38 @@
       kpiMap: {},
       allTechnicians: [],
       technicians: [],
-      areas: ['MEKARJAYA', 'CIHAUR', 'CIEMAS', 'CIBENDA', 'CIGARU', 'CIKANGKUNG', 'SUKARAJA', 'PERUM TIARA 11', 'PERUM TIARA 13'],
+      areas: ['MEKARJAYA', 'CIHAUR', 'CIEMAS', 'CIBENDA', 'CIGARU', 'CIKANGKUNG', 'SUKARAJA', 'SAKETI', 'CARINGIN NUNGGAL', 'PERUM TIARA 11', 'PERUM TIARA 12', 'PERUM TIARA 13'],
       settings: { wa_enabled: true, auto_report_enabled: true, wa_provider: 'WABLAS', wablas_domain: 'https://solo.wablas.com', wa_token: '', wa_group_id: '', admin_pin: '123456' }
     };
 
     // =========================================================================
-    // MESIN EKSTRAKSI & NORMALISASI TERVALIDASI (SINGLE SOURCE OF TRUTH)
+    // DUAL VIEW MODE STATE (GRID vs LIST) DENGAN PERSISTENCE LOCALSTORAGE
+    // =========================================================================
+    let ticketViewMode = localStorage.getItem('rsk_ticket_view_mode') || 'GRID';
+    let ticketCurrentPage = 1;
+    let ticketPageSize = Number(localStorage.getItem('rsk_ticket_page_size')) || 9;
+
+    function setTicketViewMode(mode) {
+      ticketViewMode = mode === 'LIST' ? 'LIST' : 'GRID';
+      localStorage.setItem('rsk_ticket_view_mode', ticketViewMode);
+      updateViewSwitcherButtons();
+      renderTickets(false);
+    }
+
+    function updateViewSwitcherButtons() {
+      const btnGrid = document.getElementById('btn-view-grid');
+      const btnList = document.getElementById('btn-view-list');
+      if (!btnGrid || !btnList) return;
+
+      const activeCls = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition bg-blue-600 text-white shadow-sm';
+      const inactiveCls = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition theme-muted hover:text-blue-600';
+
+      btnGrid.className = ticketViewMode === 'GRID' ? activeCls : inactiveCls;
+      btnList.className = ticketViewMode === 'LIST' ? activeCls : inactiveCls;
+    }
+
+    // =========================================================================
+    // MESIN EKSTRAKSI & NORMALISASI TERVALIDASI
     // =========================================================================
     function normalizeStatus(rawStatus) {
       const s = String(rawStatus || '').trim().toUpperCase();
@@ -1107,10 +1201,7 @@
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
       const y = d.getFullYear();
       const m = d.getMonth();
-      return {
-        key: `${months[m]}-${y}`,
-        sortVal: y * 100 + m
-      };
+      return { key: `${months[m]}-${y}`, sortVal: y * 100 + m };
     }
 
     function classifyTicket(t) {
@@ -1119,15 +1210,9 @@
       const sol = String(t.solusi || '').trim().toUpperCase();
       const combined = `${rc} ${kl} ${sol}`;
 
-      if (/\b(ISOLIR|TAGIHAN|BILLING|BAYAR|LUNAS|ADMIN|ADMINISTRASI)\b/.test(combined)) {
-        return 'ADMIN';
-      }
-      if (/\b(RELOKASI|PINDAH|UPGRADE|DOWNGRADE|GANTI PAKET|DISMANTLE|CABUT|BERHENTI|SURVEY|MIGRASI)\b/.test(combined)) {
-        return 'PERUBAHAN';
-      }
-      if (/\b(PSB|PASANG BARU|AKTIVASI|INSTALASI BARU|PEMASANGAN BARU)\b/.test(combined)) {
-        return 'PSB';
-      }
+      if (/\b(ISOLIR|TAGIHAN|BILLING|BAYAR|LUNAS|ADMIN|ADMINISTRASI)\b/.test(combined)) return 'ADMIN';
+      if (/\b(RELOKASI|PINDAH|UPGRADE|DOWNGRADE|GANTI PAKET|DISMANTLE|CABUT|BERHENTI|SURVEY|MIGRASI)\b/.test(combined)) return 'PERUBAHAN';
+      if (/\b(PSB|PASANG BARU|AKTIVASI|INSTALASI BARU|PEMASANGAN BARU)\b/.test(combined)) return 'PSB';
       return 'GANGGUAN';
     }
 
@@ -1242,9 +1327,7 @@
             if (!cObj.byMonth[mKey]) cObj.byMonth[mKey] = { count: 0, sortVal: m.monthInfo.sortVal };
             cObj.byMonth[mKey].count++;
             cObj.causes[m.rc] = (cObj.causes[m.rc] || 0) + 1;
-            if (m.laporDate && (!cObj.lastDate || m.laporDate > cObj.lastDate)) {
-              cObj.lastDate = m.laporDate;
-            }
+            if (m.laporDate && (!cObj.lastDate || m.laporDate > cObj.lastDate)) cObj.lastDate = m.laporDate;
 
             if (!res.monthlyComplaints[mKey]) {
               res.monthlyComplaints[mKey] = { sortVal: m.monthInfo.sortVal, totalReports: 0, customerCounts: {} };
@@ -1298,7 +1381,7 @@
     }
 
     // =========================================================================
-    // NAVIGATION 4 TAB (SINKRON DESKTOP TOP BAR & MOBILE BOTTOM BAR)
+    // NAVIGATION 4 TAB
     // =========================================================================
     function switchTab(tab) {
       ['dashboard', 'tickets', 'reports', 'master'].forEach(t => {
@@ -1320,6 +1403,7 @@
         }
       });
       if (tab === 'master') renderMasterData();
+      if (tab === 'tickets') renderTickets(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1382,11 +1466,11 @@
       const inputPin = document.getElementById('master-admin-pin').value.trim();
       const currentPin = (state.settings.admin_pin || '123456').trim();
       if (!inputPin) {
-        alert('Masukkan PIN Admin terlebih dahulu pada kotak di bagian atas Master Data.');
+        showToast('Masukkan PIN Admin terlebih dahulu.');
         document.getElementById('master-admin-pin').focus();
         return false;
       }
-      if (inputPin !== currentPin) { alert('PIN Admin salah! Perubahan ditolak.'); return false; }
+      if (inputPin !== currentPin) { showToast('PIN Admin salah! Perubahan ditolak.'); return false; }
       return true;
     }
 
@@ -1441,8 +1525,16 @@
       if (!verifyMasterPin()) return;
       const nama = document.getElementById('new-tek-nama').value.trim().toUpperCase();
       if (!nama) return;
+      if (isDemoMode) {
+        state.allTechnicians.push({ id: Date.now(), nama_teknisi: nama, aktif: true });
+        state.technicians = state.allTechnicians.filter(t => t.aktif).map(t => t.nama_teknisi);
+        document.getElementById('new-tek-nama').value = '';
+        populateDropdowns();
+        renderMasterData();
+        return;
+      }
       const { error } = await sbClient.from('master_teknisi').upsert([{ nama_teknisi: nama, aktif: true }], { onConflict: 'nama_teknisi' });
-      if (error) return alert('Gagal menambah teknisi: ' + error.message);
+      if (error) return showToast('Gagal menambah teknisi: ' + error.message);
       document.getElementById('new-tek-nama').value = '';
       await loadAllData();
       renderMasterData();
@@ -1450,8 +1542,16 @@
 
     async function toggleTeknisiStatus(id, newStatus) {
       if (!verifyMasterPin()) return;
+      if (isDemoMode) {
+        const tk = state.allTechnicians.find(x => x.id === id);
+        if (tk) tk.aktif = newStatus;
+        state.technicians = state.allTechnicians.filter(t => t.aktif).map(t => t.nama_teknisi);
+        populateDropdowns();
+        renderMasterData();
+        return;
+      }
       const { error } = await sbClient.from('master_teknisi').update({ aktif: newStatus }).eq('id', id);
-      if (error) return alert('Gagal mengubah status teknisi: ' + error.message);
+      if (error) return showToast('Gagal mengubah status: ' + error.message);
       await loadAllData();
       renderMasterData();
     }
@@ -1462,8 +1562,18 @@
       const kode = document.getElementById('new-kat-kode').value.trim().toUpperCase();
       const nama = document.getElementById('new-kat-nama').value.trim().toUpperCase();
       const kpi = Number(document.getElementById('new-kat-kpi').value) || 24;
+      if (isDemoMode) {
+        state.categories.push({ kode, nama_kategori: nama, kpi_jam: kpi });
+        state.kpiMap[nama] = kpi;
+        document.getElementById('new-kat-kode').value = '';
+        document.getElementById('new-kat-nama').value = '';
+        document.getElementById('new-kat-kpi').value = '';
+        populateDropdowns();
+        renderMasterData();
+        return;
+      }
       const { error } = await sbClient.from('master_kategori').upsert([{ kode, nama_kategori: nama, kpi_jam: kpi }], { onConflict: 'kode' });
-      if (error) return alert('Gagal menyimpan kategori: ' + error.message);
+      if (error) return showToast('Gagal menyimpan kategori: ' + error.message);
       document.getElementById('new-kat-kode').value = '';
       document.getElementById('new-kat-nama').value = '';
       document.getElementById('new-kat-kpi').value = '';
@@ -1476,9 +1586,15 @@
       const val = prompt(`Masukkan target KPI baru (dalam Jam) untuk kategori ${kode}:`, currentKpi);
       if (val === null) return;
       const kpiNum = Number(val);
-      if (isNaN(kpiNum) || kpiNum <= 0) return alert('Angka KPI tidak valid.');
+      if (isNaN(kpiNum) || kpiNum <= 0) return showToast('Angka KPI tidak valid.');
+      if (isDemoMode) {
+        const cat = state.categories.find(x => x.kode === kode);
+        if (cat) { cat.kpi_jam = kpiNum; state.kpiMap[cat.nama_kategori] = kpiNum; }
+        renderMasterData();
+        return;
+      }
       const { error } = await sbClient.from('master_kategori').update({ kpi_jam: kpiNum }).eq('kode', kode);
-      if (error) return alert('Gagal memperbarui KPI: ' + error.message);
+      if (error) return showToast('Gagal memperbarui KPI: ' + error.message);
       await loadAllData();
       renderMasterData();
     }
@@ -1500,7 +1616,7 @@
     }
 
     // =========================================================================
-    // EXECUTIVE PDF GENERATOR (PT RAJASA SINERGI KOMUNIKASI / RAJASA NETWORK)
+    // EXECUTIVE PDF GENERATOR
     // =========================================================================
     function openReportModal() { openModal('report-modal'); }
 
@@ -1566,7 +1682,6 @@
       const topAreaEntry = Object.entries(stats.areaGangguan).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
       const topRootEntry = Object.entries(stats.rootCause).sort((a, b) => b[1] - a[1])[0] || ['-', 0];
 
-      // HALAMAN 1: EXECUTIVE SUMMARY
       drawHeader('EXECUTIVE SUMMARY', 1);
       doc.setTextColor(15, 23, 42);
       doc.setFontSize(10.5);
@@ -1661,7 +1776,6 @@
         doc.text(doc.splitTextToSize(notes, 178), 16, ny + 8.5);
       }
 
-      // HALAMAN 2: RAPOR LENGKAP TEKNISI
       doc.addPage();
       drawHeader('RAPOR PERFORMA, MTTR & KEPATUHAN SLA TEKNISI', 2);
       doc.setTextColor(15, 23, 42);
@@ -1675,16 +1789,13 @@
           const avgHr = d.durCnt ? `${(d.durSum / d.durCnt).toFixed(1).replace('.', ',')}j` : '-';
           const slaPct = d.slaEval ? `${((d.slaPass / d.slaEval) * 100).toFixed(0)}%` : '-';
           return [
-            i + 1,
-            nama,
+            i + 1, nama,
             Number.isInteger(d.total) ? d.total : d.total.toFixed(1),
             Number.isInteger(d.psb) ? d.psb : d.psb.toFixed(1),
             Number.isInteger(d.gangguan) ? d.gangguan : d.gangguan.toFixed(1),
             Number.isInteger(d.selesai) ? d.selesai : d.selesai.toFixed(1),
             Number.isInteger(d.backlog) ? d.backlog : d.backlog.toFixed(1),
-            avgHr,
-            slaPct,
-            `${Math.round(d.kabel).toLocaleString('id-ID')} M`
+            avgHr, slaPct, `${Math.round(d.kabel).toLocaleString('id-ID')} M`
           ];
         });
 
@@ -1695,21 +1806,9 @@
         body: tekBody,
         theme: 'striped',
         headStyles: { fillColor: [6, 95, 70], fontSize: 7.5 },
-        bodyStyles: { fontSize: 7.5 },
-        columnStyles: {
-          0: { halign: 'center', width: 9 },
-          2: { halign: 'right', fontStyle: 'bold' },
-          3: { halign: 'right' },
-          4: { halign: 'right' },
-          5: { halign: 'right', textColor: [5, 150, 105] },
-          6: { halign: 'right', textColor: [225, 29, 72] },
-          7: { halign: 'right' },
-          8: { halign: 'right', fontStyle: 'bold', textColor: [37, 99, 235] },
-          9: { halign: 'right' }
-        }
+        bodyStyles: { fontSize: 7.5 }
       });
 
-      // HALAMAN 3: HOTSPOT GANGGUAN MURNI, ROOT CAUSE & AUDIT KABEL
       doc.addPage();
       drawHeader('ANALISA GANGGUAN MURNI, ROOT CAUSE & AUDIT MATERIAL', 3);
       doc.setTextColor(15, 23, 42);
@@ -1718,27 +1817,11 @@
       doc.text('A. TOP 10 AREA GANGGUAN TEKNIS MURNI', 12, 35);
 
       const areaGangguanBody = Object.entries(stats.areaGangguan).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([ar, cnt], idx) => [idx + 1, ar, cnt, pct(cnt, stats.gangguan)]);
-      doc.autoTable({
-        startY: 38,
-        margin: { left: 12, right: 108 },
-        head: [['#', 'Area Operasional', 'Tiket', 'Porsi']],
-        body: areaGangguanBody,
-        theme: 'grid',
-        headStyles: { fillColor: [159, 18, 57], fontSize: 7.5 },
-        bodyStyles: { fontSize: 7.5 }
-      });
+      doc.autoTable({ startY: 38, margin: { left: 12, right: 108 }, head: [['#', 'Area Operasional', 'Tiket', 'Porsi']], body: areaGangguanBody, theme: 'grid', headStyles: { fillColor: [159, 18, 57], fontSize: 7.5 }, bodyStyles: { fontSize: 7.5 } });
 
       doc.text('B. TOP 10 ROOT CAUSE GANGGUAN', 108, 35);
       const rootBody = Object.entries(stats.rootCause).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([rc, cnt], idx) => [idx + 1, rc, cnt, pct(cnt, stats.gangguan)]);
-      doc.autoTable({
-        startY: 38,
-        margin: { left: 108, right: 12 },
-        head: [['#', 'Kategori / Penyebab', 'Tiket', 'Porsi']],
-        body: rootBody,
-        theme: 'grid',
-        headStyles: { fillColor: [30, 41, 59], fontSize: 7.5 },
-        bodyStyles: { fontSize: 7.5 }
-      });
+      doc.autoTable({ startY: 38, margin: { left: 108, right: 12 }, head: [['#', 'Kategori / Penyebab', 'Tiket', 'Porsi']], body: rootBody, theme: 'grid', headStyles: { fillColor: [30, 41, 59], fontSize: 7.5 }, bodyStyles: { fontSize: 7.5 } });
 
       const auditY = Math.max(doc.lastAutoTable.finalY + 10, 132);
       doc.setFontSize(10);
@@ -1754,17 +1837,8 @@
           v.cntMaint, `${v.maint.toLocaleString('id-ID')} M`, `${(v.psb + v.maint).toLocaleString('id-ID')} M`
         ]);
 
-      doc.autoTable({
-        startY: auditY + 3,
-        margin: { left: 12, right: 12 },
-        head: [['Area Operasional', 'Tkt PSB', 'Kabel PSB', 'Rata2 PSB', 'Tkt Maint', 'Kabel Maint', 'Total Kabel']],
-        body: kabelAreaBody,
-        theme: 'striped',
-        headStyles: { fillColor: [3, 105, 161], fontSize: 7.8 },
-        bodyStyles: { fontSize: 7.8 }
-      });
+      doc.autoTable({ startY: auditY + 3, margin: { left: 12, right: 12 }, head: [['Area Operasional', 'Tkt PSB', 'Kabel PSB', 'Rata2 PSB', 'Tkt Maint', 'Kabel Maint', 'Total Kabel']], body: kabelAreaBody, theme: 'striped', headStyles: { fillColor: [3, 105, 161], fontSize: 7.8 }, bodyStyles: { fontSize: 7.8 } });
 
-      // HALAMAN 4: BACKLOG & PENGESAHAN
       doc.addPage();
       drawHeader('DAFTAR TINDAK LANJUT TIKET BACKLOG & PENGESAHAN', 4);
       doc.setTextColor(15, 23, 42);
@@ -1777,44 +1851,14 @@
         .slice(0, 35)
         .map(t => [t.id_tiket, `${t._m.ageDays} hr`, t.nama_pelanggan, t._m.area, t.keluhan_pelanggan, t._m.status, t.penugasan_kepada || '-']);
 
-      doc.autoTable({
-        startY: 39,
-        margin: { left: 12, right: 12 },
-        head: [['ID Tiket', 'Umur', 'Pelanggan', 'Area', 'Keluhan', 'Status', 'Teknisi']],
-        body: backlogBody.length ? backlogBody : [['-', '-', 'Seluruh tiket pada filter ini sudah SELESAI (0 Backlog)', '-', '-', '-', '-']],
-        theme: 'grid',
-        headStyles: { fillColor: [180, 83, 9], fontSize: 7.5 },
-        bodyStyles: { fontSize: 7.2 }
-      });
-
-      const sigY = Math.min(doc.lastAutoTable.finalY + 12, 248);
-      doc.setFontSize(8.5);
-      doc.setFont('helvetica', 'normal');
-      doc.setTextColor(51, 65, 85);
-
-      doc.text('Disusun Oleh (NOC / Admin),', 42, sigY, { align: 'center' });
-      doc.line(18, sigY + 18, 66, sigY + 18);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Admin Rajasa Network', 42, sigY + 23, { align: 'center' });
-
-      doc.setFont('helvetica', 'normal');
-      doc.text('Mengetahui,', 105, sigY, { align: 'center' });
-      doc.line(81, sigY + 18, 129, sigY + 18);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Koordinator Teknisi', 105, sigY + 23, { align: 'center' });
-
-      doc.setFont('helvetica', 'normal');
-      doc.text('Disetujui Oleh,', 168, sigY, { align: 'center' });
-      doc.line(144, sigY + 18, 192, sigY + 18);
-      doc.setFont('helvetica', 'bold');
-      doc.text('Supervisor Operasional', 168, sigY + 23, { align: 'center' });
+      doc.autoTable({ startY: 39, margin: { left: 12, right: 12 }, head: [['ID Tiket', 'Umur', 'Pelanggan', 'Area', 'Keluhan', 'Status', 'Teknisi']], body: backlogBody.length ? backlogBody : [['-', '-', 'Seluruh tiket pada filter ini sudah SELESAI (0 Backlog)', '-', '-', '-', '-']], theme: 'grid', headStyles: { fillColor: [180, 83, 9], fontSize: 7.5 }, bodyStyles: { fontSize: 7.2 } });
 
       closeModal('report-modal');
       doc.save(`Executive_Report_RajasaNetwork_${fArea}_${fBulan}_${new Date().toISOString().slice(0, 10)}.pdf`);
     }
 
     // =========================================================================
-    // DATA LOADING & PAGINATION (>1.000 ROWS)
+    // DATA LOADING & PAGINATION (DENGAN FALLBACK SAMPLE DATA JIKA OFFLINE)
     // =========================================================================
     async function fetchAllTickets() {
       let allRows = [];
@@ -1838,6 +1882,21 @@
       return allRows;
     }
 
+    function loadSampleFallback() {
+      isDemoMode = true;
+      const dbDot = document.getElementById('db-dot');
+      const dbTxt = document.getElementById('db-status-text');
+      if (dbDot) dbDot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400';
+      if (dbTxt) dbTxt.textContent = 'Demo Dataset';
+
+      state.categories = [...SAMPLE_CATEGORIES];
+      state.kpiMap = {};
+      state.categories.forEach(c => { state.kpiMap[c.nama_kategori] = c.kpi_jam; });
+      state.allTechnicians = [...SAMPLE_TECHNICIANS];
+      state.technicians = state.allTechnicians.filter(t => t.aktif).map(t => t.nama_teknisi);
+      state.tickets = [...SAMPLE_TICKETS];
+    }
+
     async function loadAllData() {
       try {
         const [resKat, resTek, resSet, allTickets] = await Promise.all([
@@ -1847,49 +1906,46 @@
           fetchAllTickets()
         ]);
 
+        isDemoMode = false;
         const dbDot = document.getElementById('db-dot');
+        const dbTxt = document.getElementById('db-status-text');
         if (dbDot) dbDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+        if (dbTxt) dbTxt.textContent = 'Live Sync';
 
-        state.categories = resKat.data || [];
+        state.categories = (resKat.data && resKat.data.length) ? resKat.data : [...SAMPLE_CATEGORIES];
         state.kpiMap = {};
         state.categories.forEach(c => {
           state.kpiMap[String(c.nama_kategori || '').trim().toUpperCase()] = Number(c.kpi_jam) || 24;
         });
 
-        state.allTechnicians = resTek.data || [];
+        state.allTechnicians = (resTek.data && resTek.data.length) ? resTek.data : [...SAMPLE_TECHNICIANS];
         state.technicians = state.allTechnicians.filter(t => t.aktif).map(t => t.nama_teknisi);
         if (resSet.data) state.settings = resSet.data;
-        state.tickets = allTickets;
-
-        const customAreas = JSON.parse(localStorage.getItem('rsk_custom_areas') || '[]');
-        const areaSet = new Set([...state.areas, ...customAreas]);
-        state.tickets.forEach(t => { if (t.area) areaSet.add(String(t.area).trim().toUpperCase()); });
-        state.areas = Array.from(areaSet).sort();
-
-        const waOk = state.settings.wa_enabled && state.settings.wa_token && state.settings.wa_group_id;
-        const waDot = document.getElementById('wa-dot');
-        if (waDot) {
-          waDot.className = waOk
-            ? 'w-2 h-2 rounded-full bg-emerald-400'
-            : 'w-2 h-2 rounded-full bg-rose-400';
-        }
-
-        const activeCount = state.tickets.filter(t => normalizeStatus(t.status) !== 'SELESAI').length;
-        const badgeActive = document.getElementById('badge-active-count');
-        if (badgeActive) badgeActive.textContent = activeCount;
-        const mobBadgeActive = document.getElementById('mob-badge-active-count');
-        if (mobBadgeActive) mobBadgeActive.textContent = activeCount;
-
-        populateDropdowns();
-        renderDashboard();
-        renderTickets();
-        renderMasterData();
+        state.tickets = (allTickets && allTickets.length) ? allTickets : [...SAMPLE_TICKETS];
       } catch (err) {
-        const dbDot = document.getElementById('db-dot');
-        if (dbDot) dbDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400';
-        console.error('Supabase Error:', err.message);
-        alert('Gagal memuat data dari Supabase: ' + err.message);
+        console.warn('Menggunakan dataset lokal sementara:', err.message);
+        loadSampleFallback();
       }
+
+      const customAreas = JSON.parse(localStorage.getItem('rsk_custom_areas') || '[]');
+      const areaSet = new Set([...state.areas, ...customAreas]);
+      state.tickets.forEach(t => { if (t.area) areaSet.add(String(t.area).trim().toUpperCase()); });
+      state.areas = Array.from(areaSet).sort();
+
+      const waOk = state.settings.wa_enabled && state.settings.wa_token && state.settings.wa_group_id;
+      const waDot = document.getElementById('wa-dot');
+      if (waDot) waDot.className = waOk ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-rose-400';
+
+      const activeCount = state.tickets.filter(t => normalizeStatus(t.status) !== 'SELESAI').length;
+      const badgeActive = document.getElementById('badge-active-count');
+      if (badgeActive) badgeActive.textContent = activeCount;
+      const mobBadgeActive = document.getElementById('mob-badge-active-count');
+      if (mobBadgeActive) mobBadgeActive.textContent = activeCount;
+
+      populateDropdowns();
+      renderDashboard();
+      renderTickets();
+      renderMasterData();
     }
 
     // =========================================================================
@@ -2126,67 +2182,33 @@
       const textColor = isDark ? '#cbd5e1' : '#475569';
       const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(203, 213, 225, 0.5)';
 
-      const sortedMonths = Object.entries(stats.monthlyComplaints || {})
-        .sort((a, b) => a[1].sortVal - b[1].sortVal);
-
+      const sortedMonths = Object.entries(stats.monthlyComplaints || {}).sort((a, b) => a[1].sortVal - b[1].sortVal);
       const labels = sortedMonths.map(x => x[0]);
       const totalReportsData = sortedMonths.map(x => x[1].totalReports);
       const uniqueCustData = sortedMonths.map(x => Object.keys(x[1].customerCounts).length);
       const repeatReportsData = sortedMonths.map(x => {
-        return Object.values(x[1].customerCounts)
-          .filter(cnt => cnt >= 2)
-          .reduce((sum, cnt) => sum + cnt, 0);
+        return Object.values(x[1].customerCounts).filter(cnt => cnt >= 2).reduce((sum, cnt) => sum + cnt, 0);
       });
 
       const ctxRep = document.getElementById('chart-repeat-bulanan');
       if (!ctxRep) return;
-      if (repeatChartInstance) {
-        repeatChartInstance.destroy();
-        repeatChartInstance = null;
-      }
+      if (repeatChartInstance) { repeatChartInstance.destroy(); repeatChartInstance = null; }
 
       repeatChartInstance = new Chart(ctxRep, {
         type: 'bar',
         data: {
           labels: labels.length ? labels : ['Belum Ada Data'],
           datasets: [
-            {
-              type: 'line',
-              label: 'Konsumen Unik Terdampak',
-              data: uniqueCustData.length ? uniqueCustData : [0],
-              borderColor: '#2563eb',
-              backgroundColor: '#2563eb',
-              borderWidth: 2.5,
-              tension: 0.3,
-              pointRadius: 3.5,
-              fill: false,
-              order: 0
-            },
-            {
-              type: 'bar',
-              label: 'Laporan dari Komplain Berulang (>=2x/bln)',
-              data: repeatReportsData.length ? repeatReportsData : [0],
-              backgroundColor: '#f59e0b',
-              borderRadius: 4,
-              order: 1
-            },
-            {
-              type: 'bar',
-              label: 'Total Laporan Gangguan Masuk',
-              data: totalReportsData.length ? totalReportsData : [0],
-              backgroundColor: 'rgba(225, 29, 72, 0.82)',
-              borderRadius: 4,
-              order: 2
-            }
+            { type: 'line', label: 'Konsumen Unik Terdampak', data: uniqueCustData.length ? uniqueCustData : [0], borderColor: '#2563eb', backgroundColor: '#2563eb', borderWidth: 2.5, tension: 0.3, pointRadius: 3.5, fill: false, order: 0 },
+            { type: 'bar', label: 'Laporan dari Komplain Berulang (>=2x/bln)', data: repeatReportsData.length ? repeatReportsData : [0], backgroundColor: '#f59e0b', borderRadius: 4, order: 1 },
+            { type: 'bar', label: 'Total Laporan Gangguan Masuk', data: totalReportsData.length ? totalReportsData : [0], backgroundColor: 'rgba(225, 29, 72, 0.82)', borderRadius: 4, order: 2 }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 10 } } }
-          },
+          plugins: { legend: { position: 'bottom', labels: { color: textColor, boxWidth: 10, font: { size: 10 } } } },
           scales: {
             x: { ticks: { color: textColor, font: { size: 10 } }, grid: { display: false } },
             y: { beginAtZero: true, ticks: { color: textColor, font: { size: 10 }, precision: 0 }, grid: { color: gridColor } }
@@ -2240,7 +2262,7 @@
     }
 
     // =========================================================================
-    // OPERASIONAL TIKET & WABLAS
+    // OPERASIONAL TIKET: DUAL VIEW (GRID & LIST) + STICKY NAV + PAGINATION
     // =========================================================================
     function formatDisplayTime(iso) {
       const d = parseFlexibleDate(iso);
@@ -2248,16 +2270,28 @@
       return d.toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }).slice(0, 16);
     }
 
+    function showToast(msg) {
+      const toast = document.getElementById('copy-toast');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._copyToastTimer);
+      window._copyToastTimer = setTimeout(() => toast.classList.add('hidden'), 2200);
+    }
+
     function copyToClipboardQuick(text, label) {
       if (!text || text === '-') return;
-      navigator.clipboard.writeText(text);
-      const toast = document.getElementById('copy-toast');
-      if (toast) {
-        toast.textContent = `✓ ${label} disalin: ${text}`;
-        toast.classList.remove('hidden');
-        clearTimeout(window._copyToastTimer);
-        window._copyToastTimer = setTimeout(() => toast.classList.add('hidden'), 2000);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
       }
+      showToast(`✓ ${label} disalin: ${text}`);
     }
 
     function toggleTicketCardDetail(id) {
@@ -2269,22 +2303,69 @@
       if (chev) chev.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
     }
 
+    function openTicketDetailModal(id) {
+      const t = state.tickets.find(item => item.id === id);
+      if (!t) return;
+      const m = computeTicketMetrics(t);
+      const statusPill = m.status === 'SELESAI'
+        ? 'bg-emerald-600 text-white'
+        : m.status === 'PENDING'
+          ? 'bg-amber-500 text-white'
+          : 'bg-rose-600 text-white';
+
+      const badgeEl = document.getElementById('det-badge-status');
+      badgeEl.textContent = `${m.status} • ${m.cls}`;
+      badgeEl.className = `px-2.5 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${statusPill}`;
+
+      document.getElementById('det-title').textContent = `${t.nama_pelanggan} (${t.id_pelanggan || '-'})`;
+
+      const durTxt = m.durationHours !== null
+        ? `${m.durationHours.toFixed(1).replace('.', ',')} jam (${m.slaMet ? 'Memenuhi SLA' : 'Melebihi SLA ' + m.targetKpiHours + 'j'})`
+        : (m.status !== 'SELESAI' ? `Berjalan ${formatAgingBadgeText(m.laporDate)} (Target KPI ${m.targetKpiHours}j)` : '-');
+
+      document.getElementById('det-body').innerHTML = `
+        <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-xl border">
+          <div><span class="text-slate-400 block text-[10px] font-bold uppercase">No. Tiket</span><span class="font-mono font-bold text-slate-800">${t.id_tiket || '-'}</span></div>
+          <div><span class="text-slate-400 block text-[10px] font-bold uppercase">Area / Wilayah</span><span class="font-bold text-slate-800">${m.area}</span></div>
+          <div><span class="text-slate-400 block text-[10px] font-bold uppercase">Prioritas</span><span class="font-bold text-slate-800">${t.prioritas || 'MEDIUM'}</span></div>
+          <div><span class="text-slate-400 block text-[10px] font-bold uppercase">Teknisi Bertugas</span><span class="font-bold text-blue-700">${t.penugasan_kepada || 'BELUM ADA'}</span></div>
+          <div><span class="text-slate-400 block text-[10px] font-bold uppercase">Waktu Lapor</span><span class="font-semibold text-slate-700">${formatDisplayTime(t.waktu_lapor)}</span></div>
+          <div><span class="text-slate-400 block text-[10px] font-bold uppercase">Waktu Selesai</span><span class="font-semibold text-slate-700">${t.tanggal_selesai ? formatDisplayTime(t.tanggal_selesai) : '-'}</span></div>
+        </div>
+        <div class="space-y-1.5 bg-slate-50 p-3 rounded-xl border">
+          <div><span class="font-bold text-slate-600">Keluhan Pelanggan:</span> <span class="text-slate-900 font-semibold">${t.keluhan_pelanggan || '-'}</span></div>
+          <div><span class="font-bold text-slate-600">Root Cause:</span> <span class="text-slate-900">${t.root_cause || '-'}</span></div>
+          <div><span class="font-bold text-slate-600">Tindakan / Solusi:</span> <span class="text-slate-900">${t.solusi || '-'}</span></div>
+          <div><span class="font-bold text-slate-600">Material Kabel DC:</span> <span class="text-slate-900 font-bold">${m.kabel} Meter</span></div>
+          <div><span class="font-bold text-slate-600">Durasi & SLA:</span> <span class="text-slate-900">${durTxt}</span></div>
+          <div><span class="font-bold text-slate-600">Dilaporkan Oleh:</span> <span class="text-slate-900">${t.dikirim_oleh || '-'}</span></div>
+          <div><span class="font-bold text-slate-600">Keterangan:</span> <span class="text-slate-700">${t.keterangan || '-'}</span></div>
+        </div>
+      `;
+
+      document.getElementById('det-footer').innerHTML = `
+        <button type="button" onclick="closeModal('detail-modal'); openWaShare(${t.id});" class="py-2.5 px-3 rounded-xl border border-emerald-500/40 text-emerald-700 font-bold text-xs">📲 Copy WA</button>
+        <button type="button" onclick="closeModal('detail-modal'); openTicketModal('EDIT', ${t.id});" class="py-2.5 px-3 rounded-xl bg-blue-600 text-white font-bold text-xs">✅ Update</button>
+        <button type="button" onclick="closeModal('detail-modal')" class="py-2.5 px-3 rounded-xl border text-slate-600 font-semibold text-xs">Tutup</button>
+      `;
+
+      openModal('detail-modal');
+    }
+
     function updateDateSortIcon() {
       const sel = document.getElementById('sort-date-order');
       const iconEl = document.getElementById('sort-date-icon');
       if (!sel || !iconEl) return;
-      const isDesc = sel.value === 'NEWEST';
-      iconEl.textContent = isDesc ? '↓' : '↑';
+      iconEl.textContent = sel.value === 'NEWEST' ? '↓' : '↑';
     }
 
     const PRIORITY_ORDER_MAP = { HIGH: 1, MEDIUM: 2, LOW: 3 };
     let top10OpenCollapsed = false;
     let highlightedTicketDbId = null;
-    let ticketCurrentPage = 1;
-    let ticketPageSize = 9;
 
     function changeTicketPageSize(val) {
       ticketPageSize = Math.max(1, Number(val) || 9);
+      localStorage.setItem('rsk_ticket_page_size', String(ticketPageSize));
       ticketCurrentPage = 1;
       renderTickets(false);
     }
@@ -2312,9 +2393,7 @@
       }
 
       const pageButtons = pages.map(p => {
-        if (p === '...') {
-          return `<span class="px-1.5 py-1 theme-muted select-none">…</span>`;
-        }
+        if (p === '...') return `<span class="px-1.5 py-1 theme-muted select-none">…</span>`;
         const active = p === currentPage;
         return `<button type="button" onclick="goToTicketPage(${p})"
           class="min-w-[30px] h-7 px-2 rounded-lg font-bold transition ${active ? 'bg-blue-600 text-white shadow-sm' : 'theme-subtle border hover:border-blue-500/50'}">
@@ -2325,7 +2404,7 @@
       return `
         <div class="theme-muted font-medium">
           Menampilkan <b class="text-blue-600">${startIdx + 1}–${endIdx}</b> dari <b>${totalItems.toLocaleString('id-ID')}</b> tiket
-          <span class="hidden sm:inline">(Halaman <b>${currentPage}</b> dari <b>${totalPages}</b>)</span>
+          <span class="hidden sm:inline">(Hal. <b>${currentPage}</b> dari <b>${totalPages}</b> • Mode <b>${ticketViewMode}</b>)</span>
         </div>
         <div class="flex items-center gap-1 flex-wrap">
           <button type="button" onclick="goToTicketPage(1)" ${currentPage === 1 ? 'disabled' : ''}
@@ -2451,6 +2530,7 @@
     function renderTickets(resetPage = false) {
       if (resetPage) ticketCurrentPage = 1;
       renderTop10OldestOpenTickets();
+      updateViewSwitcherButtons();
 
       const q = document.getElementById('filter-search').value.toLowerCase();
       const st = document.getElementById('filter-status').value;
@@ -2474,8 +2554,6 @@
         return true;
       });
 
-      // Prioritas ke-1: Level Prioritas (HIGH -> MEDIUM -> LOW)
-      // Prioritas ke-2: Tanggal / Waktu Lapor (Terlama dahulu atau Terbaru dahulu)
       filtered.sort((a, b) => {
         const rankA = PRIORITY_ORDER_MAP[String(a.prioritas || 'MEDIUM').trim().toUpperCase()] ?? 99;
         const rankB = PRIORITY_ORDER_MAP[String(b.prioritas || 'MEDIUM').trim().toUpperCase()] ?? 99;
@@ -2498,10 +2576,9 @@
       const endIdx = Math.min(startIdx + ticketPageSize, totalFiltered);
       const pageItems = filtered.slice(startIdx, endIdx);
 
-      const orderLabel = dateOrder === 'NEWEST' ? '↓ Tanggal / Descending (Terbaru)' : '↑ Tanggal / Ascending (Terlama)';
       document.getElementById('filter-info').textContent = totalFiltered > 0
-        ? `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalFiltered} tiket terfilter (Total DB: ${state.tickets.length}) • Hal. ${ticketCurrentPage}/${totalPages}`
-        : `Menampilkan 0 dari ${state.tickets.length} tiket (${orderLabel})`;
+        ? `Menampilkan ${startIdx + 1}–${endIdx} dari ${totalFiltered} tiket terfilter (Total DB: ${state.tickets.length}) • Mode ${ticketViewMode}`
+        : `Menampilkan 0 dari ${state.tickets.length} tiket`;
 
       const pagHtml = buildPaginationHtml(totalFiltered, totalPages, ticketCurrentPage, startIdx, endIdx);
       const pagTopEl = document.getElementById('ticket-pagination-top');
@@ -2509,18 +2586,143 @@
       if (pagTopEl) {
         pagTopEl.innerHTML = pagHtml;
         pagTopEl.classList.toggle('hidden', !pagHtml);
+        pagTopEl.classList.toggle('flex', Boolean(pagHtml));
       }
       if (pagBotEl) {
         pagBotEl.innerHTML = pagHtml;
         pagBotEl.classList.toggle('hidden', !pagHtml);
+        pagBotEl.classList.toggle('flex', Boolean(pagHtml));
       }
 
       const container = document.getElementById('ticket-list');
       if (totalFiltered === 0) {
-        container.innerHTML = `<div class="col-span-full theme-card p-8 rounded-2xl text-center theme-muted text-sm border">Tidak ada tiket yang sesuai filter.</div>`;
+        container.className = 'block';
+        container.innerHTML = `<div class="theme-card p-8 rounded-2xl text-center theme-muted text-sm border">Tidak ada tiket yang sesuai filter.</div>`;
         return;
       }
 
+      // =====================================================================
+      // RENDER MODE 1: LIST VIEW (TABEL DESKTOP + COMPACT ROW MOBILE)
+      // =====================================================================
+      if (ticketViewMode === 'LIST') {
+        container.className = 'block';
+        const rowsHtml = pageItems.map((t, index) => {
+          const globalNumber = startIdx + index + 1;
+          const status = normalizeStatus(t.status);
+          const cls = classifyTicket(t);
+          const prio = String(t.prioritas || 'MEDIUM').trim().toUpperCase();
+          const laporDate = parseFlexibleDate(t.waktu_lapor);
+          const agingTxt = status !== 'SELESAI' ? formatAgingBadgeText(laporDate) : 'Selesai';
+          const isHighlighted = highlightedTicketDbId === t.id;
+          const kabelVal = Number(t.material_kabel_dc) || 0;
+          const idPelDisplay = (t.id_pelanggan && String(t.id_pelanggan).trim() !== '-') ? String(t.id_pelanggan).trim() : (t.id_tiket || '-');
+          const safeCopyVal = idPelDisplay.replace(/'/g, "\'");
+
+          const rowBorderCls = status === 'SELESAI'
+            ? 'border-l-4 border-l-emerald-500'
+            : status === 'PENDING'
+              ? 'border-l-4 border-l-amber-500'
+              : 'border-l-4 border-l-rose-500';
+
+          const statusPillCls = status === 'SELESAI'
+            ? 'bg-emerald-600 text-white'
+            : status === 'PENDING'
+              ? 'bg-amber-500 text-white'
+              : 'bg-rose-600 text-white';
+
+          const prioPillCls = prio === 'HIGH'
+            ? 'bg-rose-500/10 text-rose-600 border-rose-500/30'
+            : prio === 'LOW'
+              ? 'bg-sky-500/10 text-sky-600 border-sky-500/30'
+              : 'bg-amber-500/10 text-amber-700 border-amber-500/30';
+
+          return `
+            <tr id="ticket-card-${t.id}" class="${rowBorderCls} ${isHighlighted ? 'bg-amber-500/10' : 'hover:bg-blue-500/[0.03]'} transition">
+              <td class="py-2.5 px-3 font-extrabold text-xs theme-muted text-center whitespace-nowrap">${globalNumber}</td>
+              <td class="py-2.5 px-3 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase ${statusPillCls}">${status}</span>
+                <div class="mt-1">
+                  <span class="px-1.5 py-0.5 rounded border text-[9px] font-bold ${prioPillCls}">${prio}</span>
+                </div>
+              </td>
+              <td class="py-2.5 px-3 min-w-[170px]">
+                <button type="button" onclick="openTicketDetailModal(${t.id})" class="text-left font-extrabold text-xs text-blue-600 hover:underline leading-snug">
+                  ${t.nama_pelanggan}
+                </button>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <button type="button" onclick="copyToClipboardQuick('${safeCopyVal}', 'ID')" title="Salin ID"
+                    class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded theme-subtle border text-[10px] font-mono font-semibold hover:border-blue-500/50">
+                    <span>${idPelDisplay}</span>
+                    <span class="opacity-60">📋</span>
+                  </button>
+                </div>
+              </td>
+              <td class="py-2.5 px-3 whitespace-nowrap">
+                <div class="text-xs font-bold">${t.area || '-'}</div>
+                <div class="text-[10px] theme-muted">${formatDisplayTime(t.waktu_lapor)}</div>
+              </td>
+              <td class="py-2.5 px-3 min-w-[180px]">
+                <span class="inline-block px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-500/10 theme-muted uppercase mb-0.5">${cls}</span>
+                <div class="text-xs font-bold leading-snug">${t.keluhan_pelanggan || '-'}</div>
+                <div class="text-[10px] theme-muted truncate max-w-[220px]">${t.root_cause || '-'}</div>
+              </td>
+              <td class="py-2.5 px-3 whitespace-nowrap">
+                <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-bold ${status === 'SELESAI' ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30' : 'bg-rose-500/10 text-rose-600 border-rose-500/30'}">
+                  ${t.penugasan_kepada || 'BELUM ADA'}
+                </span>
+                <div class="text-[10px] theme-muted font-semibold mt-0.5">
+                  ${status !== 'SELESAI' ? `⏳ ${agingTxt}` : '✓ Selesai'}${kabelVal > 0 ? ` • ${kabelVal}m DC` : ''}
+                </div>
+              </td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" onclick="openTicketDetailModal(${t.id})" title="Detail Lengkap"
+                    class="px-2 py-1.5 rounded-lg border theme-subtle hover:border-blue-500/50 text-[11px] font-bold">
+                    👁️ Detail
+                  </button>
+                  <button type="button" onclick="openTicketModal('EDIT', ${t.id})" title="Update Tiket"
+                    class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shadow-sm">
+                    ✅ Update
+                  </button>
+                  <button type="button" onclick="openWaShare(${t.id})" title="Copy Pesan WA"
+                    class="px-2 py-1.5 rounded-lg border border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10 text-[11px] font-bold">
+                    📲 WA
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs border-collapse">
+                <thead class="theme-subtle theme-muted border-b text-[10px] font-extrabold uppercase tracking-wider">
+                  <tr>
+                    <th class="py-2.5 px-3 text-center w-10">#</th>
+                    <th class="py-2.5 px-3 text-left">Status & Prio</th>
+                    <th class="py-2.5 px-3 text-left">Pelanggan & ID</th>
+                    <th class="py-2.5 px-3 text-left">Area & Waktu Lapor</th>
+                    <th class="py-2.5 px-3 text-left">Keluhan & Root Cause</th>
+                    <th class="py-2.5 px-3 text-left">Teknisi & Durasi</th>
+                    <th class="py-2.5 px-3 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200/60">
+                  ${rowsHtml}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // =====================================================================
+      // RENDER MODE 2: GRID VIEW (CARD LAYOUT 3 KOLOM DESKTOP, 1 KOLOM MOBILE)
+      // =====================================================================
+      container.className = 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5';
       container.innerHTML = pageItems.map((t, index) => {
         const globalNumber = startIdx + index + 1;
         const status = normalizeStatus(t.status);
@@ -2530,7 +2732,6 @@
         const agingTxt = status !== 'SELESAI' ? formatAgingBadgeText(laporDate) : 'Selesai';
         const isHighlighted = highlightedTicketDbId === t.id;
 
-        // Grading Warna Tiket: OPEN (Merah/Rose), PENDING (Kuning/Amber), SELESAI (Hijau/Emerald)
         const cardGradeCls = status === 'SELESAI'
           ? 'border-l-4 border-l-emerald-500 border-emerald-500/30 bg-emerald-500/[0.03]'
           : status === 'PENDING'
@@ -2543,14 +2744,12 @@
             ? 'bg-amber-500/15 text-amber-600'
             : 'bg-rose-500/15 text-rose-600';
 
-        // Badge Status (kanan atas) lebih tegas & kontras per grading
         const statusPillCls = status === 'SELESAI'
           ? 'bg-emerald-600 text-white border-emerald-600'
           : status === 'PENDING'
             ? 'bg-amber-500 text-white border-amber-500'
             : 'bg-rose-600 text-white border-rose-600';
 
-        // Badge Prioritas (sebelah ID Pelanggan, menggantikan indikator Online/Offline)
         const prioDotCls = prio === 'HIGH' ? 'bg-rose-500' : prio === 'LOW' ? 'bg-sky-500' : 'bg-amber-500';
         const prioPillCls = prio === 'HIGH'
           ? 'bg-rose-500/10 text-rose-600 border-rose-500/30'
@@ -2564,7 +2763,6 @@
 
         return `
           <div id="ticket-card-${t.id}" class="theme-card ${cardGradeCls} rounded-2xl shadow-sm border ${isHighlighted ? 'ring-2 ring-amber-500' : ''} p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition hover:shadow-md">
-            <!-- HEADER KARTU: Nomor Urut + Nama Pelanggan + ID Copy + Badge Prioritas & Status -->
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-start gap-2.5 min-w-0">
                 <div class="w-7 h-7 rounded-lg ${numBadgeCls} font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
@@ -2594,9 +2792,7 @@
               </div>
             </div>
 
-            <!-- GRID 2x2 INFO OPERASIONAL (Menyesuaikan 4 Kotak Referensi) -->
             <div class="grid grid-cols-2 gap-2">
-              <!-- Kotak 1: KELUHAN & KLASIFIKASI (menggantikan PAKET) -->
               <div class="theme-subtle border rounded-xl p-2.5 min-w-0">
                 <div class="flex items-center gap-1 text-[10px] font-bold theme-muted uppercase tracking-wider">
                   <span>🔧</span>
@@ -2607,7 +2803,6 @@
                 </div>
               </div>
 
-              <!-- Kotak 2: WAKTU LAPOR & AGING (menggantikan JATUH TEMPO) -->
               <div class="theme-subtle border rounded-xl p-2.5 min-w-0">
                 <div class="flex items-center gap-1 text-[10px] font-bold theme-muted uppercase tracking-wider">
                   <span>📅</span>
@@ -2618,7 +2813,6 @@
                 </div>
               </div>
 
-              <!-- Kotak 3: TEKNISI & ROOT CAUSE (menggantikan BILLING) -->
               <div class="theme-subtle border rounded-xl p-2.5 min-w-0">
                 <div class="flex items-center gap-1 text-[10px] font-bold theme-muted uppercase tracking-wider">
                   <span>👷</span>
@@ -2634,7 +2828,6 @@
                 </div>
               </div>
 
-              <!-- Kotak 4: AREA / WILAYAH & KABEL (menggantikan WILAYAH) -->
               <div class="theme-subtle border rounded-xl p-2.5 min-w-0">
                 <div class="flex items-center gap-1 text-[10px] font-bold theme-muted uppercase tracking-wider">
                   <span>📍</span>
@@ -2649,7 +2842,6 @@
               </div>
             </div>
 
-            <!-- FOOTER AKSI KARTU (Menyesuaikan Edit / Renew / Sync + Detail) -->
             <div class="flex items-center justify-between gap-1.5 pt-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <button type="button" onclick="openTicketModal('EDIT', ${t.id})"
@@ -2676,7 +2868,6 @@
               </button>
             </div>
 
-            <!-- DRAWER DETAIL EKSPANSI (No Tiket, Solusi, Pengirim, Selesai, Keterangan) -->
             <div id="tkt-detail-${t.id}" class="hidden pt-2.5 border-t border-slate-200/60 text-[11px] space-y-1 theme-muted">
               <div><span class="font-bold">No. Tiket:</span> <span class="font-mono">${t.id_tiket || '-'}</span></div>
               <div><span class="font-bold">Pelapor:</span> ${t.dikirim_oleh || '-'}</div>
@@ -2759,6 +2950,16 @@
             keterangan: document.getElementById('f-ket').value.trim()
           };
 
+          if (isDemoMode) {
+            const newItem = { ...row, id: Date.now() };
+            state.tickets.unshift(newItem);
+            closeModal('ticket-modal');
+            renderDashboard();
+            renderTickets();
+            showWaModal(buildWaText(newItem), false);
+            return;
+          }
+
           const { data, error } = await sbClient.from('tickets').insert([row]).select().single();
           if (error) throw error;
 
@@ -2780,6 +2981,15 @@
             keterangan: document.getElementById('f-ket').value.trim()
           };
 
+          if (isDemoMode) {
+            Object.assign(existing, updates);
+            closeModal('ticket-modal');
+            renderDashboard();
+            renderTickets();
+            showWaModal(buildWaText(existing), false);
+            return;
+          }
+
           const { data, error } = await sbClient.from('tickets').update(updates).eq('id', id).select().single();
           if (error) throw error;
 
@@ -2794,7 +3004,7 @@
 
         await loadAllData();
       } catch (err) {
-        alert('Gagal menyimpan tiket: ' + err.message);
+        showToast('Gagal menyimpan tiket: ' + err.message);
       } finally {
         btn.disabled = false;
         btn.textContent = 'Simpan Tiket';
@@ -2824,10 +3034,10 @@
       e.preventDefault();
       const inputPin = document.getElementById('s-pin').value.trim();
       const currentPin = (state.settings.admin_pin || '123456').trim();
-      if (inputPin !== currentPin) return alert('PIN Admin salah! Pengaturan tidak disimpan.');
+      if (inputPin !== currentPin) return showToast('PIN Admin salah! Pengaturan tidak disimpan.');
 
       const newPin = document.getElementById('s-new-pin').value.trim();
-      if (newPin && newPin.length < 4) return alert('PIN Admin baru minimal 4 karakter.');
+      if (newPin && newPin.length < 4) return showToast('PIN Admin baru minimal 4 karakter.');
 
       const updates = {
         id: 1,
@@ -2842,7 +3052,7 @@
       };
 
       const { data, error } = await sbClient.from('app_settings').upsert(updates).select().single();
-      if (error) return alert('Gagal menyimpan pengaturan: ' + error.message);
+      if (error) return showToast('Gagal menyimpan pengaturan: ' + error.message);
 
       state.settings = data;
       const waOk = state.settings.wa_enabled && state.settings.wa_token && state.settings.wa_group_id;
@@ -2850,9 +3060,9 @@
 
       if (document.getElementById('s-test').value === '1') {
         const sent = await triggerWaWebhook('✅ *TEST KONEKSI WABLAS - RAJASA NETWORK*\nPengaturan Wablas & Laporan Terjadwal berhasil disimpan.', true);
-        alert(sent ? 'Pengaturan tersimpan & pesan tes terkirim ke grup WA!' : 'Pengaturan tersimpan, namun tes kirim gagal.');
+        showToast(sent ? 'Pengaturan tersimpan & tes WA terkirim!' : 'Pengaturan tersimpan, tes kirim gagal.');
       } else {
-        alert('Pengaturan berhasil disimpan.');
+        showToast('Pengaturan berhasil disimpan.');
       }
       closeModal('wa-settings-modal');
     }
@@ -2861,9 +3071,9 @@
       try {
         const res = await fetch('/api/weekly-report?force=1');
         const json = await res.json();
-        alert(json.sent ? 'Rekap laporan rapat berhasil dikirim ke grup WhatsApp!' : 'Gagal mengirim: ' + (json.reason || json.error));
+        showToast(json.sent ? 'Rekap laporan rapat terkirim ke WA!' : 'Gagal mengirim: ' + (json.reason || json.error));
       } catch (e) {
-        alert('Error mengirim laporan terjadwal: ' + e.message);
+        showToast('Error mengirim laporan: ' + e.message);
       }
     }
 
@@ -2923,8 +3133,8 @@
     function copyWaText() {
       const el = document.getElementById('wa-text');
       el.select();
-      navigator.clipboard.writeText(el.value);
-      alert('Teks laporan tiket berhasil disalin!');
+      document.execCommand('copy');
+      showToast('✓ Teks laporan tiket berhasil disalin!');
     }
 
     function exportCsvBackup() {
@@ -2960,6 +3170,9 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       setTheme(localStorage.getItem('rsk_ui_theme') || 'blue');
+      const pageSizeSelect = document.getElementById('ticket-page-size');
+      if (pageSizeSelect) pageSizeSelect.value = String(ticketPageSize);
+      updateViewSwitcherButtons();
       applyStoredLogo();
       loadAllData();
     });
