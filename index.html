@@ -617,7 +617,7 @@
         <button onclick="exportCsvBackup()" class="text-blue-600 hover:underline font-semibold">⬇ Unduh CSV</button>
       </div>
 
-      <div id="ticket-list" class="space-y-2.5"></div>
+      <div id="ticket-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
     </section>
 
     <!-- ===================================================================== -->
@@ -2233,6 +2233,27 @@
       return d.toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }).slice(0, 16);
     }
 
+    function copyToClipboardQuick(text, label) {
+      if (!text || text === '-') return;
+      navigator.clipboard.writeText(text);
+      const toast = document.getElementById('copy-toast');
+      if (toast) {
+        toast.textContent = `✓ ${label} disalin: ${text}`;
+        toast.classList.remove('hidden');
+        clearTimeout(window._copyToastTimer);
+        window._copyToastTimer = setTimeout(() => toast.classList.add('hidden'), 2000);
+      }
+    }
+
+    function toggleTicketCardDetail(id) {
+      const el = document.getElementById('tkt-detail-' + id);
+      const chev = document.getElementById('tkt-chev-' + id);
+      if (!el) return;
+      const isHidden = el.classList.contains('hidden');
+      el.classList.toggle('hidden', !isHidden);
+      if (chev) chev.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+
     function updateDateSortIcon() {
       const sel = document.getElementById('sort-date-order');
       const iconEl = document.getElementById('sort-date-icon');
@@ -2385,7 +2406,7 @@
 
       const container = document.getElementById('ticket-list');
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="theme-card p-8 rounded-2xl text-center theme-muted text-sm border">Tidak ada tiket yang sesuai filter.</div>`;
+        container.innerHTML = `<div class="col-span-full theme-card p-8 rounded-2xl text-center theme-muted text-sm border">Tidak ada tiket yang sesuai filter.</div>`;
         return;
       }
 
@@ -2394,43 +2415,156 @@
         const cls = classifyTicket(t);
         const prio = String(t.prioritas || 'MEDIUM').trim().toUpperCase();
         const laporDate = parseFlexibleDate(t.waktu_lapor);
-        const agingTxt = status !== 'SELESAI' ? formatAgingBadgeText(laporDate) : '';
-        const badge = status === 'OPEN' ? 'bg-rose-500/15 text-rose-600' :
-                      status === 'PENDING' ? 'bg-amber-500/15 text-amber-600' : 'bg-emerald-500/15 text-emerald-600';
-        const prioBadge = prio === 'HIGH' ? 'bg-rose-600 text-white' :
-                          prio === 'LOW' ? 'bg-slate-500/15 text-slate-600' : 'bg-amber-500/15 text-amber-700';
+        const agingTxt = status !== 'SELESAI' ? formatAgingBadgeText(laporDate) : 'Selesai';
         const isHighlighted = highlightedTicketDbId === t.id;
 
+        // Warna aksen garis kiri (sesuai kartu referensi: emerald untuk selesai, amber untuk pending, rose untuk open)
+        const leftBorderCls = status === 'SELESAI'
+          ? 'border-l-4 border-l-emerald-500'
+          : status === 'PENDING'
+            ? 'border-l-4 border-l-amber-500'
+            : 'border-l-4 border-l-rose-500';
+
+        // Badge Status (kanan atas)
+        const statusPillCls = status === 'SELESAI'
+          ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/40'
+          : status === 'PENDING'
+            ? 'bg-amber-500/10 text-amber-600 border-amber-500/40'
+            : 'bg-rose-500/10 text-rose-600 border-rose-500/40';
+
+        // Badge Prioritas (sebelah ID Pelanggan, menggantikan indikator Online/Offline)
+        const prioDotCls = prio === 'HIGH' ? 'bg-rose-500' : prio === 'LOW' ? 'bg-sky-500' : 'bg-amber-500';
+        const prioPillCls = prio === 'HIGH'
+          ? 'bg-rose-500/10 text-rose-600 border-rose-500/30'
+          : prio === 'LOW'
+            ? 'bg-sky-500/10 text-sky-600 border-sky-500/30'
+            : 'bg-amber-500/10 text-amber-700 border-amber-500/30';
+
+        const idPelDisplay = (t.id_pelanggan && String(t.id_pelanggan).trim() !== '-') ? String(t.id_pelanggan).trim() : (t.id_tiket || '-');
+        const safeCopyVal = idPelDisplay.replace(/'/g, "\'");
+        const kabelVal = Number(t.material_kabel_dc) || 0;
+
         return `
-          <div id="ticket-card-${t.id}" class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border ${isHighlighted ? 'ring-2 ring-amber-500' : ''} flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div class="space-y-1">
-              <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span class="text-[11px] font-extrabold theme-muted">#${index + 1}</span>
-                <span class="px-2 py-0.5 rounded-md text-xs font-bold ${badge}">${status}</span>
-                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${prioBadge}">${prio}</span>
-                <span class="text-xs font-mono theme-muted">${t.id_tiket}</span>
-                <span class="text-xs theme-subtle px-2 py-0.5 rounded-md font-semibold border">${t.area}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-600 font-bold">${cls}</span>
-                ${agingTxt ? `<span class="text-[10px] px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-600 font-bold">⏳ ${agingTxt}</span>` : ''}
+          <div id="ticket-card-${t.id}" class="theme-card ${leftBorderCls} rounded-2xl shadow-sm border ${isHighlighted ? 'ring-2 ring-amber-500' : ''} p-3.5 sm:p-4 flex flex-col justify-between gap-3 transition hover:shadow-md">
+            <!-- HEADER KARTU: Nomor Urut + Nama Pelanggan + ID Copy + Badge Prioritas & Status -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-600 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">
+                  ${index + 1}
+                </div>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-sm leading-snug truncate" title="${t.nama_pelanggan}">${t.nama_pelanggan}</div>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                    <button type="button" onclick="copyToClipboardQuick('${safeCopyVal}', 'ID')" title="Salin ID"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md theme-subtle border text-[11px] font-mono font-semibold hover:border-blue-500/50 transition">
+                      <span class="opacity-70">🪪</span>
+                      <span class="truncate max-w-[115px]">${idPelDisplay}</span>
+                      <span class="opacity-60 text-[10px]">📋</span>
+                    </button>
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold ${prioPillCls}">
+                      <span class="w-1.5 h-1.5 rounded-full ${prioDotCls}"></span>
+                      ${prio}
+                    </span>
+                  </div>
+                </div>
               </div>
-              <div class="font-bold text-sm sm:text-base">${t.nama_pelanggan} <span class="font-normal text-xs theme-muted">(${t.id_pelanggan || 'Non-ID'})</span></div>
-              <div class="text-xs theme-muted leading-relaxed">
-                <span class="font-semibold">Keluhan:</span> ${t.keluhan_pelanggan} &bull;
-                <span class="font-semibold">Root Cause:</span> ${t.root_cause || '-'}
-                ${t.solusi ? ` &bull; <span class="font-semibold">Solusi:</span> ${t.solusi}` : ''}
-              </div>
-              <div class="text-xs theme-muted">
-                Lapor: ${formatDisplayTime(t.waktu_lapor)} &bull; Teknisi: <strong>${t.penugasan_kepada || '-'}</strong>
-                ${Number(t.material_kabel_dc) > 0 ? ` &bull; Kabel: <strong class="text-blue-600">${t.material_kabel_dc}m</strong>` : ''}
+
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="px-2.5 py-1 rounded-lg border text-[10px] font-extrabold tracking-wide uppercase ${statusPillCls}">
+                  ${status}
+                </span>
               </div>
             </div>
-            <div class="grid grid-cols-2 md:flex gap-2 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-200/50">
-              <button onclick="openWaShare(${t.id})" class="px-3 py-2 md:py-1.5 rounded-xl border border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10 text-xs font-semibold text-center">
-                Copy WA
+
+            <!-- GRID 2x2 INFO OPERASIONAL (Menyesuaikan 4 Kotak Referensi) -->
+            <div class="grid grid-cols-2 gap-2">
+              <!-- Kotak 1: KELUHAN & KLASIFIKASI (menggantikan PAKET) -->
+              <div class="theme-subtle border rounded-xl p-2.5 min-w-0">
+                <div class="flex items-center gap-1 text-[10px] font-bold theme-muted uppercase tracking-wider">
+                  <span>🔧</span>
+                  <span>KELUHAN (${cls})</span>
+                </div>
+                <div class="text-xs font-extrabold mt-1 truncate" title="${t.keluhan_pelanggan || '-'}">
+                  ${t.keluhan_pelanggan || '-'}
+                </div>
+              </div>
+
+              <!-- Kotak 2: WAKTU LAPOR & AGING (menggantikan JATUH TEMPO) -->
+              <div class="theme-subtle border rounded-xl p-2.5 min-w-0">
+                <div class="flex items-center gap-1 text-[10px] font-bold theme-muted uppercase tracking-wider">
+                  <span>📅</span>
+                  <span>WAKTU LAPOR</span>
+                </div>
+                <div class="text-xs font-extrabold mt-1 truncate" title="${formatDisplayTime(t.waktu_lapor)}">
+                  ${formatDisplayTime(t.waktu_lapor)}
+                </div>
+              </div>
+
+              <!-- Kotak 3: TEKNISI & ROOT CAUSE (menggantikan BILLING) -->
+              <div class="theme-subtle border rounded-xl p-2.5 min-w-0">
+                <div class="flex items-center gap-1 text-[10px] font-bold theme-muted uppercase tracking-wider">
+                  <span>👷</span>
+                  <span>TEKNISI & CAUSE</span>
+                </div>
+                <div class="mt-1 flex flex-wrap items-center gap-1">
+                  <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-bold ${status === 'SELESAI' ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30' : 'bg-rose-500/10 text-rose-600 border-rose-500/30'} truncate max-w-full" title="${t.penugasan_kepada || 'Belum ditugaskan'}">
+                    ${t.penugasan_kepada || 'BELUM ADA'}
+                  </span>
+                </div>
+                <div class="text-[10px] theme-muted font-semibold mt-1 truncate" title="${t.root_cause || '-'}">
+                  ${t.root_cause || '-'}
+                </div>
+              </div>
+
+              <!-- Kotak 4: AREA / WILAYAH & KABEL (menggantikan WILAYAH) -->
+              <div class="theme-subtle border rounded-xl p-2.5 min-w-0">
+                <div class="flex items-center gap-1 text-[10px] font-bold theme-muted uppercase tracking-wider">
+                  <span>📍</span>
+                  <span>WILAYAH / AREA</span>
+                </div>
+                <div class="text-xs font-extrabold mt-1 truncate" title="${t.area || '-'}">
+                  ${t.area || '-'}
+                </div>
+                <div class="text-[10px] theme-muted font-semibold mt-0.5 truncate">
+                  ${status !== 'SELESAI' ? `⏳ ${agingTxt}` : '✓ Selesai'}${kabelVal > 0 ? ` • ${kabelVal}m DC` : ''}
+                </div>
+              </div>
+            </div>
+
+            <!-- FOOTER AKSI KARTU (Menyesuaikan Edit / Renew / Sync + Detail) -->
+            <div class="flex items-center justify-between gap-1.5 pt-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" onclick="openTicketModal('EDIT', ${t.id})"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border theme-subtle hover:border-blue-500/50 text-xs font-bold transition">
+                  <span>📝</span>
+                  <span>Edit</span>
+                </button>
+                <button type="button" onclick="openTicketModal('EDIT', ${t.id})"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+                  <span>✅</span>
+                  <span>Update</span>
+                </button>
+                <button type="button" onclick="openWaShare(${t.id})"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-500/40 text-emerald-600 hover:bg-emerald-500/10 text-xs font-bold transition">
+                  <span>📲</span>
+                  <span>Copy WA</span>
+                </button>
+              </div>
+
+              <button type="button" onclick="toggleTicketCardDetail(${t.id})"
+                class="inline-flex items-center gap-1 text-xs font-semibold theme-muted hover:text-blue-600 px-1.5 py-1 transition">
+                <span>Detail</span>
+                <span id="tkt-chev-${t.id}" class="inline-block transition-transform duration-200">⌄</span>
               </button>
-              <button onclick="openTicketModal('EDIT', ${t.id})" class="px-3.5 py-2 md:py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold text-center shadow-sm">
-                Update
-              </button>
+            </div>
+
+            <!-- DRAWER DETAIL EKSPANSI (No Tiket, Solusi, Pengirim, Selesai, Keterangan) -->
+            <div id="tkt-detail-${t.id}" class="hidden pt-2.5 border-t border-slate-200/60 text-[11px] space-y-1 theme-muted">
+              <div><span class="font-bold">No. Tiket:</span> <span class="font-mono">${t.id_tiket || '-'}</span></div>
+              <div><span class="font-bold">Pelapor:</span> ${t.dikirim_oleh || '-'}</div>
+              <div><span class="font-bold">Tindakan / Solusi:</span> ${t.solusi || '-'}</div>
+              ${t.tanggal_selesai ? `<div><span class="font-bold">Waktu Selesai:</span> ${formatDisplayTime(t.tanggal_selesai)}</div>` : ''}
+              ${t.keterangan ? `<div><span class="font-bold">Keterangan:</span> ${t.keterangan}</div>` : ''}
             </div>
           </div>
         `;
@@ -2712,5 +2846,6 @@
       loadAllData();
     });
   </script>
+  <div id="copy-toast" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-lg border border-slate-700"></div>
 </body>
 </html>
