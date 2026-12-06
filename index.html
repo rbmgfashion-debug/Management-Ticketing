@@ -618,21 +618,21 @@
           <div class="flex items-center gap-1.5">
             <label for="ticket-page-size" class="font-semibold">Per Halaman:</label>
             <select id="ticket-page-size" onchange="changeTicketPageSize(this.value)" class="theme-subtle border rounded-lg px-2 py-1 text-xs font-bold focus:outline-none">
+              <option value="9" selected>9</option>
               <option value="12">12</option>
-              <option value="24" selected>24</option>
+              <option value="24">24</option>
               <option value="48">48</option>
-              <option value="96">96</option>
             </select>
           </div>
           <button onclick="exportCsvBackup()" class="text-blue-600 hover:underline font-semibold">⬇ Unduh CSV</button>
         </div>
       </div>
 
-      <div id="ticket-pagination-top" class="hidden flex flex-wrap items-center justify-between gap-2 theme-card px-3 py-2 rounded-xl border shadow-sm text-xs"></div>
+      <div id="ticket-pagination-top" class="hidden flex-wrap items-center justify-between gap-2 theme-card px-3.5 py-2.5 rounded-xl border-2 border-blue-500/30 shadow-sm text-xs"></div>
 
       <div id="ticket-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
 
-      <div id="ticket-pagination-bottom" class="hidden flex flex-wrap items-center justify-between gap-2 theme-card px-3.5 py-2.5 rounded-2xl border shadow-sm text-xs"></div>
+      <div id="ticket-pagination-bottom" class="hidden flex-wrap items-center justify-between gap-2 theme-card px-3.5 py-3 rounded-2xl border-2 border-blue-500/30 shadow-sm text-xs"></div>
     </section>
 
     <!-- ===================================================================== -->
@@ -2281,10 +2281,10 @@
     let top10OpenCollapsed = false;
     let highlightedTicketDbId = null;
     let ticketCurrentPage = 1;
-    let ticketPageSize = 24;
+    let ticketPageSize = 9;
 
     function changeTicketPageSize(val) {
-      ticketPageSize = Math.max(6, Number(val) || 24);
+      ticketPageSize = Math.max(1, Number(val) || 9);
       ticketCurrentPage = 1;
       renderTickets(false);
     }
