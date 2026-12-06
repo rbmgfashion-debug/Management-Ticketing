@@ -311,7 +311,7 @@
           <div id="d-psb-sub" class="text-[10px] sm:text-xs theme-muted font-medium mt-0.5 leading-snug">Rasio: 0,0%</div>
         </div>
 
-        <div class="theme-card p-3 sm:p-4 rounded-2xl shadow-sm border border-t-4 border-t-rose-500">
+        <div data-dash-scope="MAINTENANCE" class="theme-card p-3 sm:p-4 rounded-2xl shadow-sm border border-t-4 border-t-rose-500">
           <div class="flex flex-wrap items-center justify-between gap-1">
             <span class="text-[10px] sm:text-xs font-bold theme-muted uppercase">⚠️ Gangguan</span>
             <span class="text-[9px] sm:text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-500">MAINT</span>
@@ -349,7 +349,7 @@
       <!-- ===================================================================== -->
       <!-- PANEL: TREN KONSUMEN SERING KOMPLAIN GANGGUAN (PER BULAN)             -->
       <!-- ===================================================================== -->
-      <div class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border space-y-3 border-t-4 border-t-rose-600">
+      <div data-dash-scope="MAINTENANCE" class="theme-card p-3.5 sm:p-4 rounded-2xl shadow-sm border space-y-3 border-t-4 border-t-rose-600">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
           <div>
             <h3 class="text-xs font-bold uppercase flex flex-wrap items-center gap-1.5">
@@ -403,7 +403,7 @@
 
       <!-- Tabel Rekapitulasi Baris 1 -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
+        <div data-dash-scope="MAINTENANCE" class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top 5 Area Gangguan Teknis Murni</div>
           <div class="overflow-x-auto">
             <table class="w-full text-xs">
@@ -419,7 +419,7 @@
           </div>
         </div>
 
-        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
+        <div data-dash-scope="MAINTENANCE" class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top 5 Root Cause Gangguan</div>
           <div class="overflow-x-auto">
             <table class="w-full text-xs">
@@ -435,7 +435,7 @@
           </div>
         </div>
 
-        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
+        <div data-dash-scope="ALL,MAINTENANCE" class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-slate-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">4 Klasifikasi Layanan & Status</div>
           <div class="overflow-x-auto">
             <table class="w-full text-xs">
@@ -454,7 +454,7 @@
 
       <!-- Tabel Rekapitulasi Baris 2 -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <div class="theme-card rounded-2xl shadow-sm border overflow-hidden">
+        <div data-dash-scope="ALL,PSB" class="theme-card rounded-2xl shadow-sm border overflow-hidden">
           <div class="bg-indigo-800 text-white px-3.5 py-2.5 text-xs font-bold uppercase">Top Area Aktivasi (PSB)</div>
           <div class="overflow-x-auto">
             <table class="w-full text-xs">
@@ -513,12 +513,12 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
-          <div class="theme-subtle p-3 rounded-xl border">
+          <div data-dash-scope="ALL,PSB" class="theme-subtle p-3 rounded-xl border">
             <div class="text-[11px] font-bold theme-muted">🔌 KABEL DC - AKTIVASI (PSB)</div>
             <div id="k-psb-m" class="text-lg font-extrabold text-blue-600 mt-0.5">0 M</div>
             <div id="k-psb-sub" class="text-[11px] theme-muted mt-0.5">Terisi Kabel: 0 tkt | Rata2: 0,0 M/Tkt</div>
           </div>
-          <div class="theme-subtle p-3 rounded-xl border">
+          <div data-dash-scope="ALL,MAINTENANCE" class="theme-subtle p-3 rounded-xl border">
             <div class="text-[11px] font-bold theme-muted">🛠️ KABEL DC - MAINTENANCE & PERUBAHAN</div>
             <div id="k-maint-m" class="text-lg font-extrabold text-amber-600 mt-0.5">0 M</div>
             <div id="k-maint-sub" class="text-[11px] theme-muted mt-0.5">Terisi Kabel: 0 tkt | Rata2: 0,0 M/Tkt</div>
@@ -2736,6 +2736,7 @@
       const _origRenderDashboard = window.renderDashboard;
       if (typeof _origRenderDashboard === 'function') {
         window.renderDashboard = function () {
+          applySubDashboardVisibility();
           _origRenderDashboard.apply(this, arguments);
           renderSummariesBrief();
         };
@@ -2745,6 +2746,18 @@
 
     <script>
       window.activeSubDashboardMode = window.activeSubDashboardMode || 'ALL';
+      
+      function applySubDashboardVisibility() {
+        const mode = window.activeSubDashboardMode || 'ALL';
+        const dashView = document.getElementById('view-dashboard');
+        if (!dashView) return;
+        dashView.querySelectorAll('[data-dash-scope]').forEach(el => {
+          const scopes = (el.getAttribute('data-dash-scope') || '').split(',').map(s => s.trim());
+          const visible = mode === 'ALL' || scopes.includes(mode);
+          el.classList.toggle('hidden', !visible);
+        });
+      }
+
 
       function setSubDashboardMode(mode) {
         window.activeSubDashboardMode = mode || 'ALL';
@@ -2777,6 +2790,7 @@
           }
         }
 
+        applySubDashboardVisibility();
         if (typeof renderDashboard === 'function') {
           renderDashboard();
         }
