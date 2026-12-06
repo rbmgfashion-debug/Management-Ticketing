@@ -217,6 +217,29 @@
     <!-- TAB 1: EXECUTIVE DASHBOARD                                            -->
     <!-- ===================================================================== -->
     <section id="view-dashboard" class="space-y-3.5 sm:space-y-4">
+      
+      <!-- SUB-DASHBOARD SWITCHER: SEMUA | PSB | MAINTENANCE -->
+      <div class="theme-card p-2.5 sm:p-3 rounded-2xl shadow-sm border flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-extrabold uppercase tracking-wide theme-muted">Mode Dashboard:</span>
+          <span id="dash-mode-desc" class="text-[11px] font-semibold text-blue-600">Semua Operasional (Gabungan)</span>
+        </div>
+        <div class="inline-flex rounded-xl p-1 theme-subtle border gap-1">
+          <button type="button" id="subdash-btn-ALL" onclick="setSubDashboardMode('ALL')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition">
+            📊 Semua
+          </button>
+          <button type="button" id="subdash-btn-PSB" onclick="setSubDashboardMode('PSB')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold theme-muted hover:opacity-80 transition">
+            🚀 Dashboard PSB
+          </button>
+          <button type="button" id="subdash-btn-MAINTENANCE" onclick="setSubDashboardMode('MAINTENANCE')"
+            class="px-3 py-1.5 rounded-lg text-xs font-bold theme-muted hover:opacity-80 transition">
+            🛠️ Dashboard Maintenance
+          </button>
+        </div>
+      </div>
+
       <div class="theme-card p-3 sm:p-3.5 rounded-2xl shadow-sm border grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3 items-end">
         <div>
           <label class="block text-[11px] font-bold theme-muted uppercase mb-1">Filter Area Operasional</label>
@@ -2715,6 +2738,62 @@
         window.renderDashboard = function () {
           _origRenderDashboard.apply(this, arguments);
           renderSummariesBrief();
+        };
+      }
+    </script>
+
+
+    <script>
+      window.activeSubDashboardMode = window.activeSubDashboardMode || 'ALL';
+
+      function setSubDashboardMode(mode) {
+        window.activeSubDashboardMode = mode || 'ALL';
+        const modes = ['ALL', 'PSB', 'MAINTENANCE'];
+        modes.forEach(m => {
+          const btn = document.getElementById('subdash-btn-' + m);
+          if (!btn) return;
+          if (m === window.activeSubDashboardMode) {
+            btn.className = m === 'PSB'
+              ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow transition'
+              : m === 'MAINTENANCE'
+                ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow transition'
+                : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 text-white shadow transition';
+          } else {
+            btn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold theme-muted hover:opacity-80 transition';
+          }
+        });
+
+        const descEl = document.getElementById('dash-mode-desc');
+        if (descEl) {
+          if (window.activeSubDashboardMode === 'PSB') {
+            descEl.textContent = 'Khusus Aktivasi Baru (PSB) — Instalasi & Kabel PSB';
+            descEl.className = 'text-[11px] font-semibold text-indigo-600';
+          } else if (window.activeSubDashboardMode === 'MAINTENANCE') {
+            descEl.textContent = 'Khusus Maintenance — Gangguan, Perubahan & Admin';
+            descEl.className = 'text-[11px] font-semibold text-rose-600';
+          } else {
+            descEl.textContent = 'Semua Operasional (Gabungan PSB & Maintenance)';
+            descEl.className = 'text-[11px] font-semibold text-blue-600';
+          }
+        }
+
+        if (typeof renderDashboard === 'function') {
+          renderDashboard();
+        }
+      }
+
+      const _origGetFilteredDashboardRows = window.getFilteredDashboardRows;
+      if (typeof _origGetFilteredDashboardRows === 'function') {
+        window.getFilteredDashboardRows = function () {
+          const baseRows = _origGetFilteredDashboardRows.apply(this, arguments);
+          const mode = window.activeSubDashboardMode || 'ALL';
+          if (mode === 'PSB') {
+            return baseRows.filter(t => classifyTicket(t) === 'PSB');
+          }
+          if (mode === 'MAINTENANCE') {
+            return baseRows.filter(t => classifyTicket(t) !== 'PSB');
+          }
+          return baseRows;
         };
       }
     </script>
