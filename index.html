@@ -684,6 +684,29 @@
           </button>
         </div>
 
+        <div class="theme-card p-4 sm:p-5 rounded-2xl shadow-sm border flex flex-col justify-between space-y-4 border-t-4 border-t-emerald-500">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 flex items-center justify-center text-lg font-bold">📗</div>
+              <span id="gsheet-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-500/15 text-slate-600">Belum Terhubung</span>
+            </div>
+            <h3 class="font-bold text-base">Sinkronisasi Google Sheets</h3>
+            <p class="text-xs theme-muted leading-relaxed">
+              Setiap input tiket baru atau update status otomatis dikirim ke tab <b>TICKETING</b> (22 kolom lengkap termasuk Waktu Respon, Bulan, Hari, Jam & Summary WA).
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <a href="https://docs.google.com/spreadsheets/d/1WThkT4XzkDiFhPSLMO0_lW5RctFRKWaN_UOE3vLrcaI/edit" target="_blank" rel="noopener"
+              class="py-2.5 px-3 rounded-xl border theme-subtle text-center text-xs font-bold hover:border-emerald-500 transition">
+              ↗ Buka Sheet
+            </a>
+            <button type="button" onclick="openWaSettingsModal()"
+              class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition">
+              ⚙ Atur URL
+            </button>
+          </div>
+        </div>
+
         <!-- Kartu Branding Logo di Tab Laporan (Mudah diakses dari HP) -->
         <div class="md:hidden theme-card p-4 rounded-2xl shadow-sm border flex items-center justify-between gap-3">
           <div>
@@ -963,8 +986,8 @@
     <div class="bg-white text-slate-800 rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 shadow-xl max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-3 mb-4">
         <div>
-          <h2 class="font-bold text-base text-slate-800">Wablas & Laporan Terjadwal WA</h2>
-          <p class="text-xs text-slate-500">Notifikasi real-time & rekap mingguan otomatis ke grup</p>
+          <h2 class="font-bold text-base text-slate-800">Integrasi Wablas & Google Sheets</h2>
+          <p class="text-xs text-slate-500">Notifikasi WA otomatis & sinkronisasi real-time ke Spreadsheet</p>
         </div>
         <button onclick="closeModal('wa-settings-modal')" class="text-slate-400 hover:text-slate-600 text-2xl font-bold leading-none">&times;</button>
       </div>
@@ -1009,6 +1032,15 @@
         <div>
           <label class="block text-xs font-medium text-slate-600 mb-1">ID Grup WhatsApp Tujuan</label>
           <input type="text" id="s-group" placeholder="Contoh: 12036304xxxxxxx@g.us" class="w-full border rounded-xl px-3 py-2 font-mono text-xs">
+        </div>
+
+        <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-200 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-bold text-emerald-900">📊 Webhook Google Sheets (Apps Script URL)</label>
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-600 text-white">Auto-Sync</span>
+          </div>
+          <input type="url" id="s-gsheet-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-emerald-300 rounded-xl px-3 py-2 font-mono text-xs bg-white">
+          <p class="text-[10px] text-emerald-800 leading-snug">Otomatis menambah baris baru & update status di tab <b>TICKETING</b> spreadsheet <i>MANAGEMENT TICKETING RSK</i>.</p>
         </div>
 
         <div class="border-t pt-3 grid grid-cols-2 gap-2.5 bg-amber-50/70 p-3 rounded-xl border-amber-200">
@@ -1074,7 +1106,7 @@
       allTechnicians: [],
       technicians: [],
       areas: ['MEKARJAYA', 'CIHAUR', 'CIEMAS', 'CIBENDA', 'CIGARU', 'CIKANGKUNG', 'SUKARAJA', 'PERUM TIARA 11', 'PERUM TIARA 13'],
-      settings: { wa_enabled: true, auto_report_enabled: true, wa_provider: 'WABLAS', wablas_domain: 'https://solo.wablas.com', wa_token: '', wa_group_id: '', admin_pin: '123456' }
+      settings: { wa_enabled: true, auto_report_enabled: true, wa_provider: 'WABLAS', wablas_domain: 'https://solo.wablas.com', wa_token: '', wa_group_id: '', gsheet_webhook_url: '', admin_pin: '123456' }
     };
 
     // =========================================================================
@@ -1858,7 +1890,15 @@
 
         state.allTechnicians = resTek.data || [];
         state.technicians = state.allTechnicians.filter(t => t.aktif).map(t => t.nama_teknisi);
-        if (resSet.data) state.settings = resSet.data;
+        if (resSet.data) {
+          state.settings = {
+            ...resSet.data,
+            gsheet_webhook_url: resSet.data.gsheet_webhook_url || localStorage.getItem('rsk_gsheet_webhook_url') || ''
+          };
+        } else {
+          state.settings.gsheet_webhook_url = localStorage.getItem('rsk_gsheet_webhook_url') || '';
+        }
+        updateGsheetStatusBadge();
         state.tickets = allTickets;
 
         const customAreas = JSON.parse(localStorage.getItem('rsk_custom_areas') || '[]');
@@ -2763,9 +2803,12 @@
           if (error) throw error;
 
           const waText = buildWaText(data);
-          const waSent = await triggerWaWebhook(waText);
+          const [waSent, sheetSynced] = await Promise.all([
+            triggerWaWebhook(waText),
+            syncTicketToGoogleSheet(data, 'INSERT')
+          ]);
           closeModal('ticket-modal');
-          showWaModal(waText, waSent);
+          showWaModal(waText, waSent, sheetSynced);
         } else {
           const id = Number(document.getElementById('f-id').value);
           const existing = state.tickets.find(x => x.id === id);
@@ -2785,11 +2828,15 @@
 
           const waText = buildWaText(data);
           let waSent = null;
+          const tasks = [syncTicketToGoogleSheet(data, 'UPDATE')];
           if (normalizeStatus(existing.status) !== statusVal) {
-            waSent = await triggerWaWebhook(waText);
+            tasks.push(triggerWaWebhook(waText));
           }
+          const results = await Promise.all(tasks);
+          const sheetSynced = results[0];
+          if (results.length > 1) waSent = results[1];
           closeModal('ticket-modal');
-          showWaModal(waText, waSent);
+          showWaModal(waText, waSent, sheetSynced);
         }
 
         await loadAllData();
@@ -2809,6 +2856,7 @@
       document.getElementById('s-domain').value = s.wablas_domain || 'https://solo.wablas.com';
       document.getElementById('s-token').value = s.wa_token || '';
       document.getElementById('s-group').value = s.wa_group_id || '';
+      document.getElementById('s-gsheet-url').value = s.gsheet_webhook_url || localStorage.getItem('rsk_gsheet_webhook_url') || '';
       document.getElementById('s-pin').value = '';
       document.getElementById('s-new-pin').value = '';
       toggleDomainField();
@@ -2829,6 +2877,9 @@
       const newPin = document.getElementById('s-new-pin').value.trim();
       if (newPin && newPin.length < 4) return alert('PIN Admin baru minimal 4 karakter.');
 
+      const gsheetUrl = document.getElementById('s-gsheet-url').value.trim();
+      localStorage.setItem('rsk_gsheet_webhook_url', gsheetUrl);
+
       const updates = {
         id: 1,
         wa_enabled: document.getElementById('s-enabled').checked,
@@ -2844,7 +2895,8 @@
       const { data, error } = await sbClient.from('app_settings').upsert(updates).select().single();
       if (error) return alert('Gagal menyimpan pengaturan: ' + error.message);
 
-      state.settings = data;
+      state.settings = { ...data, gsheet_webhook_url: gsheetUrl };
+      updateGsheetStatusBadge();
       const waOk = state.settings.wa_enabled && state.settings.wa_token && state.settings.wa_group_id;
       document.getElementById('wa-dot').className = waOk ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-rose-400';
 
@@ -2905,15 +2957,106 @@
       showWaModal(buildWaText(t), null);
     }
 
-    function showWaModal(text, waSent) {
+    function getGsheetWebhookUrl() {
+      return (state.settings.gsheet_webhook_url || localStorage.getItem('rsk_gsheet_webhook_url') || '').trim();
+    }
+
+    function updateGsheetStatusBadge() {
+      const badge = document.getElementById('gsheet-status-badge');
+      if (!badge) return;
+      const hasUrl = Boolean(getGsheetWebhookUrl());
+      badge.textContent = hasUrl ? '✓ Terhubung' : 'Belum Terhubung';
+      badge.className = hasUrl
+        ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600'
+        : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-500/15 text-slate-600';
+    }
+
+    function formatSheetDateTime(iso, withSeconds = false) {
+      const d = parseFlexibleDate(iso);
+      if (!d) return '';
+      const pad = n => String(n).padStart(2, '0');
+      const base = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      return withSeconds ? `${base}:${pad(d.getSeconds())}` : base;
+    }
+
+    function formatWaktuResponText(laporIso, selesaiIso) {
+      const d1 = parseFlexibleDate(laporIso);
+      const d2 = parseFlexibleDate(selesaiIso);
+      if (!d1 || !d2 || d2 < d1) return '';
+      const totalMins = Math.floor((d2.getTime() - d1.getTime()) / 60000);
+      const jam = Math.floor(totalMins / 60);
+      const menit = totalMins % 60;
+      return `${jam} jam ${menit} menit`;
+    }
+
+    async function syncTicketToGoogleSheet(t, action = 'INSERT') {
+      const webhookUrl = getGsheetWebhookUrl();
+      if (!webhookUrl) return null;
+
+      const dLapor = parseFlexibleDate(t.waktu_lapor) || new Date();
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const statusValid = normalizeStatus(t.status);
+
+      const payload = {
+        action,
+        sheet_name: 'TICKETING',
+        row_data: {
+          NO: t.no_urut || '',
+          ID_TIKET: t.id_tiket || '',
+          NAMA_PELANGGAN: t.nama_pelanggan || '',
+          ID_PELANGGAN: t.id_pelanggan || '',
+          WAKTU_LAPOR: formatSheetDateTime(t.waktu_lapor, false),
+          DIKIRIM_OLEH: t.dikirim_oleh || 'PELANGGAN',
+          AREA: t.area || '',
+          KELUHAN_PELANGGAN: t.keluhan_pelanggan || '',
+          ROOT_CAUSE: t.root_cause || '',
+          SOLUSI: t.solusi || '',
+          MATERIAL_KABEL_DC: Number(t.material_kabel_dc) || 0,
+          PRIORITAS: t.prioritas || 'MEDIUM',
+          PENUGASAN_KEPADA: t.penugasan_kepada || '',
+          STATUS: statusValid,
+          TANGGAL_SELESAI: statusValid === 'SELESAI' ? formatSheetDateTime(t.tanggal_selesai, true) : '',
+          KETERANGAN: t.keterangan || '',
+          WAKTU_RESPON: statusValid === 'SELESAI' ? formatWaktuResponText(t.waktu_lapor, t.tanggal_selesai) : '',
+          BULAN: `${months[dLapor.getMonth()]}-${dLapor.getFullYear()}`,
+          TAHUN: dLapor.getFullYear(),
+          HARI: days[dLapor.getDay()],
+          JAM: dLapor.getHours(),
+          SUMMARY_SHARE_GROUP: buildWaText(t)
+        }
+      };
+
+      try {
+        await fetch(webhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        return true;
+      } catch (err) {
+        console.error('Google Sheet Sync Error:', err);
+        return false;
+      }
+    }
+
+    function showWaModal(text, waSent, sheetSynced = null) {
       document.getElementById('wa-text').value = text;
       const badge = document.getElementById('wa-badge');
-      if (waSent === true) {
-        badge.textContent = '✓ Terkirim Otomatis ke Grup WA';
-        badge.className = 'text-xs px-2 py-0.5 rounded font-medium bg-emerald-100 text-emerald-700';
-      } else if (waSent === false) {
-        badge.textContent = 'Manual Copy (Auto-WA Nonaktif/Gagal)';
-        badge.className = 'text-xs px-2 py-0.5 rounded font-medium bg-slate-100 text-slate-600';
+      const parts = [];
+      if (waSent === true) parts.push('✓ WA Terkirim');
+      else if (waSent === false) parts.push('WA Manual');
+
+      if (sheetSynced === true) parts.push('✓ GSheet Tersinkron');
+      else if (sheetSynced === false) parts.push('⚠ GSheet Gagal');
+
+      if (parts.length > 0) {
+        badge.textContent = parts.join(' • ');
+        const isAllOk = (waSent !== false) && (sheetSynced !== false);
+        badge.className = isAllOk
+          ? 'text-xs px-2 py-0.5 rounded font-medium bg-emerald-100 text-emerald-700'
+          : 'text-xs px-2 py-0.5 rounded font-medium bg-amber-100 text-amber-800';
       } else {
         badge.className = 'hidden';
       }
