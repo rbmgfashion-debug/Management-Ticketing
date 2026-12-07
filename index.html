@@ -625,6 +625,7 @@
             </select>
           </div>
           <button onclick="exportCsvBackup()" class="text-blue-600 hover:underline font-semibold">⬇ Unduh CSV</button>
+          <button type="button" onclick="bulkSyncAllTicketsToGoogleSheet()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm transition">🔄 Sync GSheet</button>
         </div>
       </div>
 
@@ -2815,6 +2816,15 @@
           ]);
           closeModal('ticket-modal');
           showWaModal(waText, waSent, sheetSynced);
+
+          // Arahkan ke tab Tiket dan sorot tiket baru agar langsung terlihat
+          switchTab('tickets');
+          const curStatusFilter = document.getElementById('filter-status').value;
+          if (statusVal === 'SELESAI' && curStatusFilter === 'ACTIVE') {
+            document.getElementById('filter-status').value = 'ALL';
+          }
+          document.getElementById('filter-search').value = '';
+          highlightedTicketDbId = data.id;
         } else {
           const id = Number(document.getElementById('f-id').value);
           const existing = state.tickets.find(x => x.id === id);
