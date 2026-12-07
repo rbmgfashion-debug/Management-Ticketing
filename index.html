@@ -1902,10 +1902,17 @@
         state.allTechnicians = resTek.data || [];
         state.technicians = state.allTechnicians.filter(t => t.aktif).map(t => t.nama_teknisi);
         if (resSet.data) {
+          const localUrl = localStorage.getItem('rsk_gsheet_webhook_url') || '';
           state.settings = {
             ...resSet.data,
-            gsheet_webhook_url: resSet.data.gsheet_webhook_url || localStorage.getItem('rsk_gsheet_webhook_url') || ''
+            gsheet_webhook_url: resSet.data.gsheet_webhook_url || localUrl
           };
+          if (resSet.data.gsheet_webhook_url) {
+            localStorage.setItem('rsk_gsheet_webhook_url', resSet.data.gsheet_webhook_url);
+          } else if (localUrl) {
+            // Jika di DB belum tersimpan tapi ada di localStorage, sinkronkan ke DB sekali
+            sbClient.from('app_settings').update({ gsheet_webhook_url: localUrl }).eq('id', 1).then(() => {});
+          }
         } else {
           state.settings.gsheet_webhook_url = localStorage.getItem('rsk_gsheet_webhook_url') || '';
         }
@@ -2917,10 +2924,16 @@
         updated_at: new Date().toISOString()
       };
 
-      const { data, error } = await sbClient.from('app_settings').upsert(updates).select().single();
+      const updatesWithSheet = { ...updates, gsheet_webhook_url: gsheetUrl };
+      let { data, error } = await sbClient.from('app_settings').upsert(updatesWithSheet).select().single();
+      if (error && /gsheet_webhook_url/i.test(error.message)) {
+        const resFallback = await sbClient.from('app_settings').upsert(updates).select().single();
+        data = resFallback.data;
+        error = resFallback.error;
+      }
       if (error) return alert('Gagal menyimpan pengaturan: ' + error.message);
 
-      state.settings = { ...data, gsheet_webhook_url: gsheetUrl };
+      state.settings = { ...(data || updates), gsheet_webhook_url: gsheetUrl };
       updateGsheetStatusBadge();
       const waOk = state.settings.wa_enabled && state.settings.wa_token && state.settings.wa_group_id;
       document.getElementById('wa-dot').className = waOk ? 'w-2 h-2 rounded-full bg-emerald-400' : 'w-2 h-2 rounded-full bg-rose-400';
@@ -3046,14 +3059,68 @@
       };
     }
 
+    const GSHEET_QUEUE_KEY = 'rsk_gsheet_pending_queue_v1';
+
+    function getGsheetQueue() {
+      try {
+        return JSON.parse(localStorage.getItem(GSHEET_QUEUE_KEY) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function setGsheetQueue(arr) {
+      localStorage.setItem(GSHEET_QUEUE_KEY, JSON.stringify(arr || []));
+    }
+
+    function enqueueGsheetItem(action, rowObj) {
+      const q = getGsheetQueue();
+      const idTiket = String(rowObj.ID_TIKET || '');
+      const filtered = idTiket ? q.filter(item => String(item.row_data?.ID_TIKET || '') !== idTiket) : q;
+      filtered.push({ action, row_data: rowObj, queued_at: new Date().toISOString() });
+      setGsheetQueue(filtered);
+    }
+
+    async function flushGsheetQueue() {
+      const webhookUrl = getGsheetWebhookUrl();
+      const q = getGsheetQueue();
+      if (!webhookUrl || !q.length) return 0;
+
+      const remaining = [];
+      let flushed = 0;
+      for (const item of q) {
+        try {
+          await fetch(webhookUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: item.action || 'UPSERT',
+              sheet_name: 'TICKETING',
+              row_data: item.row_data
+            })
+          });
+          flushed++;
+        } catch (err) {
+          remaining.push(item);
+        }
+      }
+      setGsheetQueue(remaining);
+      return flushed;
+    }
+
     async function syncTicketToGoogleSheet(t, action = 'INSERT') {
       const webhookUrl = getGsheetWebhookUrl();
-      if (!webhookUrl) return null;
+      const rowObj = buildSheetRowObject(t);
+      if (!webhookUrl) {
+        enqueueGsheetItem(action, rowObj);
+        return null;
+      }
 
       const payload = {
         action,
         sheet_name: 'TICKETING',
-        row_data: buildSheetRowObject(t)
+        row_data: rowObj
       };
 
       try {
@@ -3063,9 +3130,14 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
+        // Jika ada antrean lama yang tertunda, coba kirim juga
+        if (getGsheetQueue().length > 0) {
+          flushGsheetQueue().catch(() => {});
+        }
         return true;
       } catch (err) {
-        console.error('Google Sheet Sync Error:', err);
+        console.error('Google Sheet Sync Error (masuk antrean retry):', err);
+        enqueueGsheetItem(action, rowObj);
         return false;
       }
     }
@@ -3109,6 +3181,7 @@
             })
           });
         }
+        setGsheetQueue([]);
         alert(`✅ Berhasil menyinkronkan ${sortedTickets.length.toLocaleString('id-ID')} tiket ke Google Sheets! Silakan cek tab TICKETING di spreadsheet Anda.`);
       } catch (err) {
         alert('Gagal melakukan sinkronisasi susulan: ' + err.message);
@@ -3180,10 +3253,14 @@
       document.getElementById(id).classList.remove('flex');
     }
 
+    window.addEventListener('online', () => {
+      flushGsheetQueue().catch(() => {});
+    });
+
     window.addEventListener('DOMContentLoaded', () => {
       setTheme(localStorage.getItem('rsk_ui_theme') || 'blue');
       applyStoredLogo();
-      loadAllData();
+      loadAllData().then(() => flushGsheetQueue().catch(() => {}));
     });
   </script>
   <div id="copy-toast" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-lg border border-slate-700"></div>
