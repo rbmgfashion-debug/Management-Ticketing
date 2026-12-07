@@ -3,632 +3,727 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Executive Summary & Operational Dashboard — Ticketing Rajasa Network</title>
+  <title>Executive Summary &amp; Operational Dashboard — Rajasa Network</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', sans-serif; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
     @media print {
       .no-print { display: none !important; }
       body { background: #ffffff !important; color: #0f172a !important; font-size: 11px; }
-      .print-only { display: block !important; }
-      .card-box { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
-      table { page-break-inside: auto; }
-      tr { page-break-inside: avoid; page-break-after: auto; }
-      canvas { max-height: 220px !important; }
+      .print-break-inside { break-inside: avoid; page-break-inside: avoid; }
+      .shadow-sm, .shadow-md, .shadow-xl { box-shadow: none !important; }
+      .border-slate-200 { border-color: #cbd5e1 !important; }
     }
-    .print-only { display: none; }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+<body class="bg-slate-100 text-slate-800 min-h-screen antialiased overflow-x-hidden">
 
-  <!-- ===================================================================== -->
-  <!-- 1. HEADER UTAMA (CORPORATE ISP NAVY/SLATE)                            -->
-  <!-- ===================================================================== -->
-  <header class="bg-slate-900 text-white border-b border-slate-800 shadow-lg sticky top-0 z-30 no-print">
-    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-      <div class="flex items-start sm:items-center gap-3.5">
-        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center font-extrabold text-lg text-white shadow-md shrink-0">
+  <!-- TOP EXECUTIVE HEADER -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md border-b border-slate-800 no-print">
+    <div class="max-w-[1440px] mx-auto px-3.5 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-extrabold text-base text-white shadow shrink-0">
           RN
         </div>
-        <div>
-          <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white leading-snug">
-            EXECUTIVE SUMMARY &amp; OPERATIONAL DASHBOARD - TICKETING RAJASA NETWORK
-          </h1>
-          <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
-            Periode Analisis: <span class="text-sky-400 font-semibold">Juni - Desember 2026</span> | PT. Rajasa Sinergi Komunikasi (Rajasa Network)
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-sm sm:text-base lg:text-lg tracking-tight text-white truncate">
+              EXECUTIVE SUMMARY &amp; OPERATIONAL DASHBOARD
+            </h1>
+            <span class="hidden sm:inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              Tahap 3: Repeat Offender &amp; Net Growth
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-300 truncate">
+            PT. Rajasa Sinergi Komunikasi • Divisi Network Operation &amp; Field Service
           </p>
         </div>
       </div>
 
-      <!-- SYNC & LIVE CONNECTION CONTROLS -->
-      <div class="flex flex-wrap items-center gap-2">
-        <span id="dataSourceBadge" class="text-xs px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-sky-300 font-medium">
-          Data: Baseline RSK 2026 (1.278 Tiket)
+      <!-- ACTION CONTROLS -->
+      <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+        <span id="dataSourceBadge" class="text-[11px] sm:text-xs px-2.5 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-sky-300 font-medium truncate max-w-full">
+          Supabase Live
         </span>
-        <button id="btnOpenSyncModal" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-semibold transition cursor-pointer">
-          🔗 Koneksi Google Sheet / Live
+        <button id="btnOpenSyncModal" type="button" class="min-h-[40px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-semibold transition cursor-pointer">
+          🔗 Koneksi Data
         </button>
-        <button id="btnPrintExecutive" type="button" class="px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
-          🖨 Cetak Ringkasan
+        <button id="btnPrintExecutive" type="button" class="min-h-[40px] px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+          🖨 Cetak
         </button>
       </div>
     </div>
   </header>
 
-  <!-- PRINT HEADER (ONLY SHOWN WHEN PRINTING) -->
-  <div class="print-only max-w-[1400px] mx-auto px-6 pt-4 pb-3 border-b-2 border-slate-900 mb-4">
-    <div class="flex justify-between items-end">
-      <div>
-        <h1 class="text-lg font-extrabold text-slate-900">EXECUTIVE SUMMARY &amp; OPERATIONAL DASHBOARD - TICKETING RAJASA NETWORK</h1>
-        <p class="text-xs text-slate-600">Periode Analisis: Juni - Desember 2026 | PT. Rajasa Sinergi Komunikasi (Rajasa Network)</p>
-      </div>
-      <div class="text-right text-xs text-slate-600">
-        <p id="printFilterSummary">Filter: Semua Area | Semua Periode | Semua Kategori</p>
-        <p id="printTimestamp"></p>
-      </div>
-    </div>
-  </div>
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 z-50 flex flex-col gap-2 sm:max-w-sm no-print"></div>
 
-  <!-- TOAST NOTIFICATION CONTAINER -->
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm no-print"></div>
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-[1440px] mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
 
-  <!-- ===================================================================== -->
-  <!-- 2. BAR FILTER INTERAKTIF & NAVIGASI TAB                               -->
-  <!-- ===================================================================== -->
-  <section class="bg-white border-b border-slate-200 shadow-sm no-print">
-    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-4 space-y-4">
-      <!-- 3 DROPDOWN FILTER + RESET -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-        <div class="lg:col-span-3">
-          <label for="filterArea" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
-            📍 Filter Area Operasional
-          </label>
-          <select id="filterArea" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 font-medium text-slate-800">
-            <option value="ALL">SEMUA AREA</option>
-            <option value="MEKARJAYA">MEKARJAYA</option>
-            <option value="CIBENDA">CIBENDA</option>
-            <option value="CIEMAS">CIEMAS</option>
-            <option value="CIHAUR">CIHAUR</option>
-            <option value="CIGARU">CIGARU</option>
-            <option value="CIKANGKUNG">CIKANGKUNG</option>
-            <option value="SUKARAJA">SUKARAJA</option>
-            <option value="CARINGIN NUNGGAL / WALURAN">CARINGIN NUNGGAL / WALURAN</option>
-          </select>
+    <!-- =================================================================== -->
+    <!-- BLOK 1: INTERACTIVE FILTER & VIEW NAVIGATION (MOBILE-FIRST)         -->
+    <!-- =================================================================== -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 space-y-3.5 no-print">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-b border-slate-100 pb-3">
+        <!-- TABS NAVIGATION -->
+        <div class="grid grid-cols-3 sm:flex gap-1.5 sm:gap-2 w-full sm:w-auto">
+          <button id="navExecTab" type="button" class="min-h-[42px] px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm transition cursor-pointer text-center">
+            📊 Executive
+          </button>
+          <button id="navOpsTab" type="button" class="min-h-[42px] px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer text-center">
+            📋 Tiket (<span id="navTicketCount">0</span>)
+          </button>
+          <button id="navReportTab" type="button" class="min-h-[42px] px-2.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer text-center">
+            📑 Laporan SLA
+          </button>
         </div>
 
-        <div class="lg:col-span-3">
-          <label for="filterPeriod" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
-            📅 Filter Periode / Bulan
-          </label>
-          <select id="filterPeriod" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 font-medium text-slate-800">
-            <option value="ALL">SEMUA PERIODE</option>
-            <option value="Jun 2026">Jun 2026</option>
-            <option value="Jul 2026">Jul 2026</option>
-            <option value="Agu 2026">Agu 2026</option>
-            <option value="Sep 2026">Sep 2026</option>
-            <option value="Okt 2026">Okt 2026</option>
-            <option value="Nov 2026">Nov 2026</option>
-            <option value="Des 2026">Des 2026</option>
-          </select>
-        </div>
-
-        <div class="lg:col-span-4">
-          <label for="filterCategory" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">
-            🏷️ Filter Kategori Tiket
-          </label>
-          <select id="filterCategory" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 font-medium text-slate-800">
-            <option value="ALL">SEMUA KATEGORI</option>
-            <option value="Aktivasi Pelanggan (PSB)">Aktivasi Pelanggan (PSB)</option>
-            <option value="Gangguan Teknis Jaringan">Gangguan Teknis Jaringan</option>
-            <option value="Administrasi / Isolir">Administrasi / Isolir</option>
-          </select>
-        </div>
-
-        <div class="lg:col-span-2 flex gap-2">
-          <button id="btnResetFilters" type="button" class="w-full px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold transition cursor-pointer">
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <span id="activeAnomalyPill" class="hidden text-xs font-bold px-2.5 py-1.5 rounded-lg bg-rose-100 text-rose-800 border border-rose-300">
+            Filter Anomali Aktif
+          </span>
+          <button id="btnResetFilters" type="button" class="min-h-[38px] text-xs font-semibold text-sky-700 hover:text-sky-900 px-3 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 transition cursor-pointer">
             ↺ Reset Filter
           </button>
         </div>
       </div>
 
-      <!-- TAB NAVIGASI TAMPILAN -->
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-        <div class="flex flex-wrap gap-2">
-          <button id="navTabExecutive" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm transition cursor-pointer">
-            📊 Ringkasan Eksekutif (Executive Dashboard)
-          </button>
-          <button id="navTabTickets" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
-            📋 Daftar Tiket &amp; Operasional Lapangan
-          </button>
-          <button id="navTabReports" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
-            🖨 Laporan Printable (Singkat &amp; Lengkap)
-          </button>
+      <!-- MULTI-DIMENSIONAL FILTERS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">1. Filter Area / Wilayah</label>
+          <select id="filterArea" class="w-full min-h-[42px] text-sm border border-slate-300 rounded-xl px-3 py-2 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="ALL">Semua Area</option>
+          </select>
         </div>
-
-        <div id="activeFilterPill" class="text-xs text-slate-500 font-medium">
-          Menampilkan data penuh: <strong class="text-slate-800">Semua Area • Semua Periode • Semua Kategori</strong>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">2. Filter Periode / Bulan</label>
+          <select id="filterMonth" class="w-full min-h-[42px] text-sm border border-slate-300 rounded-xl px-3 py-2 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="ALL">Semua Periode</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">3. Filter Kategori</label>
+          <select id="filterCategory" class="w-full min-h-[42px] text-sm border border-slate-300 rounded-xl px-3 py-2 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="ALL">Semua Kategori (PSB &amp; Gangguan)</option>
+            <option value="PSB">Pemasangan Baru (PSB)</option>
+            <option value="GANGGUAN">Gangguan (Teknis &amp; Admin)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">4. Status &amp; Pencarian</label>
+          <div class="flex gap-2">
+            <select id="filterStatus" class="w-1/2 min-h-[42px] text-sm border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="ALL">Semua Status</option>
+              <option value="ACTIVE">Open/Pending</option>
+              <option value="OPEN">OPEN</option>
+              <option value="PENDING">PENDING</option>
+              <option value="SELESAI">SELESAI</option>
+            </select>
+            <input id="filterSearch" type="text" placeholder="Cari nama/ID..." class="w-1/2 min-h-[42px] text-sm border border-slate-300 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
         </div>
       </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VIEW 1: EXECUTIVE DASHBOARD                                         -->
+    <!-- =================================================================== -->
+    <div id="viewExecutive" class="space-y-5 sm:space-y-6">
+
+      <!-- TAHAP 1: PANEL AUDIT KUALITAS DATA & ANOMALI ALERT (ANTI-GIGO) -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-break-inside">
+        <div class="bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="text-lg">🛡️</span>
+            <div>
+              <h2 class="font-bold text-xs sm:text-sm uppercase tracking-wider">Data Hygiene &amp; Audit Kualitas Data (Anti-GIGO)</h2>
+              <p class="text-[11px] text-slate-300">Mendeteksi input kosong, typo kabel, atau tanggal invalid sebelum memengaruhi keputusan</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-300">Skor Integritas Data:</span>
+            <span id="dqScoreBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              100% Bersih
+            </span>
+          </div>
+        </div>
+
+        <div class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- Anomali 1: PSB Selesai Tanpa Kabel -->
+          <div class="p-3 rounded-xl border border-amber-200 bg-amber-50/60 flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-amber-900">PSB Selesai Kabel 0 M</span>
+                <span id="dqPsbZeroCount" class="text-base font-extrabold text-amber-800">0</span>
+              </div>
+              <p class="text-[11px] text-amber-800/80 mt-1">Tiket PSB berstatus SELESAI namun pemakaian kabel dropcore tercatat 0 M.</p>
+            </div>
+            <button type="button" onclick="inspectAnomaly('PSB_ZERO_CABLE')" class="w-full min-h-[34px] text-xs font-bold rounded-lg bg-amber-600 hover:bg-amber-700 text-white transition cursor-pointer no-print">
+              🔍 Audit &amp; Perbaiki Tiket
+            </button>
+          </div>
+
+          <!-- Anomali 2: Kabel Tidak Wajar (> 300M) -->
+          <div class="p-3 rounded-xl border border-rose-200 bg-rose-50/60 flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-rose-900">Outlier Kabel (&gt; 300 M)</span>
+                <span id="dqCableOutlierCount" class="text-base font-extrabold text-rose-700">0</span>
+              </div>
+              <p class="text-[11px] text-rose-800/80 mt-1">Pemakaian kabel melebihi 300 meter per tiket (potensi salah ketik angka nol).</p>
+            </div>
+            <button type="button" onclick="inspectAnomaly('CABLE_OUTLIER')" class="w-full min-h-[34px] text-xs font-bold rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer no-print">
+              🔍 Audit &amp; Perbaiki Tiket
+            </button>
+          </div>
+
+          <!-- Anomali 3: Gangguan Tanpa Root Cause -->
+          <div class="p-3 rounded-xl border border-indigo-200 bg-indigo-50/60 flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-indigo-900">Root Cause Kosong</span>
+                <span id="dqMissingRcCount" class="text-base font-extrabold text-indigo-800">0</span>
+              </div>
+              <p class="text-[11px] text-indigo-800/80 mt-1">Tiket gangguan belum diisi penyebab teknisnya (dipisah dari statistik LOS).</p>
+            </div>
+            <button type="button" onclick="inspectAnomaly('MISSING_ROOT_CAUSE')" class="w-full min-h-[34px] text-xs font-bold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer no-print">
+              🔍 Audit &amp; Perbaiki Tiket
+            </button>
+          </div>
+
+          <!-- Anomali 4: Tanggal Tidak Valid / Area Kosong -->
+          <div class="p-3 rounded-xl border border-slate-300 bg-slate-50 flex flex-col justify-between gap-2">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-slate-800">Tanggal / Area Invalid</span>
+                <span id="dqInvalidMetaCount" class="text-base font-extrabold text-slate-900">0</span>
+              </div>
+              <p class="text-[11px] text-slate-600 mt-1">Format tanggal tidak terbaca atau nama area kosong (dikecualikan dari tren bulan).</p>
+            </div>
+            <button type="button" onclick="inspectAnomaly('INVALID_META')" class="w-full min-h-[34px] text-xs font-bold rounded-lg bg-slate-800 hover:bg-slate-700 text-white transition cursor-pointer no-print">
+              🔍 Audit &amp; Perbaiki Tiket
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RINGKASAN GLOBAL (3 KARTU UTAMA) -->
+      <section class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 print-break-inside">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm border-l-4 border-l-slate-800">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Tiket Terfilter</span>
+            <span class="text-lg">🎫</span>
+          </div>
+          <p id="kpiTotalTiket" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</p>
+          <p id="kpiTotalTiketSub" class="text-xs text-slate-500 mt-1 font-medium">Selesai: 0 (0,0%) • Aktif: 0</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm border-l-4 border-l-emerald-600">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Tiket Selesai</span>
+            <span class="text-lg">✅</span>
+          </div>
+          <p id="kpiSelesai" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">0</p>
+          <p id="kpiSelesaiSub" class="text-xs text-emerald-700/80 mt-1 font-semibold">Completion Rate: 0,0%</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm border-l-4 border-l-indigo-600">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">Total Kabel Dropcore</span>
+            <span class="text-lg">📦</span>
+          </div>
+          <p id="kpiKabelTotal" class="text-2xl sm:text-3xl font-extrabold text-indigo-800 mt-1">0 M</p>
+          <p id="kpiKabelTotalSub" class="text-xs text-slate-500 mt-1 font-medium">PSB: 0 M • Gangguan: 0 M</p>
+        </div>
+      </section>
+
+      <!-- TAHAP 2: MONITOR SLA, MTTR & AGING TICKET ALERT -->
+      <section class="bg-white rounded-2xl border-2 border-rose-200 shadow-sm overflow-hidden print-break-inside">
+        <div class="bg-gradient-to-r from-rose-700 to-rose-600 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="text-lg">⏱️</span>
+            <div>
+              <h2 class="font-bold text-xs sm:text-sm uppercase tracking-wider">Monitor SLA, MTTR &amp; Aging Ticket Alert</h2>
+              <p class="text-[11px] text-rose-100">Target SLA: Gangguan &le; 24 Jam • Pemasangan Baru (PSB) &le; 72 Jam</p>
+            </div>
+          </div>
+          <span id="slaGlobalBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-white/20 text-white border border-white/30">
+            SLA Compliance: 0,0%
+          </span>
+        </div>
+
+        <div class="p-4 space-y-4">
+          <!-- 4 KARTU METRIK WAKTU & AGING -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+              <p class="text-[11px] font-bold text-amber-900">MTTR Gangguan</p>
+              <p id="slaMttrGangguan" class="text-xl sm:text-2xl font-extrabold text-amber-800 mt-0.5">0,0 Jam</p>
+              <p id="slaGangguanCompliance" class="text-[11px] text-amber-700 mt-0.5">Sesuai SLA (&le;24j): 0%</p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
+              <p class="text-[11px] font-bold text-sky-900">Avg Waktu Aktivasi PSB</p>
+              <p id="slaTimePsb" class="text-xl sm:text-2xl font-extrabold text-sky-800 mt-0.5">0,0 Jam</p>
+              <p id="slaPsbCompliance" class="text-[11px] text-sky-700 mt-0.5">Sesuai SLA (&le;72j): 0%</p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+              <p class="text-[11px] font-bold text-rose-900">Tiket Overdue (Aging)</p>
+              <p id="slaOverdueCount" class="text-xl sm:text-2xl font-extrabold text-rose-700 mt-0.5">0</p>
+              <p id="slaOverdueSplit" class="text-[11px] text-rose-700 mt-0.5">Gangguan: 0 • PSB: 0</p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-1.5">
+              <div>
+                <p class="text-[11px] font-bold text-slate-800">Tiket Aktif Terlama</p>
+                <p id="slaOldestAge" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">0 Jam</p>
+              </div>
+              <button type="button" onclick="inspectAnomaly('AGING_OVERDUE')" class="w-full min-h-[30px] text-[11px] font-bold rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer no-print">
+                🚨 Lihat Tiket Overdue
+              </button>
+            </div>
+          </div>
+
+          <!-- DAFTAR 5 TIKET AGING PALING KRITIS -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-bold text-xs uppercase tracking-wider text-rose-900">Top 5 Tiket Aktif Terlama (Prioritas Eskalasi Lapangan)</h3>
+              <span class="text-[11px] text-slate-500">Dihitung dari waktu lapor s.d. sekarang</span>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-slate-200">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-rose-50 text-rose-900 border-b border-rose-200">
+                    <th class="py-2 px-2.5 font-bold">ID Tiket</th>
+                    <th class="py-2 px-2.5 font-bold">Pelanggan</th>
+                    <th class="py-2 px-2.5 font-bold">Area</th>
+                    <th class="py-2 px-2.5 font-bold">Kategori</th>
+                    <th class="py-2 px-2.5 font-bold">Teknisi</th>
+                    <th class="py-2 px-2.5 font-bold text-right">Durasi Berjalan</th>
+                    <th class="py-2 px-2.5 font-bold">Status SLA</th>
+                    <th class="py-2 px-2.5 font-bold text-right no-print">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tblAgingTicketsBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PEMISAHAN TEGAS: BAGIAN A (PEMASANGAN BARU) vs BAGIAN B (GANGGUAN) -->
+      <section class="grid grid-cols-1 xl:grid-cols-2 gap-5 print-break-inside">
+
+        <!-- =============================================================== -->
+        <!-- BAGIAN A: INFORMASI PEMASANGAN BARU (PSB) & PERTUMBUHAN BULANAN -->
+        <!-- =============================================================== -->
+        <div class="bg-white rounded-2xl border-2 border-sky-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="bg-gradient-to-r from-sky-700 to-sky-600 text-white px-4 py-3.5 flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-widest bg-white/20 px-2 py-0.5 rounded">Segmen 1 • Ekspansi Pelanggan</span>
+              <h2 class="font-extrabold text-base sm:text-lg mt-0.5">🚀 Pemasangan Baru (PSB) &amp; Pertumbuhan</h2>
+            </div>
+            <span class="text-2xl">📡</span>
+          </div>
+
+          <div class="p-4 space-y-4 flex-1">
+            <!-- KPI KHUSUS PSB -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
+                <p class="text-[11px] font-bold text-sky-800">Gross PSB</p>
+                <p id="psbCount" class="text-xl sm:text-2xl font-extrabold text-sky-900 mt-0.5">0</p>
+                <p id="psbShare" class="text-[11px] text-sky-700 mt-0.5">0% dari total</p>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                <p class="text-[11px] font-bold text-emerald-800">Net Growth PSB</p>
+                <p id="psbNetGrowth" class="text-xl sm:text-2xl font-extrabold text-emerald-800 mt-0.5">0</p>
+                <p id="psbDismantleInfo" class="text-[11px] text-emerald-700 mt-0.5">Dismantle: 0</p>
+              </div>
+              <div class="p-3 rounded-xl bg-teal-50 border border-teal-200">
+                <p class="text-[11px] font-bold text-teal-800">Growth / Run-Rate</p>
+                <p id="psbLatestGrowth" class="text-xl sm:text-2xl font-extrabold text-teal-800 mt-0.5">0%</p>
+                <p id="psbLatestMonthLabel" class="text-[11px] text-teal-700 mt-0.5 truncate">Bulan terakhir</p>
+              </div>
+              <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
+                <p class="text-[11px] font-bold text-indigo-800">Kabel DC PSB</p>
+                <p id="psbCableTotal" class="text-lg sm:text-xl font-extrabold text-indigo-900 mt-1">0 M</p>
+                <p id="psbCableAvg" class="text-[11px] text-indigo-700 mt-0.5" title="Rata-rata dihitung hanya dari tiket PSB yang terisi kabel > 0 M">Avg bersih: 0 M</p>
+              </div>
+            </div>
+
+            <!-- GRAFIK PERTUMBUHAN PEMASANGAN BARU PER BULAN (GROWTH) -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="flex flex-wrap items-center justify-between gap-1 mb-2">
+                <h3 class="font-bold text-xs sm:text-sm text-slate-800">📈 Pertumbuhan Pemasangan Baru (Gross vs Net PSB)</h3>
+                <span class="text-[11px] text-slate-500">Bar: Bulanan • Line: Net Kumulatif</span>
+              </div>
+              <div class="h-56 sm:h-60 relative">
+                <canvas id="chartPsbMonthlyGrowth"></canvas>
+              </div>
+            </div>
+
+            <!-- TABEL PERTUMBUHAN PSB PER BULAN (MoM GROWTH, NET & RUN-RATE) -->
+            <div>
+              <h3 class="font-bold text-xs uppercase tracking-wider text-sky-900 mb-2">Tabel Pertumbuhan PSB Bulanan (Gross, Dismantle, Net &amp; Run-Rate)</h3>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-sky-50 text-sky-900 border-b border-sky-200">
+                      <th class="py-2 px-2.5 font-bold">Bulan</th>
+                      <th class="py-2 px-2.5 font-bold text-right">PSB</th>
+                      <th class="py-2 px-2.5 font-bold text-right">Putus</th>
+                      <th class="py-2 px-2.5 font-bold text-right">Net</th>
+                      <th class="py-2 px-2.5 font-bold text-right">MoM / Proyeksi</th>
+                      <th class="py-2 px-2.5 font-bold text-right">Net Kumulatif</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tblPsbGrowthBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- TOP AREA AKTIVASI PSB -->
+            <div>
+              <h3 class="font-bold text-xs uppercase tracking-wider text-sky-900 mb-2">Top Area Pemasangan Baru (PSB)</h3>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                      <th class="py-2 px-2.5 font-bold">Area</th>
+                      <th class="py-2 px-2.5 font-bold text-right">PSB</th>
+                      <th class="py-2 px-2.5 font-bold text-right">Kabel (M)</th>
+                      <th class="py-2 px-2.5 font-bold text-right">Avg Bersih (M)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tblTopAreaPsb" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- BAGIAN B: INFORMASI GANGGUAN & MAINTENANCE JARINGAN             -->
+        <!-- =============================================================== -->
+        <div class="bg-white rounded-2xl border-2 border-amber-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="bg-gradient-to-r from-amber-600 to-orange-600 text-white px-4 py-3.5 flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-widest bg-white/20 px-2 py-0.5 rounded">Segmen 2 • Pemeliharaan &amp; SLA</span>
+              <h2 class="font-extrabold text-base sm:text-lg mt-0.5">⚠️ Gangguan Jaringan &amp; Maintenance</h2>
+            </div>
+            <span class="text-2xl">🛠️</span>
+          </div>
+
+          <div class="p-4 space-y-4 flex-1">
+            <!-- KPI KHUSUS GANGGUAN -->
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+                <p class="text-[11px] font-bold text-amber-800">Total Gangguan</p>
+                <p id="gangguanTotalCount" class="text-xl sm:text-2xl font-extrabold text-amber-900 mt-0.5">0</p>
+                <p id="gangguanSubSplit" class="text-[11px] text-amber-700 mt-0.5">Teknis: 0 • Admin: 0</p>
+              </div>
+              <div class="p-3 rounded-xl bg-rose-50 border border-rose-200">
+                <p class="text-[11px] font-bold text-rose-800">Open / Pending</p>
+                <p id="gangguanActiveCount" class="text-xl sm:text-2xl font-extrabold text-rose-700 mt-0.5">0</p>
+                <p id="gangguanSelesaiPct" class="text-[11px] text-rose-700 mt-0.5">Selesai: 0%</p>
+              </div>
+              <div class="p-3 rounded-xl bg-orange-50 border border-orange-200">
+                <p class="text-[11px] font-bold text-orange-800">Kabel DC Maint</p>
+                <p id="gangguanCableTotal" class="text-lg sm:text-xl font-extrabold text-orange-900 mt-1">0 M</p>
+                <p id="gangguanCableAvg" class="text-[11px] text-orange-700 mt-0.5">Avg 0 M/tiket</p>
+              </div>
+            </div>
+
+            <!-- TOP 5 AREA GANGGUAN (NON-PSB) -->
+            <div>
+              <h3 class="font-bold text-xs uppercase tracking-wider text-amber-900 mb-2">Top Area Gangguan Terbanyak (Non-PSB)</h3>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-amber-50 text-amber-900 border-b border-amber-200">
+                      <th class="py-2 px-2.5 font-bold">Area Gangguan</th>
+                      <th class="py-2 px-2.5 font-bold text-right">Tiket</th>
+                      <th class="py-2 px-2.5 font-bold text-right">% Gangguan</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tblTopAreaGangguan" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- TAHAP 3: DETEKSI GANGGUAN BERULANG (REPEAT OFFENDER >= 2x / 30 HARI) -->
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-1 mb-2">
+                <h3 class="font-bold text-xs uppercase tracking-wider text-rose-900">🔁 Gangguan Berulang (Repeat Offender &ge; 2x / 30 Hari)</h3>
+                <span id="repeatOffenderBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800">0 Pelanggan Kronis</span>
+              </div>
+              <div class="overflow-x-auto rounded-xl border border-rose-200">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-rose-50 text-rose-900 border-b border-rose-200">
+                      <th class="py-2 px-2.5 font-bold">Pelanggan (ID)</th>
+                      <th class="py-2 px-2.5 font-bold">Area</th>
+                      <th class="py-2 px-2.5 font-bold text-right">Gangguan 30h</th>
+                      <th class="py-2 px-2.5 font-bold">Penyebab Terakhir</th>
+                      <th class="py-2 px-2.5 font-bold text-right no-print">Riwayat</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tblRepeatOffendersBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- TOP 5 ROOT CAUSE / PENYEBAB GANGGUAN -->
+            <div>
+              <h3 class="font-bold text-xs uppercase tracking-wider text-amber-900 mb-2">Top Root Cause / Penyebab Gangguan (Data Terverifikasi)</h3>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                      <th class="py-2 px-2.5 font-bold">Root Cause</th>
+                      <th class="py-2 px-2.5 font-bold text-right">Tiket</th>
+                      <th class="py-2 px-2.5 font-bold text-right">% Gangguan</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tblTopRootCause" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- REKAP STATUS PENANGANAN -->
+            <div>
+              <h3 class="font-bold text-xs uppercase tracking-wider text-amber-900 mb-2">Status Penanganan Seluruh Tiket</h3>
+              <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                      <th class="py-2 px-2.5 font-bold">Status Penanganan</th>
+                      <th class="py-2 px-2.5 font-bold text-right">Jumlah</th>
+                      <th class="py-2 px-2.5 font-bold text-right">Persentase</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tblStatusPenanganan" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- BLOK 3: VISUALISASI GRAFIK PERBANDINGAN & BEBAN TEKNISI           -->
+      <!-- ================================================================= -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 print-break-inside">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-bold text-xs sm:text-sm text-slate-800">Perbandingan Bulanan: PSB vs Gangguan</h3>
+            <span class="text-[11px] text-slate-400">Volume Tiket</span>
+          </div>
+          <div class="h-60 sm:h-64 relative">
+            <canvas id="chartMonthlyTrend"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-bold text-xs sm:text-sm text-slate-800">Proporsi Kategori &amp; Status Aktif</h3>
+            <span class="text-[11px] text-slate-400">Distribusi %</span>
+          </div>
+          <div class="h-60 sm:h-64 relative">
+            <canvas id="chartCategoryStatus"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-bold text-xs sm:text-sm text-slate-800">Distribusi Beban Kerja Teknisi Lapangan</h3>
+            <span class="text-[11px] text-slate-400">Total Tiket</span>
+          </div>
+          <div class="h-60 sm:h-64 relative">
+            <canvas id="chartTechWorkload"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="font-bold text-xs sm:text-sm text-slate-800">Pemakaian Kabel Dropcore per Area (M)</h3>
+            <span class="text-[11px] text-slate-400">PSB vs Gangguan</span>
+          </div>
+          <div class="h-60 sm:h-64 relative">
+            <canvas id="chartAreaCable"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- BLOK 4: TABEL BEBAN KERJA TEKNISI & RINCIAN KABEL PER AREA        -->
+      <!-- ================================================================= -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5 print-break-inside">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-slate-800 text-white px-4 py-2.5 flex items-center justify-between">
+            <h3 class="font-bold text-xs uppercase tracking-wider">Beban Kerja Teknisi Lapangan</h3>
+            <span class="text-[11px] text-slate-300">Share &amp; Selesai</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <th class="py-2 px-3 font-bold">Teknisi</th>
+                  <th class="py-2 px-3 font-bold text-right">Tiket</th>
+                  <th class="py-2 px-3 font-bold text-right">Selesai</th>
+                  <th class="py-2 px-3 font-bold text-right">Avg Durasi</th>
+                  <th class="py-2 px-3 font-bold text-right">SLA %</th>
+                  <th class="py-2 px-3 font-bold text-right">Kabel (M)</th>
+                </tr>
+              </thead>
+              <tbody id="tblTechWorkload" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-indigo-900 text-white px-4 py-2.5 flex items-center justify-between">
+            <h3 class="font-bold text-xs uppercase tracking-wider">Rincian Kabel PSB vs Maintenance per Area</h3>
+            <span class="text-[11px] text-indigo-200">Dropcore (Meter)</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                  <th class="py-2 px-3 font-bold">Area</th>
+                  <th class="py-2 px-3 font-bold text-right">PSB (M)</th>
+                  <th class="py-2 px-3 font-bold text-right">Maint (M)</th>
+                  <th class="py-2 px-3 font-bold text-right">Total (M)</th>
+                </tr>
+              </thead>
+              <tbody id="tblCablePerArea" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </div>
-  </section>
-
-  <!-- ===================================================================== -->
-  <!-- MAIN CONTENT AREA                                                     -->
-  <!-- ===================================================================== -->
-  <main class="max-w-[1400px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
 
     <!-- =================================================================== -->
-    <!-- VIEW 1: RINGKASAN EKSEKUTIF (REPLIKA SHEET EXECUTIVE DASHBOARD)     -->
+    <!-- VIEW 2: OPERASIONAL TIKET (SWITCHABLE GRID / LIST + PAGINATION)     -->
     <!-- =================================================================== -->
-    <div id="viewExecutive" class="space-y-6">
-
-      <!-- BARIS 1 KARTU METRIK KPI (3 KARTU UTAMA) -->
-      <section aria-label="KPI Utama" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <!-- KPI 1 -->
-        <div class="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-slate-800 p-5 shadow-sm card-box">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">📊 TOTAL TIKET MASUK</span>
-            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">100%</span>
-          </div>
-          <p id="kpi1TotalValue" class="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-2 tabular-nums">1.278</p>
-          <p id="kpi1TotalSub" class="text-xs sm:text-sm text-slate-500 mt-1.5 font-medium">Akumulasi Seluruh Tiket Layanan</p>
+    <div id="viewOperational" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-sm sm:text-base text-slate-900">Daftar Operasional Tiket (Kronologis)</h2>
+          <p id="opsResultSummary" class="text-xs text-slate-500">Menampilkan 0 tiket</p>
         </div>
 
-        <!-- KPI 2 -->
-        <div class="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-emerald-600 p-5 shadow-sm card-box">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">✅ TIKET SELESAI &amp; RATE</span>
-            <span id="kpi2RateBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">96,0%</span>
-          </div>
-          <p id="kpi2SelesaiValue" class="text-3xl sm:text-4xl font-extrabold text-emerald-700 mt-2 tabular-nums">1.227</p>
-          <p id="kpi2SelesaiSub" class="text-xs sm:text-sm text-emerald-700/90 mt-1.5 font-semibold">Tingkat Selesai: 96,0%</p>
-        </div>
-
-        <!-- KPI 3 -->
-        <div class="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-rose-600 p-5 shadow-sm card-box">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-rose-700">⏳ TIKET DALAM PROSES (OPEN/PENDING)</span>
-            <span id="kpi3ProcessBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800">4,0%</span>
-          </div>
-          <p id="kpi3ProcessValue" class="text-3xl sm:text-4xl font-extrabold text-rose-700 mt-2 tabular-nums">51</p>
-          <p id="kpi3ProcessSub" class="text-xs sm:text-sm text-slate-600 mt-1.5 font-semibold">Open: 46 | Pending: 5</p>
-        </div>
-      </section>
-
-      <!-- BARIS 2 KARTU METRIK KPI (3 KARTU OPERASIONAL) -->
-      <section aria-label="KPI Operasional" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <!-- KPI 4 -->
-        <div class="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-sky-600 p-5 shadow-sm card-box">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-sky-700">🚀 AKTIVASI PELANGGAN BARU (PSB)</span>
-            <span id="kpi4PsbBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800">53,0%</span>
-          </div>
-          <p id="kpi4PsbValue" class="text-3xl sm:text-4xl font-extrabold text-sky-700 mt-2 tabular-nums">677</p>
-          <p id="kpi4PsbSub" class="text-xs sm:text-sm text-slate-600 mt-1.5 font-medium">Rasio PSB: 53,0% dari Total Tiket</p>
-        </div>
-
-        <!-- KPI 5 -->
-        <div class="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-amber-500 p-5 shadow-sm card-box">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-amber-700">⚠️ GANGGUAN &amp; LAYANAN (NON-PSB)</span>
-            <span id="kpi5NonPsbBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">47,0%</span>
-          </div>
-          <p id="kpi5NonPsbValue" class="text-3xl sm:text-4xl font-extrabold text-amber-700 mt-2 tabular-nums">601</p>
-          <p id="kpi5NonPsbSub" class="text-xs sm:text-sm text-slate-600 mt-1.5 font-medium">Rasio Gangguan: 47,0% dari Total Tiket</p>
-        </div>
-
-        <!-- KPI 6 -->
-        <div class="bg-white rounded-2xl border border-slate-200 border-l-4 border-l-indigo-600 p-5 shadow-sm card-box">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">📦 TOTAL PEMAKAIAN KABEL DROPCORE</span>
-            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">DC</span>
-          </div>
-          <p id="kpi6CableValue" class="text-3xl sm:text-4xl font-extrabold text-indigo-800 mt-2 tabular-nums">39.475 M</p>
-          <p id="kpi6CableSub" class="text-xs sm:text-sm text-slate-600 mt-1.5 font-semibold">PSB: 39.315 M (99,6%) | Maint: 160 M (0,4%)</p>
-        </div>
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- 5. TABEL REKAPITULASI & ANALISIS TIKET OPERASIONAL (GRID 3x2)     -->
-      <!-- ================================================================= -->
-      <section class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl">
-          <h2 class="text-sm sm:text-base font-bold tracking-wide">
-            📋 TABEL REKAPITULASI &amp; ANALISIS TIKET OPERASIONAL
-          </h2>
-          <span class="text-xs text-slate-300">Ringkasan Distribusi Area, Root Cause, Kategori, Tren &amp; Teknisi</span>
-        </div>
-
-        <!-- GRID 3 KOLOM X 2 BARIS -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-
-          <!-- TABEL 1: Top 5 Area Gangguan (Non-PSB) -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden card-box flex flex-col">
-            <div class="bg-amber-50 border-b border-amber-200 px-4 py-3">
-              <h3 class="text-xs sm:text-sm font-bold text-amber-900">1. Top 5 Area Gangguan (Non-PSB)</h3>
-            </div>
-            <div class="overflow-x-auto flex-1">
-              <table class="w-full text-xs sm:text-sm">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
-                    <th class="py-2 px-3.5 text-left font-bold">Area Operasional</th>
-                    <th class="py-2 px-3.5 text-right font-bold">Tiket</th>
-                    <th class="py-2 px-3.5 text-right font-bold">Rasio</th>
-                  </tr>
-                </thead>
-                <tbody id="tbl1TopMaintArea" class="divide-y divide-slate-100 tabular-nums"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- TABEL 2: Top 5 Root Cause (Penyebab) -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden card-box flex flex-col">
-            <div class="bg-rose-50 border-b border-rose-200 px-4 py-3">
-              <h3 class="text-xs sm:text-sm font-bold text-rose-900">2. Top 5 Root Cause (Penyebab)</h3>
-            </div>
-            <div class="overflow-x-auto flex-1">
-              <table class="w-full text-xs sm:text-sm">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
-                    <th class="py-2 px-3.5 text-left font-bold">Root Cause</th>
-                    <th class="py-2 px-3.5 text-right font-bold">Tiket</th>
-                    <th class="py-2 px-3.5 text-right font-bold">Porsi</th>
-                  </tr>
-                </thead>
-                <tbody id="tbl2TopRootCause" class="divide-y divide-slate-100 tabular-nums"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- TABEL 3: Kategori & Status Tiket -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden card-box flex flex-col">
-            <div class="bg-slate-100 border-b border-slate-200 px-4 py-3">
-              <h3 class="text-xs sm:text-sm font-bold text-slate-900">3. Kategori &amp; Status Tiket</h3>
-            </div>
-            <div class="overflow-x-auto flex-1">
-              <table class="w-full text-xs sm:text-sm">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
-                    <th class="py-2 px-3.5 text-left font-bold">Klasifikasi / Status</th>
-                    <th class="py-2 px-3.5 text-right font-bold">Jumlah</th>
-                    <th class="py-2 px-3.5 text-right font-bold">Persen</th>
-                  </tr>
-                </thead>
-                <tbody id="tbl3CategoryStatus" class="divide-y divide-slate-100 tabular-nums"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- TABEL 4: Top Area Aktivasi (PSB) -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden card-box flex flex-col">
-            <div class="bg-sky-50 border-b border-sky-200 px-4 py-3">
-              <h3 class="text-xs sm:text-sm font-bold text-sky-900">4. Top Area Aktivasi (PSB)</h3>
-            </div>
-            <div class="overflow-x-auto flex-1">
-              <table class="w-full text-xs sm:text-sm">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
-                    <th class="py-2 px-3.5 text-left font-bold">Area PSB</th>
-                    <th class="py-2 px-3.5 text-right font-bold">PSB</th>
-                    <th class="py-2 px-3.5 text-right font-bold">Kabel DC</th>
-                  </tr>
-                </thead>
-                <tbody id="tbl4TopPsbArea" class="divide-y divide-slate-100 tabular-nums"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- TABEL 5: Tren Bulanan Periode 2026 (Aktivasi PSB vs Gangguan Non-PSB) -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden card-box flex flex-col">
-            <div class="bg-emerald-50 border-b border-emerald-200 px-4 py-3">
-              <h3 class="text-xs sm:text-sm font-bold text-emerald-900">5. Tren Bulanan Periode 2026 (PSB vs Non-PSB)</h3>
-            </div>
-            <div class="overflow-x-auto flex-1">
-              <table class="w-full text-xs sm:text-sm">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
-                    <th class="py-2 px-3.5 text-left font-bold">Bulan</th>
-                    <th class="py-2 px-3.5 text-right font-bold text-sky-700">PSB</th>
-                    <th class="py-2 px-3.5 text-right font-bold text-amber-700">Non-PSB</th>
-                  </tr>
-                </thead>
-                <tbody id="tbl5MonthlyTrend" class="divide-y divide-slate-100 tabular-nums"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- TABEL 6: Beban Kerja Teknisi Lapangan -->
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden card-box flex flex-col">
-            <div class="bg-indigo-50 border-b border-indigo-200 px-4 py-3">
-              <h3 class="text-xs sm:text-sm font-bold text-indigo-900">6. Beban Kerja Teknisi Lapangan</h3>
-            </div>
-            <div class="overflow-x-auto flex-1">
-              <table class="w-full text-xs sm:text-sm">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
-                    <th class="py-2 px-3.5 text-left font-bold">Nama Teknisi</th>
-                    <th class="py-2 px-3.5 text-right font-bold">Tiket</th>
-                    <th class="py-2 px-3.5 text-right font-bold">Share</th>
-                  </tr>
-                </thead>
-                <tbody id="tbl6TechWorkload" class="divide-y divide-slate-100 tabular-nums"></tbody>
-              </table>
-            </div>
-          </div>
-
-        </div>
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- 6. VISUALISASI GRAFIK OPERASIONAL & PERFORMA TIKETING (CHART.JS)  -->
-      <!-- ================================================================= -->
-      <section class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl">
-          <h2 class="text-sm sm:text-base font-bold tracking-wide">
-            📊 VISUALISASI GRAFIK OPERASIONAL &amp; PERFORMA TIKETING
-          </h2>
-          <span class="text-xs text-slate-300">Grafik Interaktif Dinamis Sesuai Filter Aktif</span>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <!-- Chart 1: Tren Bulanan -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm card-box">
-            <h3 class="text-xs sm:text-sm font-bold text-slate-800 mb-3">
-              Grafik 1: Tren Bulanan Aktivasi PSB vs Gangguan Non-PSB (Jun - Nov 2026)
-            </h3>
-            <div class="relative h-64 sm:h-72">
-              <canvas id="chartMonthlyTrend"></canvas>
-            </div>
-          </div>
-
-          <!-- Chart 2: Komposisi Kategori & Status -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm card-box">
-            <h3 class="text-xs sm:text-sm font-bold text-slate-800 mb-3">
-              Grafik 2: Komposisi Kategori Layanan &amp; Tingkat Penyelesaian
-            </h3>
-            <div class="relative h-64 sm:h-72">
-              <canvas id="chartCategoryStatus"></canvas>
-            </div>
-          </div>
-
-          <!-- Chart 3: Beban Penanganan Tiket per Teknisi -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm card-box">
-            <h3 class="text-xs sm:text-sm font-bold text-slate-800 mb-3">
-              Grafik 3: Beban Penanganan Tiket per Teknisi Lapangan
-            </h3>
-            <div class="relative h-64 sm:h-72">
-              <canvas id="chartTechWorkload"></canvas>
-            </div>
-          </div>
-
-          <!-- Chart 4: Pemakaian Kabel Dropcore per Top Area -->
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm card-box">
-            <h3 class="text-xs sm:text-sm font-bold text-slate-800 mb-3">
-              Grafik 4: Pemakaian Kabel Dropcore PSB vs Maintenance per Top Area (Meter)
-            </h3>
-            <div class="relative h-64 sm:h-72">
-              <canvas id="chartAreaCable"></canvas>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ================================================================= -->
-      <!-- 7. ANALISIS & RINCIAN PENGGUNAAN KABEL DROPCORE (PSB VS MAINT)    -->
-      <!-- ================================================================= -->
-      <section class="space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 text-white px-4 py-3 rounded-xl">
-          <h2 class="text-sm sm:text-base font-bold tracking-wide">
-            📦 ANALISIS &amp; RINCIAN PENGGUNAAN KABEL DROPCORE (PSB VS MAINTENANCE)
-          </h2>
-          <span class="text-xs text-slate-300">Audit Material Kabel Dropcore &amp; Efisiensi Pemasangan</span>
-        </div>
-
-        <!-- 3 KARTU METRIK KABEL -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-sky-600 p-5 shadow-sm card-box">
-            <span class="text-xs font-bold uppercase tracking-wider text-sky-700">🔌 KABEL DC - AKTIVASI (PSB)</span>
-            <p id="cableCardPsbVal" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2 tabular-nums">39.315 M</p>
-            <p id="cableCardPsbSub" class="text-xs sm:text-sm text-slate-600 mt-1.5 font-medium">
-              Tiket: 447 | Rata2: 88,0 M/Tkt (99,6%)
-            </p>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 p-5 shadow-sm card-box">
-            <span class="text-xs font-bold uppercase tracking-wider text-amber-700">🛠️ KABEL DC - MAINTENANCE (GANGGUAN)</span>
-            <p id="cableCardMaintVal" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2 tabular-nums">160 M</p>
-            <p id="cableCardMaintSub" class="text-xs sm:text-sm text-slate-600 mt-1.5 font-medium">
-              Tiket: 3 | Rata2: 53,3 M/Tkt (0,4%)
-            </p>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200 border-t-4 border-t-indigo-600 p-5 shadow-sm card-box">
-            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700">📦 TOTAL KABEL DROPCORE</span>
-            <p id="cableCardTotalVal" class="text-2xl sm:text-3xl font-extrabold text-indigo-900 mt-2 tabular-nums">39.475 M</p>
-            <p id="cableCardTotalSub" class="text-xs sm:text-sm text-slate-600 mt-1.5 font-medium">
-              Tiket: 450 | Rata2: 87,7 M/Tkt (100%)
-            </p>
-          </div>
-        </div>
-
-        <!-- TABEL KOMPARATIF & RINCIAN KABEL PER TOP AREA -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <!-- Tabel Komparatif & Efisiensi Kabel -->
-          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden card-box">
-            <div class="bg-indigo-50 border-b border-indigo-200 px-4 py-3">
-              <h3 class="text-xs sm:text-sm font-bold text-indigo-950">Rekapitulasi Komparatif &amp; Efisiensi Kabel DC</h3>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs sm:text-sm">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
-                    <th class="py-2.5 px-3.5 text-left font-bold">Kategori Pekerjaan</th>
-                    <th class="py-2.5 px-3.5 text-right font-bold">Tiket</th>
-                    <th class="py-2.5 px-3.5 text-right font-bold">Total (M)</th>
-                    <th class="py-2.5 px-3.5 text-right font-bold">Rata2/Tkt</th>
-                  </tr>
-                </thead>
-                <tbody id="tblCableEfficiency" class="divide-y divide-slate-100 tabular-nums"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- Tabel Rincian Kabel PSB vs Maint per Top Area -->
-          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden card-box">
-            <div class="bg-sky-50 border-b border-sky-200 px-4 py-3">
-              <h3 class="text-xs sm:text-sm font-bold text-sky-950">Rincian Pemakaian Kabel Dropcore PSB vs Maintenance per Top Area</h3>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs sm:text-sm">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs">
-                    <th class="py-2.5 px-3.5 text-left font-bold">Area Operasional</th>
-                    <th class="py-2.5 px-3.5 text-right font-bold text-sky-700">Kabel PSB (M)</th>
-                    <th class="py-2.5 px-3.5 text-right font-bold text-amber-700">Kabel Maint (M)</th>
-                    <th class="py-2.5 px-3.5 text-right font-bold">Total Kabel (M)</th>
-                    <th class="py-2.5 px-3.5 text-right font-bold">Porsi</th>
-                  </tr>
-                </thead>
-                <tbody id="tblCableByArea" class="divide-y divide-slate-100 tabular-nums"></tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
-
-    </div>
-
-    <!-- =================================================================== -->
-    <!-- VIEW 2: DAFTAR TIKET & OPERASIONAL LAPANGAN (LIST & GRID 9-12/HAL)  -->
-    <!-- =================================================================== -->
-    <div id="viewTickets" class="hidden space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
-          <input id="ticketSearchInput" type="text" placeholder="Cari ID Tiket, Nama Pelanggan, Area, Teknisi, atau Keluhan..." class="w-full sm:w-80 text-sm border border-slate-300 rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-sky-500" />
-          <select id="ticketStatusQuickFilter" class="text-sm border border-slate-300 rounded-xl px-3 py-2 bg-slate-50 font-medium">
-            <option value="ALL">Semua Status (OPEN, PENDING, SELESAI)</option>
-            <option value="ACTIVE">Aktif (OPEN &amp; PENDING)</option>
-            <option value="OPEN">OPEN</option>
-            <option value="PENDING">PENDING</option>
-            <option value="SELESAI">SELESAI</option>
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+          <select id="opsPerPage" class="min-h-[38px] text-xs sm:text-sm border border-slate-300 rounded-xl px-2.5 py-1.5 bg-white">
+            <option value="12" selected>12 / hal</option>
+            <option value="24">24 / hal</option>
+            <option value="48">48 / hal</option>
           </select>
-        </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="btnAddNewTicket" type="button" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
-            + Input Tiket Baru
-          </button>
-          <select id="ticketPerPageSelect" class="text-xs sm:text-sm border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-medium">
-            <option value="9">9 / halaman</option>
-            <option value="12" selected>12 / halaman</option>
-          </select>
-          <div class="inline-flex rounded-xl border border-slate-300 bg-slate-100 p-0.5">
-            <button id="btnModeGrid" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm cursor-pointer">
+          <div class="inline-flex rounded-xl border border-slate-300 bg-slate-50 overflow-hidden">
+            <button id="btnOpsGrid" type="button" class="min-h-[38px] px-3 py-1.5 text-xs font-bold bg-sky-600 text-white cursor-pointer">
               ⊞ Grid
             </button>
-            <button id="btnModeList" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer">
+            <button id="btnOpsList" type="button" class="min-h-[38px] px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 cursor-pointer">
               ☰ List
             </button>
           </div>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-slate-600">
-        <p id="ticketListSummary">Memuat daftar tiket...</p>
-        <div class="flex items-center gap-2">
-          <button id="btnTicketPrev" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 font-medium cursor-pointer">← Prev</button>
-          <span id="ticketPageInfo" class="font-bold text-slate-800">Hal 1 / 1</span>
-          <button id="btnTicketNext" type="button" class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-40 font-medium cursor-pointer">Next →</button>
-        </div>
-      </div>
+      <div id="opsTicketsContainer"></div>
 
-      <div id="ticketCardsOrTableContainer"></div>
+      <div class="flex items-center justify-between bg-white px-4 py-3 rounded-2xl border border-slate-200 text-xs sm:text-sm">
+        <button id="btnOpsPrev" type="button" class="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-100 disabled:opacity-40 font-semibold cursor-pointer">
+          ← Prev
+        </button>
+        <span id="opsPageInfo" class="font-bold text-slate-700">Halaman 1 / 1</span>
+        <button id="btnOpsNext" type="button" class="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-100 disabled:opacity-40 font-semibold cursor-pointer">
+          Next →
+        </button>
+      </div>
     </div>
 
     <!-- =================================================================== -->
-    <!-- VIEW 3: LAPORAN PRINTABLE (LAPORAN SINGKAT & LAPORAN LENGKAP)       -->
+    <!-- VIEW 3: PUSAT LAPORAN & SLA TEKNISI (LAPORAN SINGKAT & LENGKAP)     -->
     <!-- =================================================================== -->
-    <div id="viewReports" class="hidden space-y-5">
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
-        <div class="flex flex-wrap items-center gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Format Laporan Cetak</label>
-            <select id="reportFormatSelect" class="text-sm border border-slate-300 rounded-xl px-3.5 py-2 bg-slate-50 font-semibold">
-              <option value="SINGKAT">Laporan Singkat (Executive &amp; SLA Teknisi)</option>
-              <option value="LENGKAP">Laporan Lengkap (Rekapitulasi + Daftar Rincian Tiket)</option>
-            </select>
-          </div>
+    <div id="viewReports" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <label class="text-xs font-bold text-slate-600">Format Cetak:</label>
+          <select id="reportFormatSelect" class="min-h-[40px] flex-1 sm:flex-none text-xs sm:text-sm border border-slate-300 rounded-xl px-3 py-1.5 bg-white font-semibold">
+            <option value="SINGKAT">Laporan Singkat (Executive &amp; SLA)</option>
+            <option value="LENGKAP">Laporan Lengkap (Rekap + Rincian Tiket)</option>
+          </select>
         </div>
-        <button id="btnPrintFormattedReport" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-sm cursor-pointer">
-          🖨 Cetak Dokumen Laporan
+        <button id="btnPrintReportTab" type="button" class="min-h-[40px] w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold cursor-pointer">
+          🖨 Cetak Laporan SLA
         </button>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-6 card-box">
-        <div class="border-b-2 border-slate-800 pb-4 flex flex-wrap justify-between items-start gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-5">
+        <div class="border-b border-slate-300 pb-4 flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2">
           <div>
-            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">PT. RAJASA SINERGI KOMUNIKASI (RAJASA NETWORK)</h2>
-            <p id="reportDocTitle" class="text-sm font-semibold text-sky-700 mt-0.5">LAPORAN SINGKAT OPERASIONAL TICKETING &amp; SLA TEKNISI</p>
-            <p id="reportDocFilter" class="text-xs text-slate-500 mt-1">Periode: Juni - Desember 2026 | Filter: Semua Area • Semua Periode • Semua Kategori</p>
+            <h2 class="text-base sm:text-xl font-extrabold text-slate-900">PT. RAJASA SINERGI KOMUNIKASI (RAJASA NETWORK)</h2>
+            <p id="repSubtitle" class="text-xs sm:text-sm text-slate-600">Laporan Operasional Layanan &amp; SLA Teknisi — Laporan Singkat</p>
           </div>
-          <div class="text-right text-xs text-slate-500">
-            <p id="reportDocDate"></p>
+          <div class="sm:text-right text-xs text-slate-500">
+            <p id="repGeneratedAt"></p>
             <p>Divisi Network Operation &amp; Field Service</p>
           </div>
         </div>
 
-        <div id="reportKpiSummaryRow" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        <div id="repSummaryCards" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
         <div>
-          <h3 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-800 mb-2">
-            Rekapitulasi Beban Kerja &amp; Efisiensi Teknisi Lapangan
-          </h3>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs sm:text-sm border-collapse">
+          <h3 class="font-bold text-xs sm:text-sm text-slate-800 uppercase tracking-wider mb-2">Performa &amp; SLA Teknisi Lapangan</h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="bg-slate-100 border-y border-slate-300 text-slate-700">
-                  <th class="py-2 px-3 text-left">Teknisi</th>
+                  <th class="py-2 px-3">Teknisi</th>
                   <th class="py-2 px-3 text-right">Total Tiket</th>
-                  <th class="py-2 px-3 text-right">Share %</th>
                   <th class="py-2 px-3 text-right">PSB</th>
                   <th class="py-2 px-3 text-right">Gangguan</th>
                   <th class="py-2 px-3 text-right">Selesai</th>
-                  <th class="py-2 px-3 text-right">Open/Pending</th>
+                  <th class="py-2 px-3 text-right">Aktif</th>
+                  <th class="py-2 px-3 text-right">Avg Durasi</th>
+                  <th class="py-2 px-3 text-right">SLA %</th>
                   <th class="py-2 px-3 text-right">Kabel DC (M)</th>
                 </tr>
               </thead>
-              <tbody id="reportTechTbody" class="divide-y divide-slate-200 tabular-nums"></tbody>
+              <tbody id="repTechTableBody" class="divide-y divide-slate-200"></tbody>
             </table>
           </div>
         </div>
 
-        <div id="reportFullTicketSection" class="hidden space-y-2">
-          <h3 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-800">
-            Lampiran Rincian Tiket Operasional (Laporan Lengkap)
-          </h3>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs border-collapse">
+        <div id="repFullDetailSection" class="hidden">
+          <h3 class="font-bold text-xs sm:text-sm text-slate-800 uppercase tracking-wider mb-2">Rincian Tiket (Laporan Lengkap)</h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse text-xs">
               <thead>
                 <tr class="bg-slate-100 border-y border-slate-300 text-slate-700">
-                  <th class="py-2 px-2 text-left">No</th>
-                  <th class="py-2 px-2 text-left">ID Tiket</th>
-                  <th class="py-2 px-2 text-left">Periode</th>
-                  <th class="py-2 px-2 text-left">Pelanggan</th>
-                  <th class="py-2 px-2 text-left">Area</th>
-                  <th class="py-2 px-2 text-left">Kategori</th>
-                  <th class="py-2 px-2 text-left">Root Cause</th>
-                  <th class="py-2 px-2 text-left">Teknisi</th>
+                  <th class="py-2 px-2">No</th>
+                  <th class="py-2 px-2">ID Tiket</th>
+                  <th class="py-2 px-2">Pelanggan</th>
+                  <th class="py-2 px-2">Area</th>
+                  <th class="py-2 px-2">Periode</th>
+                  <th class="py-2 px-2">Kategori</th>
+                  <th class="py-2 px-2">Teknisi</th>
                   <th class="py-2 px-2 text-right">Kabel (M)</th>
-                  <th class="py-2 px-2 text-left">Status</th>
+                  <th class="py-2 px-2">Status</th>
                 </tr>
               </thead>
-              <tbody id="reportFullTicketTbody" class="divide-y divide-slate-200 tabular-nums"></tbody>
+              <tbody id="repFullTableBody" class="divide-y divide-slate-200"></tbody>
             </table>
           </div>
         </div>
@@ -638,1374 +733,414 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- 8. FOOTER PANDUAN PENGGUNAAN INTERAKTIF (SEPERTI DI SHEET)            -->
+  <!-- MODAL: KONEKSI DATABASE (SUPABASE & GOOGLE SHEET APPS SCRIPT)         -->
   <!-- ===================================================================== -->
-  <footer class="bg-slate-900 text-slate-300 border-t border-slate-800 mt-8 no-print">
-    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 py-5 space-y-3">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 pb-3 border-b border-slate-800">
-        <p class="text-xs sm:text-sm font-bold text-white">
-          💡 PANDUAN PENGGUNAAN INTERAKTIF — EXECUTIVE DASHBOARD MANAGEMENT TICKETING RSK
-        </p>
-        <span class="text-xs text-sky-400 font-semibold">PT. Rajasa Sinergi Komunikasi (Rajasa Network)</span>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-400 leading-relaxed">
-        <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-700/70">
-          <strong class="text-slate-200 block mb-1">1. Filter Multi-Dimensi Dinamis</strong>
-          Gunakan dropdown <em>Area Operasional</em>, <em>Periode / Bulan</em>, dan <em>Kategori Tiket</em> di bagian atas untuk menghitung ulang seluruh kartu KPI, tabel rekapitulasi, grafik visualisasi, dan audit kabel secara otomatis.
-        </div>
-        <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-700/70">
-          <strong class="text-slate-200 block mb-1">2. Manajemen &amp; Sinkronisasi Tiket</strong>
-          Buka tab <em>Daftar Tiket &amp; Operasional Lapangan</em> untuk melihat kartu/tabel tiket (OPEN, PENDING, SELESAI), menambah tiket baru, atau menyinkronkan data langsung ke tab <strong>TICKETING</strong> Google Sheet via Webhook Apps Script.
-        </div>
-        <div class="bg-slate-800/60 p-3 rounded-xl border border-slate-700/70">
-          <strong class="text-slate-200 block mb-1">3. Cetak Laporan Manajemen</strong>
-          Gunakan tombol <em>Cetak Ringkasan</em> atau tab <em>Laporan Printable</em> untuk mencetak <strong>Laporan Singkat</strong> (ringkasan eksekutif &amp; SLA teknisi) maupun <strong>Laporan Lengkap</strong> beserta lampiran tiket.
-        </div>
-      </div>
-    </div>
-  </footer>
-
-  <!-- ===================================================================== -->
-  <!-- MODAL: KONEKSI GOOGLE SHEET APPS SCRIPT WEBHOOK                       -->
-  <!-- ===================================================================== -->
-  <div id="syncModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-40 no-print">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+  <div id="syncModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-3.5 sm:p-4 z-40 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-        <h3 class="font-bold text-base sm:text-lg text-slate-900">🔗 Koneksi Google Sheet (Tab TICKETING)</h3>
-        <button id="btnCloseSyncModal" type="button" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">×</button>
+        <h3 class="font-bold text-base sm:text-lg text-slate-900">🔗 Koneksi Supabase &amp; Google Sheet</h3>
+        <button id="btnCloseSyncModal" type="button" class="min-w-[36px] min-h-[36px] text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">×</button>
       </div>
 
       <div class="space-y-3 text-xs sm:text-sm">
-        <p class="text-slate-600">
-          Hubungkan dashboard ini ke URL Web App Google Apps Script (<code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs">.../exec</code>) pada file <strong>MANAGEMENT TICKETING RSK</strong> untuk menarik atau mengirim pembaruan tiket secara langsung.
-        </p>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">URL Web App Google Apps Script</label>
-          <input id="inputGasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-mono bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-        </div>
-        <div class="flex flex-wrap gap-2 pt-1">
-          <button id="btnTestAndPullGas" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
-            📥 Tarik Data Live dari Tab TICKETING
+        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+          <p class="font-bold text-emerald-900 text-xs uppercase tracking-wider">1. Supabase Database (Utama)</p>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
+            <input id="inputSupabaseUrl" type="url" placeholder="https://xxxx.supabase.co" class="w-full min-h-[38px] border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Anon Public Key</label>
+            <input id="inputSupabaseKey" type="password" placeholder="eyJhbGciJIUzI1NiIsInR5cCI6..." class="w-full min-h-[38px] border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nama Tabel Tiket</label>
+            <input id="inputSupabaseTable" type="text" value="tickets" class="w-full min-h-[38px] border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <button id="btnPullSupabase" type="button" class="w-full min-h-[38px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+            ⚡ Tarik Data Live dari Supabase
           </button>
-          <button id="btnRestoreBaseline" type="button" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold cursor-pointer">
-            🔄 Gunakan Data Baseline RSK (1.278 Tiket)
+        </div>
+
+        <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200 space-y-2">
+          <p class="font-bold text-sky-900 text-xs uppercase tracking-wider">2. Google Apps Script Webhook (Opsional)</p>
+          <input id="inputGasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full min-h-[38px] border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <button id="btnTestAndPullGas" type="button" class="w-full min-h-[38px] px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer">
+            📥 Tarik Data dari Google Sheet
           </button>
         </div>
-        <p id="gasStatusText" class="text-xs text-slate-500"></p>
+
+        <p id="gasStatusText" class="text-xs text-slate-600 font-medium break-words"></p>
       </div>
 
       <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
-        <button id="btnCancelSyncModal" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs sm:text-sm font-semibold cursor-pointer">Tutup</button>
-        <button id="btnSaveGasUrl" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold cursor-pointer">Simpan URL</button>
+        <button id="btnCancelSyncModal" type="button" class="min-h-[40px] px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-xs sm:text-sm font-semibold cursor-pointer">Tutup</button>
+        <button id="btnSaveGasUrl" type="button" class="min-h-[40px] px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold cursor-pointer">Simpan Konfigurasi</button>
       </div>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL: INPUT / EDIT TIKET                                             -->
+  <!-- MODAL: EDIT STATUS, ROOT CAUSE & TEKNISI TIKET                        -->
   <!-- ===================================================================== -->
-  <div id="ticketEditModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-4 z-40 no-print">
-    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-4">
+  <div id="ticketEditModal" class="fixed inset-0 bg-slate-900/60 hidden items-center justify-center p-3.5 sm:p-4 z-40 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-        <h3 id="modalTicketHeading" class="font-bold text-base sm:text-lg text-slate-900">+ Input Tiket Baru</h3>
-        <button id="btnCloseTicketEdit" type="button" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">×</button>
+        <h3 class="font-bold text-base sm:text-lg text-slate-900">Update &amp; Validasi Tiket Lapangan</h3>
+        <button id="btnCloseEditModal" type="button" class="min-w-[36px] min-h-[36px] text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">×</button>
       </div>
 
-      <form id="formTicketModal" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
-        <input type="hidden" id="mMode" value="CREATE" />
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">ID Tiket</label>
-          <input id="mIdTiket" type="text" required class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-slate-100 font-mono text-xs" />
+      <form id="ticketEditForm" class="space-y-3 text-sm">
+        <input type="hidden" id="editTicketId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Pelanggan</label>
+            <input id="editNama" type="text" readonly class="w-full min-h-[40px] border border-slate-200 bg-slate-50 rounded-xl px-3 py-2 text-xs font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Area</label>
+            <input id="editArea" type="text" class="w-full min-h-[40px] border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold uppercase" />
+          </div>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Periode Bulan</label>
-          <select id="mPeriode" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
-            <option value="Jun 2026">Jun 2026</option>
-            <option value="Jul 2026">Jul 2026</option>
-            <option value="Agu 2026">Agu 2026</option>
-            <option value="Sep 2026">Sep 2026</option>
-            <option value="Okt 2026">Okt 2026</option>
-            <option value="Nov 2026">Nov 2026</option>
-            <option value="Des 2026" selected>Des 2026</option>
-          </select>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Teknisi Penugasan</label>
+            <input id="editTeknisi" type="text" class="w-full min-h-[40px] border border-slate-300 rounded-xl px-3 py-2 uppercase" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Material Kabel DC (M)</label>
+            <input id="editKabel" type="number" min="0" max="2000" class="w-full min-h-[40px] border border-slate-300 rounded-xl px-3 py-2" />
+          </div>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Nama Pelanggan *</label>
-          <input id="mPelanggan" type="text" required placeholder="Nama Pelanggan" class="w-full border border-slate-300 rounded-xl px-3 py-2 uppercase" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Area Operasional *</label>
-          <select id="mArea" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
-            <option value="MEKARJAYA">MEKARJAYA</option>
-            <option value="CIBENDA">CIBENDA</option>
-            <option value="CIEMAS">CIEMAS</option>
-            <option value="CIHAUR">CIHAUR</option>
-            <option value="CIGARU">CIGARU</option>
-            <option value="CIKANGKUNG">CIKANGKUNG</option>
-            <option value="SUKARAJA">SUKARAJA</option>
-            <option value="CARINGIN NUNGGAL / WALURAN">CARINGIN NUNGGAL / WALURAN</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Kategori Tiket *</label>
-          <select id="mKategori" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
-            <option value="Aktivasi Pelanggan (PSB)">Aktivasi Pelanggan (PSB)</option>
-            <option value="Gangguan Teknis Jaringan">Gangguan Teknis Jaringan</option>
-            <option value="Administrasi / Isolir">Administrasi / Isolir</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Root Cause / Penyebab</label>
-          <select id="mRootCause" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
-            <option value="AKTIVASI PELANGGAN BARU">AKTIVASI PELANGGAN BARU</option>
-            <option value="LOS (Kabel / Drop)">LOS (Kabel / Drop)</option>
-            <option value="DISMANTLE / TERMINATE">DISMANTLE / TERMINATE</option>
-            <option value="ROUTER / MODEM">ROUTER / MODEM</option>
-            <option value="REDAMAN TINGGI">REDAMAN TINGGI</option>
-            <option value="KONFIGURASI WIFI">KONFIGURASI WIFI</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Teknisi Lapangan</label>
-          <select id="mTeknisi" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
-            <option value="RISDA">RISDA</option>
-            <option value="AJAT">AJAT</option>
-            <option value="AGIS">AGIS</option>
-            <option value="ALPI">ALPI</option>
-            <option value="HENDRI">HENDRI</option>
-            <option value="OSEP">OSEP</option>
-            <option value="HADI">HADI</option>
-            <option value="TIM ADMIN">TIM ADMIN</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Pemakaian Kabel DC (Meter)</label>
-          <input id="mKabel" type="number" min="0" step="1" value="0" class="w-full border border-slate-300 rounded-xl px-3 py-2" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">Status Tiket</label>
-          <select id="mStatus" class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white">
-            <option value="OPEN">OPEN</option>
-            <option value="PENDING">PENDING</option>
-            <option value="SELESAI">SELESAI</option>
-          </select>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Root Cause / Penyebab</label>
+            <input id="editRootCause" type="text" placeholder="Contoh: LOS Kabel Putus" class="w-full min-h-[40px] border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Status Tiket</label>
+            <select id="editStatus" class="w-full min-h-[40px] border border-slate-300 rounded-xl px-3 py-2 bg-white font-semibold">
+              <option value="OPEN">OPEN</option>
+              <option value="PENDING">PENDING</option>
+              <option value="SELESAI">SELESAI</option>
+            </select>
+          </div>
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">Keterangan / Solusi</label>
-          <input id="mKeterangan" type="text" placeholder="Catatan penanganan..." class="w-full border border-slate-300 rounded-xl px-3 py-2" />
+          <textarea id="editKeterangan" rows="2" class="w-full border border-slate-300 rounded-xl px-3 py-2"></textarea>
         </div>
-
-        <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-slate-200">
-          <button id="btnCancelTicketEdit" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 font-semibold cursor-pointer">Batal</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold cursor-pointer">Simpan &amp; Sinkronkan</button>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button id="btnCancelEditModal" type="button" class="min-h-[40px] px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 cursor-pointer">Batal</button>
+          <button type="submit" class="min-h-[40px] px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold cursor-pointer">Simpan Perubahan</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- JAVASCRIPT ENGINE: EXACT RSK DATASET + INTERACTIVE FILTER + CHARTS    -->
+  <!-- JAVASCRIPT ENGINE (TAHAP 1: DATA HYGIENE & ANOMALY DETECTION)         -->
   <!-- ===================================================================== -->
   <script>
+    const DEFAULT_SUPABASE_URL = 'https://ijxlrcinsqrzsiimlzxg.supabase.co';
+    const DEFAULT_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30';
+
     const GAS_STORAGE_KEY = 'rsk_exec_gas_url_v1';
-
-    // =========================================================================
-    // 1. DATASET RECONSTRUCTION ENGINE (EXACT MATCH WITH EXECUTIVE DASHBOARD)
-    //    Menghasilkan tepat 1.278 tiket dengan distribusi identik sheet:
-    //    - Total: 1.278 | Selesai: 1.227 (96,0%) | Open: 46 | Pending: 5
-    //    - PSB: 677 (53,0%) | Non-PSB: 601 (Gangguan Teknis: 479, Admin/Isolir: 122)
-    //    - Kabel DC: 39.475 M (PSB: 39.315 M across 447 tickets | Maint: 160 M across 3 tickets)
-    // =========================================================================
-    function buildBaselineRskTickets() {
-      const tickets = [];
-      let seq = 1;
-
-      const sampleNames = [
-        'AHMAD FAUZI', 'SITI NURHALIZA', 'DEDI SUPRIADI', 'RINA MARLINA', 'USEP SAEPUDIN',
-        'HENDRA GUNAWAN', 'YUNIARTI', 'ASEP SUNANDAR', 'NENG SITI', 'CEP RIDWAN',
-        'IMAS MASITOH', 'DADANG HERMAWAN', 'EVI SUSANTI', 'UJANG ROHMAN', 'AI NURJANAH',
-        'TEDI SETIADI', 'WATI KURNIAWATI', 'ANDRI PERMANA', 'LILIS SURYANI', 'DENI RAMDANI'
-      ];
-
-      // A. PSB TICKETS (Total = 677, Kabel PSB = 39.315 M across 447 tickets)
-      // Area PSB exact:
-      // CIHAUR: 154 (10.558 M), MEKARJAYA: 132 (11.830 M), CIEMAS: 50 (3.510 M),
-      // CIGARU: 59 (1.363 M), CIKANGKUNG: 92 (4.060 M),
-      // Area Lainnya (190 total, 7.994 M): CIBENDA (95, 1.851 M), SUKARAJA (45, 232 M), CARINGIN NUNGGAL / WALURAN (50, 5.911 M)
-      const psbAreaSpecs = [
-        { area: 'CIHAUR', count: 154, cableTotal: 10558, cabledCount: 108 },
-        { area: 'MEKARJAYA', count: 132, cableTotal: 11830, cabledCount: 105 },
-        { area: 'CIEMAS', count: 50, cableTotal: 3510, cabledCount: 38 },
-        { area: 'CIGARU', count: 59, cableTotal: 1363, cabledCount: 25 },
-        { area: 'CIKANGKUNG', count: 92, cableTotal: 4060, cabledCount: 62 },
-        { area: 'CIBENDA', count: 95, cableTotal: 1851, cabledCount: 34 },
-        { area: 'SUKARAJA', count: 45, cableTotal: 232, cabledCount: 10 },
-        { area: 'CARINGIN NUNGGAL / WALURAN', count: 50, cableTotal: 5911, cabledCount: 65 > 50 ? 50 : 65 }
-      ];
-      // Pastikan total cabledCount PSB tepat 447:
-      // 108 + 105 + 38 + 25 + 62 + 34 + 25 + 50 = 447
-      psbAreaSpecs[6].cabledCount = 25;
-
-      // Distribusi bulan PSB (Jun-Nov = 623, Des = 54 -> Total 677)
-      const psbMonthPool = [];
-      [
-        ['Jun 2026', 70], ['Jul 2026', 152], ['Agu 2026', 78],
-        ['Sep 2026', 74], ['Okt 2026', 105], ['Nov 2026', 144], ['Des 2026', 54]
-      ].forEach(([m, n]) => { for (let i = 0; i < n; i++) psbMonthPool.push(m); });
-
-      let psbIdx = 0;
-      psbAreaSpecs.forEach(spec => {
-        const baseCable = spec.cabledCount > 0 ? Math.floor(spec.cableTotal / spec.cabledCount) : 0;
-        let remainderCable = spec.cableTotal - (baseCable * spec.cabledCount);
-
-        for (let i = 0; i < spec.count; i++) {
-          let cable = 0;
-          if (i < spec.cabledCount) {
-            cable = baseCable + (remainderCable > 0 ? 1 : 0);
-            if (remainderCable > 0) remainderCable--;
-          }
-          const periode = psbMonthPool[psbIdx % psbMonthPool.length];
-          const numStr = String(seq).padStart(4, '0');
-          tickets.push({
-            no_urut: seq,
-            id_tiket: `RJ-TKT-2026-${numStr}`,
-            nama_pelanggan: `${sampleNames[seq % sampleNames.length]} (${spec.area.slice(0, 3)}-${i + 1})`,
-            area: spec.area,
-            periode: periode,
-            kategori: 'Aktivasi Pelanggan (PSB)',
-            keluhan: 'PSB - AKTIVASI PELANGGAN BARU',
-            root_cause: 'AKTIVASI PELANGGAN BARU',
-            teknisi: '',
-            kabel_dc: cable,
-            status: 'SELESAI',
-            keterangan: cable > 0 ? `Instalasi FTTH selesai (${cable} M DC)` : 'Aktivasi ONT & provisioning selesai'
-          });
-          seq++;
-          psbIdx++;
-        }
-      });
-
-      // B. NON-PSB TICKETS (Total = 601: Gangguan Teknis Jaringan = 479, Administrasi / Isolir = 122)
-      // Area Non-PSB exact (total 601):
-      // MEKARJAYA: 120, CIBENDA: 121, CIEMAS: 118, CIHAUR: 56, CIGARU: 34 (Top 5 = 449)
-      // Sisanya = 152 -> CIKANGKUNG: 58, SUKARAJA: 49, CARINGIN NUNGGAL / WALURAN: 45
-      const nonPsbAreaPool = [];
-      [
-        ['CIBENDA', 121], ['MEKARJAYA', 120], ['CIEMAS', 118], ['CIHAUR', 56], ['CIGARU', 34],
-        ['CIKANGKUNG', 58], ['SUKARAJA', 49], ['CARINGIN NUNGGAL / WALURAN', 45]
-      ].forEach(([a, n]) => { for (let i = 0; i < n; i++) nonPsbAreaPool.push(a); });
-
-      // Distribusi bulan Non-PSB (Jun-Nov = 582, Des = 19 -> Total 601)
-      const nonPsbMonthPool = [];
-      [
-        ['Jun 2026', 45], ['Jul 2026', 123], ['Agu 2026', 90],
-        ['Sep 2026', 98], ['Okt 2026', 106], ['Nov 2026', 120], ['Des 2026', 19]
-      ].forEach(([m, n]) => { for (let i = 0; i < n; i++) nonPsbMonthPool.push(m); });
-
-      // Distribusi Root Cause exact (total 601):
-      // LOS (Kabel / Drop): 188, DISMANTLE / TERMINATE: 168, ROUTER / MODEM: 84,
-      // REDAMAN TINGGI: 73, KONFIGURASI WIFI: 27 (Top 5 = 540), GANGGUAN ODP / LAINNYA: 61
-      const rootCausePool = [];
-      [
-        ['LOS (Kabel / Drop)', 188],
-        ['DISMANTLE / TERMINATE', 168],
-        ['ROUTER / MODEM', 84],
-        ['REDAMAN TINGGI', 73],
-        ['KONFIGURASI WIFI', 27],
-        ['GANGGUAN ODP / LAINNYA', 61]
-      ].forEach(([rc, n]) => { for (let i = 0; i < n; i++) rootCausePool.push(rc); });
-
-      // Kategori Non-PSB: 479 Gangguan Teknis Jaringan + 122 Administrasi / Isolir = 601
-      const nonPsbCatPool = [];
-      for (let i = 0; i < 479; i++) nonPsbCatPool.push('Gangguan Teknis Jaringan');
-      for (let i = 0; i < 122; i++) nonPsbCatPool.push('Administrasi / Isolir');
-
-      // Status Non-PSB: 550 SELESAI (+ 677 PSB SELESAI = 1.227 SELESAI), 46 OPEN, 5 PENDING
-      const nonPsbStatusPool = [];
-      for (let i = 0; i < 46; i++) nonPsbStatusPool.push('OPEN');
-      for (let i = 0; i < 5; i++) nonPsbStatusPool.push('PENDING');
-      for (let i = 0; i < 550; i++) nonPsbStatusPool.push('SELESAI');
-
-      for (let i = 0; i < 601; i++) {
-        const area = nonPsbAreaPool[i];
-        const periode = nonPsbMonthPool[i];
-        const rc = rootCausePool[i];
-        const kat = nonPsbCatPool[i];
-        const st = nonPsbStatusPool[i];
-        const numStr = String(seq).padStart(4, '0');
-
-        tickets.push({
-          no_urut: seq,
-          id_tiket: `RJ-TKT-2026-${numStr}`,
-          nama_pelanggan: `${sampleNames[(seq + 5) % sampleNames.length]} (${area.slice(0, 3)}-M${i + 1})`,
-          area: area,
-          periode: periode,
-          kategori: kat,
-          keluhan: kat === 'Administrasi / Isolir' ? 'ISOLIR / REAKTIVASI LAYANAN' : `GANGGUAN - ${rc}`,
-          root_cause: rc,
-          teknisi: '',
-          kabel_dc: 0,
-          status: st,
-          keterangan: st === 'SELESAI' ? `Penanganan ${rc} selesai` : `Menunggu tindak lanjut (${st})`
-        });
-        seq++;
-      }
-
-      // C. Assign Maintenance Cable exactly: 160 M across 3 tickets
-      // CIEMAS: 50 M (1 ticket), CIBENDA: 30 M (1 ticket), SUKARAJA: 80 M (1 ticket)
-      const maintCiemas = tickets.find(t => t.kategori !== 'Aktivasi Pelanggan (PSB)' && t.area === 'CIEMAS' && t.status === 'SELESAI');
-      if (maintCiemas) { maintCiemas.kabel_dc = 50; maintCiemas.root_cause = 'LOS (Kabel / Drop)'; maintCiemas.keterangan = 'Penggantian kabel dropcore putus 50 M'; }
-
-      const maintCibenda = tickets.find(t => t.kategori !== 'Aktivasi Pelanggan (PSB)' && t.area === 'CIBENDA' && t.status === 'SELESAI');
-      if (maintCibenda) { maintCibenda.kabel_dc = 30; maintCibenda.root_cause = 'LOS (Kabel / Drop)'; maintCibenda.keterangan = 'Penggantian kabel dropcore 30 M'; }
-
-      const maintSukaraja = tickets.find(t => t.kategori !== 'Aktivasi Pelanggan (PSB)' && t.area === 'SUKARAJA' && t.status === 'SELESAI');
-      if (maintSukaraja) { maintSukaraja.kabel_dc = 80; maintSukaraja.root_cause = 'LOS (Kabel / Drop)'; maintSukaraja.keterangan = 'Penarikan ulang kabel dropcore 80 M'; }
-
-      // D. Assign Field Technician Workload exact (Total Tim Lapangan = 1.061 across 1.278 tickets):
-      // RISDA: 278, AJAT: 179, AGIS: 166, ALPI: 135, HENDRI: 132, OSEP: 120, HADI: 51, TIM ADMIN / NOC: 217
-      const techPool = [];
-      [
-        ['RISDA', 278], ['AJAT', 179], ['AGIS', 166], ['ALPI', 135],
-        ['HENDRI', 132], ['OSEP', 120], ['HADI', 51], ['TIM ADMIN', 217]
-      ].forEach(([tech, n]) => { for (let i = 0; i < n; i++) techPool.push(tech); });
-
-      tickets.forEach((t, idx) => {
-        t.teknisi = techPool[idx % techPool.length];
-      });
-
-      return tickets;
-    }
-
-    // =========================================================================
-    // 2. APPLICATION STATE & FORMATTERS
-    // =========================================================================
-    let masterTickets = buildBaselineRskTickets();
-    let isLiveGasData = false;
-    let ticketViewMode = 'GRID'; // 'GRID' | 'LIST'
-    let ticketPage = 1;
-    let ticketPerPage = 12;
-
-    let chartMonthlyInstance = null;
-    let chartCatStatusInstance = null;
-    let chartTechInstance = null;
-    let chartAreaCableInstance = null;
-
-    function fmtNum(n) {
-      return Number(n || 0).toLocaleString('id-ID');
-    }
-
-    function fmtPct(part, total, decimals = 1) {
-      if (!total) return (0).toFixed(decimals).replace('.', ',') + '%';
-      return ((part / total) * 100).toFixed(decimals).replace('.', ',') + '%';
-    }
-
-    function showToast(msg, type = 'info') {
-      const container = document.getElementById('toastContainer');
-      if (!container) return;
-      const styles = {
-        success: 'bg-emerald-600 text-white',
-        error: 'bg-rose-600 text-white',
-        warning: 'bg-amber-600 text-white',
-        info: 'bg-slate-800 text-white'
-      };
-      const el = document.createElement('div');
-      el.className = `${styles[type] || styles.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-opacity duration-300`;
-      el.textContent = msg;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        setTimeout(() => el.remove(), 300);
-      }, 3800);
-    }
-
-    // =========================================================================
-    // 3. FILTERING ENGINE (3 DROPDOWNS)
-    // =========================================================================
-    function getFilteredTickets() {
-      const areaVal = document.getElementById('filterArea').value;
-      const periodVal = document.getElementById('filterPeriod').value;
-      const catVal = document.getElementById('filterCategory').value;
-
-      return masterTickets.filter(t => {
-        if (areaVal !== 'ALL' && t.area !== areaVal) return false;
-        if (periodVal !== 'ALL' && t.periode !== periodVal) return false;
-        if (catVal !== 'ALL' && t.kategori !== catVal) return false;
-        return true;
-      });
-    }
-
-    function updateFilterBanner() {
-      const areaVal = document.getElementById('filterArea').value;
-      const periodVal = document.getElementById('filterPeriod').value;
-      const catVal = document.getElementById('filterCategory').value;
-
-      const areaLabel = areaVal === 'ALL' ? 'Semua Area' : areaVal;
-      const periodLabel = periodVal === 'ALL' ? 'Semua Periode' : periodVal;
-      const catLabel = catVal === 'ALL' ? 'Semua Kategori' : catVal;
-
-      const text = `${areaLabel} • ${periodLabel} • ${catLabel}`;
-      document.getElementById('activeFilterPill').innerHTML = `Filter Aktif: <strong class="text-slate-900">${text}</strong>`;
-      document.getElementById('printFilterSummary').textContent = `Filter: ${text}`;
-      document.getElementById('reportDocFilter').textContent = `Periode Analisis: Juni - Desember 2026 | Filter: ${text}`;
-    }
-
-    // =========================================================================
-    // 4. RENDER EXECUTIVE SUMMARY, 6 TABLES, CHARTS & DROPCORE ANALYTICS
-    // =========================================================================
-    function renderExecutiveDashboard() {
-      updateFilterBanner();
-      const data = getFilteredTickets();
-
-      const total = data.length;
-      const selesai = data.filter(t => t.status === 'SELESAI').length;
-      const open = data.filter(t => t.status === 'OPEN').length;
-      const pending = data.filter(t => t.status === 'PENDING').length;
-      const inProcess = open + pending;
-
-      const psbList = data.filter(t => t.kategori === 'Aktivasi Pelanggan (PSB)');
-      const nonPsbList = data.filter(t => t.kategori !== 'Aktivasi Pelanggan (PSB)');
-      const techGangguanList = data.filter(t => t.kategori === 'Gangguan Teknis Jaringan');
-      const adminIsolirList = data.filter(t => t.kategori === 'Administrasi / Isolir');
-
-      const psbCount = psbList.length;
-      const nonPsbCount = nonPsbList.length;
-
-      const psbCabledTickets = psbList.filter(t => Number(t.kabel_dc) > 0);
-      const maintCabledTickets = nonPsbList.filter(t => Number(t.kabel_dc) > 0);
-      const allCabledTickets = data.filter(t => Number(t.kabel_dc) > 0);
-
-      const psbCableM = psbList.reduce((s, t) => s + (Number(t.kabel_dc) || 0), 0);
-      const maintCableM = nonPsbList.reduce((s, t) => s + (Number(t.kabel_dc) || 0), 0);
-      const totalCableM = psbCableM + maintCableM;
-
-      // --- UPDATE 6 KARTU KPI ---
-      document.getElementById('kpi1TotalValue').textContent = fmtNum(total);
-      document.getElementById('kpi1TotalSub').textContent = 'Akumulasi Seluruh Tiket Layanan';
-
-      const rateStr = fmtPct(selesai, total, 1);
-      document.getElementById('kpi2RateBadge').textContent = rateStr;
-      document.getElementById('kpi2SelesaiValue').textContent = fmtNum(selesai);
-      document.getElementById('kpi2SelesaiSub').textContent = `Tingkat Selesai: ${rateStr}`;
-
-      document.getElementById('kpi3ProcessBadge').textContent = fmtPct(inProcess, total, 1);
-      document.getElementById('kpi3ProcessValue').textContent = fmtNum(inProcess);
-      document.getElementById('kpi3ProcessSub').textContent = `Open: ${fmtNum(open)} | Pending: ${fmtNum(pending)}`;
-
-      const psbPctStr = fmtPct(psbCount, total, 1);
-      document.getElementById('kpi4PsbBadge').textContent = psbPctStr;
-      document.getElementById('kpi4PsbValue').textContent = fmtNum(psbCount);
-      document.getElementById('kpi4PsbSub').textContent = `Rasio PSB: ${psbPctStr} dari Total Tiket`;
-
-      const nonPsbPctStr = fmtPct(nonPsbCount, total, 1);
-      document.getElementById('kpi5NonPsbBadge').textContent = nonPsbPctStr;
-      document.getElementById('kpi5NonPsbValue').textContent = fmtNum(nonPsbCount);
-      document.getElementById('kpi5NonPsbSub').textContent = `Rasio Gangguan: ${nonPsbPctStr} dari Total Tiket`;
-
-      document.getElementById('kpi6CableValue').textContent = `${fmtNum(totalCableM)} M`;
-      document.getElementById('kpi6CableSub').textContent =
-        `PSB: ${fmtNum(psbCableM)} M (${fmtPct(psbCableM, totalCableM, 1)}) | Maint: ${fmtNum(maintCableM)} M (${fmtPct(maintCableM, totalCableM, 1)})`;
-
-      // --- TABEL 1: Top 5 Area Gangguan (Non-PSB) ---
-      const maintAreaOrder = ['MEKARJAYA', 'CIBENDA', 'CIEMAS', 'CIHAUR', 'CIGARU'];
-      const maintAreaCounts = {};
-      nonPsbList.forEach(t => { maintAreaCounts[t.area] = (maintAreaCounts[t.area] || 0) + 1; });
-      const top5MaintAreas = Object.entries(maintAreaCounts)
-        .sort((a, b) => {
-          if (b[1] !== a[1]) return b[1] - a[1];
-          const ia = maintAreaOrder.indexOf(a[0]);
-          const ib = maintAreaOrder.indexOf(b[0]);
-          return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-        })
-        .slice(0, 5);
-      // Susun urutan tampilan agar sesuai sheet bila filter ALL
-      if (document.getElementById('filterArea').value === 'ALL' && document.getElementById('filterPeriod').value === 'ALL' && document.getElementById('filterCategory').value === 'ALL' && !isLiveGasData) {
-        top5MaintAreas.sort((a, b) => maintAreaOrder.indexOf(a[0]) - maintAreaOrder.indexOf(b[0]));
-      }
-      const sumTop5Maint = top5MaintAreas.reduce((s, [, c]) => s + c, 0);
-      document.getElementById('tbl1TopMaintArea').innerHTML = top5MaintAreas.map(([area, c]) => `
-        <tr class="hover:bg-amber-50/40">
-          <td class="py-2 px-3.5 font-medium text-slate-800">${area}</td>
-          <td class="py-2 px-3.5 text-right font-semibold">${fmtNum(c)}</td>
-          <td class="py-2 px-3.5 text-right text-slate-500">${Math.round(nonPsbCount ? (c / nonPsbCount) * 100 : 0)}%</td>
-        </tr>
-      `).join('') + `
-        <tr class="bg-amber-100/70 font-bold text-amber-950 border-t border-amber-300">
-          <td class="py-2.5 px-3.5">Total Top 5 Gangguan</td>
-          <td class="py-2.5 px-3.5 text-right">${fmtNum(sumTop5Maint)}</td>
-          <td class="py-2.5 px-3.5 text-right">${Math.round(nonPsbCount ? (sumTop5Maint / nonPsbCount) * 100 : 0)}%</td>
-        </tr>
-      `;
-
-      // --- TABEL 2: Top 5 Root Cause (Penyebab) ---
-      const rcOrder = ['LOS (Kabel / Drop)', 'DISMANTLE / TERMINATE', 'REDAMAN TINGGI', 'ROUTER / MODEM', 'KONFIGURASI WIFI'];
-      const rcCounts = {};
-      nonPsbList.forEach(t => {
-        if (t.root_cause && t.root_cause !== 'AKTIVASI PELANGGAN BARU') {
-          rcCounts[t.root_cause] = (rcCounts[t.root_cause] || 0) + 1;
-        }
-      });
-      const top5Rc = Object.entries(rcCounts)
-        .filter(([k]) => k !== 'GANGGUAN ODP / LAINNYA')
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 5);
-      if (document.getElementById('filterArea').value === 'ALL' && document.getElementById('filterPeriod').value === 'ALL' && document.getElementById('filterCategory').value === 'ALL' && !isLiveGasData) {
-        top5Rc.sort((a, b) => rcOrder.indexOf(a[0]) - rcOrder.indexOf(b[0]));
-      }
-      const sumTop5Rc = top5Rc.reduce((s, [, c]) => s + c, 0);
-      document.getElementById('tbl2TopRootCause').innerHTML = top5Rc.map(([rc, c]) => `
-        <tr class="hover:bg-rose-50/40">
-          <td class="py-2 px-3.5 font-medium text-slate-800">${rc}</td>
-          <td class="py-2 px-3.5 text-right font-semibold">${fmtNum(c)}</td>
-          <td class="py-2 px-3.5 text-right text-slate-500">${Math.round(nonPsbCount ? (c / nonPsbCount) * 100 : 0)}%</td>
-        </tr>
-      `).join('') + `
-        <tr class="bg-rose-100/70 font-bold text-rose-950 border-t border-rose-300">
-          <td class="py-2.5 px-3.5">Total Top 5 Penyebab</td>
-          <td class="py-2.5 px-3.5 text-right">${fmtNum(sumTop5Rc)}</td>
-          <td class="py-2.5 px-3.5 text-right">${Math.round(nonPsbCount ? (sumTop5Rc / nonPsbCount) * 100 : 0)}%</td>
-        </tr>
-      `;
-
-      // --- TABEL 3: Kategori & Status Tiket ---
-      document.getElementById('tbl3CategoryStatus').innerHTML = `
-        <tr class="hover:bg-slate-50">
-          <td class="py-2 px-3.5 font-medium text-sky-800">Aktivasi Pelanggan (PSB)</td>
-          <td class="py-2 px-3.5 text-right font-semibold">${fmtNum(psbCount)}</td>
-          <td class="py-2 px-3.5 text-right text-slate-500">${Math.round(total ? (psbCount / total) * 100 : 0)}%</td>
-        </tr>
-        <tr class="hover:bg-slate-50">
-          <td class="py-2 px-3.5 font-medium text-amber-800">Gangguan Teknis Jaringan</td>
-          <td class="py-2 px-3.5 text-right font-semibold">${fmtNum(techGangguanList.length)}</td>
-          <td class="py-2 px-3.5 text-right text-slate-500">${Math.round(total ? (techGangguanList.length / total) * 100 : 0)}%</td>
-        </tr>
-        <tr class="hover:bg-slate-50">
-          <td class="py-2 px-3.5 font-medium text-slate-700">Administrasi / Isolir</td>
-          <td class="py-2 px-3.5 text-right font-semibold">${fmtNum(adminIsolirList.length)}</td>
-          <td class="py-2 px-3.5 text-right text-slate-500">${Math.round(total ? (adminIsolirList.length / total) * 100 : 0)}%</td>
-        </tr>
-        <tr class="bg-emerald-50/60">
-          <td class="py-2 px-3.5 font-semibold text-emerald-800">Status: SELESAI</td>
-          <td class="py-2 px-3.5 text-right font-bold text-emerald-800">${fmtNum(selesai)}</td>
-          <td class="py-2 px-3.5 text-right font-semibold text-emerald-700">${Math.round(total ? (selesai / total) * 100 : 0)}%</td>
-        </tr>
-        <tr class="bg-rose-50/60">
-          <td class="py-2 px-3.5 font-semibold text-rose-800">Status: OPEN / PENDING</td>
-          <td class="py-2 px-3.5 text-right font-bold text-rose-800">${fmtNum(inProcess)}</td>
-          <td class="py-2 px-3.5 text-right font-semibold text-rose-700">${Math.round(total ? (inProcess / total) * 100 : 0)}%</td>
-        </tr>
-        <tr class="bg-slate-200/80 font-bold text-slate-900 border-t border-slate-300">
-          <td class="py-2.5 px-3.5">Total Seluruh Tiket</td>
-          <td class="py-2.5 px-3.5 text-right">${fmtNum(total)}</td>
-          <td class="py-2.5 px-3.5 text-right">${total ? '100%' : '0%'}</td>
-        </tr>
-      `;
-
-      // --- TABEL 4: Top Area Aktivasi (PSB) ---
-      const psbPrimaryAreas = ['CIHAUR', 'MEKARJAYA', 'CIEMAS', 'CIGARU', 'CIKANGKUNG'];
-      const psbAreaAgg = {};
-      psbList.forEach(t => {
-        if (!psbAreaAgg[t.area]) psbAreaAgg[t.area] = { count: 0, cable: 0 };
-        psbAreaAgg[t.area].count++;
-        psbAreaAgg[t.area].cable += Number(t.kabel_dc) || 0;
-      });
-      let otherPsbCount = 0, otherPsbCable = 0;
-      const primaryPsbRows = [];
-      psbPrimaryAreas.forEach(a => {
-        const item = psbAreaAgg[a] || { count: 0, cable: 0 };
-        primaryPsbRows.push([a, item.count, item.cable]);
-      });
-      Object.entries(psbAreaAgg).forEach(([a, item]) => {
-        if (!psbPrimaryAreas.includes(a)) {
-          otherPsbCount += item.count;
-          otherPsbCable += item.cable;
-        }
-      });
-      document.getElementById('tbl4TopPsbArea').innerHTML = primaryPsbRows.map(([a, c, m]) => `
-        <tr class="hover:bg-sky-50/40">
-          <td class="py-2 px-3.5 font-medium text-slate-800">${a}</td>
-          <td class="py-2 px-3.5 text-right font-semibold">${fmtNum(c)}</td>
-          <td class="py-2 px-3.5 text-right text-indigo-700 font-semibold">${fmtNum(m)} M</td>
-        </tr>
-      `).join('') + `
-        <tr class="hover:bg-sky-50/40">
-          <td class="py-2 px-3.5 font-medium text-slate-600">Area Lainnya</td>
-          <td class="py-2 px-3.5 text-right font-semibold">${fmtNum(otherPsbCount)}</td>
-          <td class="py-2 px-3.5 text-right text-indigo-700 font-semibold">${fmtNum(otherPsbCable)} M</td>
-        </tr>
-        <tr class="bg-sky-100/80 font-bold text-sky-950 border-t border-sky-300">
-          <td class="py-2.5 px-3.5">Total Aktivasi PSB</td>
-          <td class="py-2.5 px-3.5 text-right">${fmtNum(psbCount)}</td>
-          <td class="py-2.5 px-3.5 text-right">${fmtNum(psbCableM)} M</td>
-        </tr>
-      `;
-
-      // --- TABEL 5: Tren Bulanan Periode 2026 (Jun - Nov 2026) ---
-      const trendMonths = ['Jun 2026', 'Jul 2026', 'Agu 2026', 'Sep 2026', 'Okt 2026', 'Nov 2026'];
-      let sumTrendPsb = 0, sumTrendNonPsb = 0;
-      const trendRowsHtml = trendMonths.map(m => {
-        const pCount = psbList.filter(t => t.periode === m).length;
-        const npCount = nonPsbList.filter(t => t.periode === m).length;
-        sumTrendPsb += pCount;
-        sumTrendNonPsb += npCount;
-        return `
-          <tr class="hover:bg-emerald-50/40">
-            <td class="py-2 px-3.5 font-medium text-slate-800">${m}</td>
-            <td class="py-2 px-3.5 text-right font-semibold text-sky-700">${fmtNum(pCount)}</td>
-            <td class="py-2 px-3.5 text-right font-semibold text-amber-700">${fmtNum(npCount)}</td>
-          </tr>
-        `;
-      }).join('');
-      document.getElementById('tbl5MonthlyTrend').innerHTML = trendRowsHtml + `
-        <tr class="bg-emerald-100/70 font-bold text-emerald-950 border-t border-emerald-300">
-          <td class="py-2.5 px-3.5">Total Tren Tiket</td>
-          <td class="py-2.5 px-3.5 text-right">${fmtNum(sumTrendPsb)}</td>
-          <td class="py-2.5 px-3.5 text-right">${fmtNum(sumTrendNonPsb)}</td>
-        </tr>
-      `;
-
-      // --- TABEL 6: Beban Kerja Teknisi Lapangan ---
-      const fieldTechs = ['RISDA', 'AJAT', 'HENDRI', 'AGIS', 'ALPI', 'OSEP', 'HADI'];
-      let sumFieldTickets = 0;
-      const techRowsHtml = fieldTechs.map(tech => {
-        const c = data.filter(t => t.teknisi === tech).length;
-        sumFieldTickets += c;
-        return `
-          <tr class="hover:bg-indigo-50/40">
-            <td class="py-2 px-3.5 font-medium text-slate-800">${tech}</td>
-            <td class="py-2 px-3.5 text-right font-semibold">${fmtNum(c)}</td>
-            <td class="py-2 px-3.5 text-right text-slate-500">${Math.round(total ? (c / total) * 100 : 0)}%</td>
-          </tr>
-        `;
-      }).join('');
-      document.getElementById('tbl6TechWorkload').innerHTML = techRowsHtml + `
-        <tr class="bg-indigo-100/70 font-bold text-indigo-950 border-t border-indigo-300">
-          <td class="py-2.5 px-3.5">Total Tim Lapangan</td>
-          <td class="py-2.5 px-3.5 text-right">${fmtNum(sumFieldTickets)}</td>
-          <td class="py-2.5 px-3.5 text-right">${Math.round(total ? (sumFieldTickets / total) * 100 : 0)}%</td>
-        </tr>
-      `;
-
-      // --- BAGIAN 7: ANALISIS & RINCIAN PENGGUNAAN KABEL DROPCORE ---
-      const avgPsbCable = psbCabledTickets.length ? (psbCableM / psbCabledTickets.length).toFixed(1).replace('.', ',') : '0,0';
-      const avgMaintCable = maintCabledTickets.length ? (maintCableM / maintCabledTickets.length).toFixed(1).replace('.', ',') : '0,0';
-      const avgTotalCable = allCabledTickets.length ? (totalCableM / allCabledTickets.length).toFixed(1).replace('.', ',') : '0,0';
-
-      document.getElementById('cableCardPsbVal').textContent = `${fmtNum(psbCableM)} M`;
-      document.getElementById('cableCardPsbSub').textContent =
-        `Tiket: ${fmtNum(psbCabledTickets.length)} | Rata2: ${avgPsbCable} M/Tkt (${fmtPct(psbCableM, totalCableM, 1)})`;
-
-      document.getElementById('cableCardMaintVal').textContent = `${fmtNum(maintCableM)} M`;
-      document.getElementById('cableCardMaintSub').textContent =
-        `Tiket: ${fmtNum(maintCabledTickets.length)} | Rata2: ${avgMaintCable} M/Tkt (${fmtPct(maintCableM, totalCableM, 1)})`;
-
-      document.getElementById('cableCardTotalVal').textContent = `${fmtNum(totalCableM)} M`;
-      document.getElementById('cableCardTotalSub').textContent =
-        `Tiket: ${fmtNum(allCabledTickets.length)} | Rata2: ${avgTotalCable} M/Tkt (${totalCableM ? '100%' : '0%'})`;
-
-      document.getElementById('tblCableEfficiency').innerHTML = `
-        <tr class="hover:bg-slate-50">
-          <td class="py-2.5 px-3.5 font-medium text-sky-800">Aktivasi Baru (PSB)</td>
-          <td class="py-2.5 px-3.5 text-right font-semibold">${fmtNum(psbCabledTickets.length)}</td>
-          <td class="py-2.5 px-3.5 text-right font-bold text-slate-900">${fmtNum(psbCableM)} M</td>
-          <td class="py-2.5 px-3.5 text-right text-slate-600">${avgPsbCable} M</td>
-        </tr>
-        <tr class="hover:bg-slate-50">
-          <td class="py-2.5 px-3.5 font-medium text-amber-800">Maintenance / Gangguan</td>
-          <td class="py-2.5 px-3.5 text-right font-semibold">${fmtNum(maintCabledTickets.length)}</td>
-          <td class="py-2.5 px-3.5 text-right font-bold text-slate-900">${fmtNum(maintCableM)} M</td>
-          <td class="py-2.5 px-3.5 text-right text-slate-600">${avgMaintCable} M</td>
-        </tr>
-        <tr class="bg-indigo-50/70">
-          <td class="py-2.5 px-3.5 font-semibold text-indigo-900">Rasio Kontribusi Kabel</td>
-          <td class="py-2.5 px-3.5 text-right text-slate-600">-</td>
-          <td class="py-2.5 px-3.5 text-right font-bold text-indigo-800">${fmtPct(psbCableM, totalCableM, 1)} / ${fmtPct(maintCableM, totalCableM, 1)}</td>
-          <td class="py-2.5 px-3.5 text-right text-slate-600">PSB / Maint</td>
-        </tr>
-        <tr class="bg-slate-200/80 font-bold text-slate-900 border-t border-slate-300">
-          <td class="py-2.5 px-3.5">TOTAL PEMAKAIAN</td>
-          <td class="py-2.5 px-3.5 text-right">${fmtNum(allCabledTickets.length)}</td>
-          <td class="py-2.5 px-3.5 text-right">${fmtNum(totalCableM)} M</td>
-          <td class="py-2.5 px-3.5 text-right">${avgTotalCable} M</td>
-        </tr>
-      `;
-
-      // Tabel Rincian Kabel PSB vs Maint per Top Area
-      const cableTopAreas = ['MEKARJAYA', 'CIHAUR', 'CIEMAS', 'CIKANGKUNG', 'CIBENDA', 'SUKARAJA'];
-      let otherAreaPsbM = 0, otherAreaMaintM = 0;
-      const areaCableRows = cableTopAreas.map(area => {
-        const pM = psbList.filter(t => t.area === area).reduce((s, t) => s + (Number(t.kabel_dc) || 0), 0);
-        const mM = nonPsbList.filter(t => t.area === area).reduce((s, t) => s + (Number(t.kabel_dc) || 0), 0);
-        const totM = pM + mM;
-        return `
-          <tr class="hover:bg-sky-50/40">
-            <td class="py-2 px-3.5 font-medium text-slate-800">${area}</td>
-            <td class="py-2 px-3.5 text-right text-sky-700 font-semibold">${fmtNum(pM)} M</td>
-            <td class="py-2 px-3.5 text-right text-amber-700 font-semibold">${fmtNum(mM)} M</td>
-            <td class="py-2 px-3.5 text-right font-bold text-slate-900">${fmtNum(totM)} M</td>
-            <td class="py-2 px-3.5 text-right text-slate-500">${fmtPct(totM, totalCableM, 1)}</td>
-          </tr>
-        `;
-      }).join('');
-
-      data.forEach(t => {
-        if (!cableTopAreas.includes(t.area)) {
-          if (t.kategori === 'Aktivasi Pelanggan (PSB)') otherAreaPsbM += Number(t.kabel_dc) || 0;
-          else otherAreaMaintM += Number(t.kabel_dc) || 0;
-        }
-      });
-      const otherAreaTotalM = otherAreaPsbM + otherAreaMaintM;
-
-      document.getElementById('tblCableByArea').innerHTML = areaCableRows + `
-        <tr class="hover:bg-sky-50/40">
-          <td class="py-2 px-3.5 font-medium text-slate-600">Area Lainnya</td>
-          <td class="py-2 px-3.5 text-right text-sky-700 font-semibold">${fmtNum(otherAreaPsbM)} M</td>
-          <td class="py-2 px-3.5 text-right text-amber-700 font-semibold">${fmtNum(otherAreaMaintM)} M</td>
-          <td class="py-2 px-3.5 text-right font-bold text-slate-900">${fmtNum(otherAreaTotalM)} M</td>
-          <td class="py-2 px-3.5 text-right text-slate-500">${fmtPct(otherAreaTotalM, totalCableM, 1)}</td>
-        </tr>
-        <tr class="bg-sky-100/80 font-bold text-sky-950 border-t border-sky-300">
-          <td class="py-2.5 px-3.5">TOTAL SELURUH AREA</td>
-          <td class="py-2.5 px-3.5 text-right">${fmtNum(psbCableM)} M</td>
-          <td class="py-2.5 px-3.5 text-right">${fmtNum(maintCableM)} M</td>
-          <td class="py-2.5 px-3.5 text-right">${fmtNum(totalCableM)} M</td>
-          <td class="py-2.5 px-3.5 text-right">${totalCableM ? '100%' : '0%'}</td>
-        </tr>
-      `;
-
-      // --- UPDATE 4 GRAFIK CHART.JS ---
-      renderCharts(data, psbList, nonPsbList, techGangguanList, adminIsolirList, selesai, inProcess, fieldTechs, cableTopAreas);
-    }
-
-    function renderCharts(data, psbList, nonPsbList, techGangguanList, adminIsolirList, selesai, inProcess, fieldTechs, cableTopAreas) {
-      if (typeof Chart === 'undefined') return;
-
-      // 1. Tren Bulanan Chart (Jun - Nov 2026)
-      const trendMonths = ['Jun 2026', 'Jul 2026', 'Agu 2026', 'Sep 2026', 'Okt 2026', 'Nov 2026'];
-      const psbMonthlyData = trendMonths.map(m => psbList.filter(t => t.periode === m).length);
-      const nonPsbMonthlyData = trendMonths.map(m => nonPsbList.filter(t => t.periode === m).length);
-
-      if (chartMonthlyInstance) chartMonthlyInstance.destroy();
-      chartMonthlyInstance = new Chart(document.getElementById('chartMonthlyTrend'), {
-        type: 'bar',
-        data: {
-          labels: trendMonths,
-          datasets: [
-            { label: 'Aktivasi PSB', data: psbMonthlyData, backgroundColor: '#0284c7', borderRadius: 6 },
-            { label: 'Gangguan Non-PSB', data: nonPsbMonthlyData, backgroundColor: '#f59e0b', borderRadius: 6 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'top' } },
-          scales: { y: { beginAtZero: true } }
-        }
-      });
-
-      // 2. Doughnut Kategori & Status
-      if (chartCatStatusInstance) chartCatStatusInstance.destroy();
-      chartCatStatusInstance = new Chart(document.getElementById('chartCategoryStatus'), {
-        type: 'doughnut',
-        data: {
-          labels: [
-            'Aktivasi Pelanggan (PSB)',
-            'Gangguan Teknis Jaringan',
-            'Administrasi / Isolir',
-            'Dalam Proses (Open/Pending)'
-          ],
-          datasets: [{
-            data: [psbList.length, techGangguanList.length, adminIsolirList.length, inProcess],
-            backgroundColor: ['#0284c7', '#f59e0b', '#64748b', '#e11d48'],
-            borderWidth: 2,
-            borderColor: '#ffffff'
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'right' } }
-        }
-      });
-
-      // 3. Horizontal Bar Beban Teknisi
-      const techCounts = fieldTechs.map(tech => data.filter(t => t.teknisi === tech).length);
-      if (chartTechInstance) chartTechInstance.destroy();
-      chartTechInstance = new Chart(document.getElementById('chartTechWorkload'), {
-        type: 'bar',
-        data: {
-          labels: fieldTechs,
-          datasets: [{
-            label: 'Total Tiket Ditangani',
-            data: techCounts,
-            backgroundColor: '#4f46e5',
-            borderRadius: 6
-          }]
-        },
-        options: {
-          indexAxis: 'y',
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { x: { beginAtZero: true } }
-        }
-      });
-
-      // 4. Stacked Bar Kabel Dropcore per Top Area
-      const areaLabels = [...cableTopAreas, 'Area Lainnya'];
-      const psbAreaCables = areaLabels.map(a => {
-        if (a === 'Area Lainnya') {
-          return psbList.filter(t => !cableTopAreas.includes(t.area)).reduce((s, t) => s + (Number(t.kabel_dc) || 0), 0);
-        }
-        return psbList.filter(t => t.area === a).reduce((s, t) => s + (Number(t.kabel_dc) || 0), 0);
-      });
-      const maintAreaCables = areaLabels.map(a => {
-        if (a === 'Area Lainnya') {
-          return nonPsbList.filter(t => !cableTopAreas.includes(t.area)).reduce((s, t) => s + (Number(t.kabel_dc) || 0), 0);
-        }
-        return nonPsbList.filter(t => t.area === a).reduce((s, t) => s + (Number(t.kabel_dc) || 0), 0);
-      });
-
-      if (chartAreaCableInstance) chartAreaCableInstance.destroy();
-      chartAreaCableInstance = new Chart(document.getElementById('chartAreaCable'), {
-        type: 'bar',
-        data: {
-          labels: areaLabels,
-          datasets: [
-            { label: 'Kabel PSB (M)', data: psbAreaCables, backgroundColor: '#0284c7', borderRadius: 4 },
-            { label: 'Kabel Maintenance (M)', data: maintAreaCables, backgroundColor: '#f59e0b', borderRadius: 4 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            x: { stacked: true },
-            y: { stacked: true, beginAtZero: true }
-          }
-        }
-      });
-    }
-
-    // =========================================================================
-    // 5. VIEW 2: DAFTAR TIKET (GRID & LIST 9-12 ITEM, STATUS COLORS, PRIORITY)
-    // =========================================================================
-    function statusBadgeHtml(status) {
-      const st = String(status || 'OPEN').toUpperCase();
-      if (st === 'SELESAI') {
-        return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">SELESAI</span>`;
-      }
-      if (st === 'PENDING') {
-        return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">PENDING</span>`;
-      }
-      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">OPEN</span>`;
-    }
-
-    function renderTicketDirectory() {
-      const baseData = getFilteredTickets();
-      const searchQ = (document.getElementById('ticketSearchInput').value || '').trim().toLowerCase();
-      const quickSt = document.getElementById('ticketStatusQuickFilter').value;
-
-      let list = baseData.filter(t => {
-        if (quickSt === 'ACTIVE' && t.status === 'SELESAI') return false;
-        if (['OPEN', 'PENDING', 'SELESAI'].includes(quickSt) && t.status !== quickSt) return false;
-        if (searchQ) {
-          const hay = [t.id_tiket, t.nama_pelanggan, t.area, t.kategori, t.root_cause, t.teknisi, t.keterangan].join(' ').toLowerCase();
-          if (!hay.includes(searchQ)) return false;
-        }
-        return true;
-      });
-
-      // Urutan kronologis prioritas: OPEN -> PENDING -> SELESAI
-      const weight = { OPEN: 1, PENDING: 2, SELESAI: 3 };
-      list.sort((a, b) => {
-        const wa = weight[a.status] || 9;
-        const wb = weight[b.status] || 9;
-        if (wa !== wb) return wa - wb;
-        return (b.no_urut || 0) - (a.no_urut || 0);
-      });
-
-      const totalPages = Math.max(1, Math.ceil(list.length / ticketPerPage));
-      if (ticketPage > totalPages) ticketPage = totalPages;
-
-      const start = (ticketPage - 1) * ticketPerPage;
-      const pageItems = list.slice(start, start + ticketPerPage);
-
-      document.getElementById('ticketListSummary').textContent =
-        `Menampilkan ${pageItems.length} dari ${fmtNum(list.length)} tiket (Urutan prioritas: OPEN → PENDING → SELESAI)`;
-      document.getElementById('ticketPageInfo').textContent = `Hal ${ticketPage} / ${totalPages}`;
-      document.getElementById('btnTicketPrev').disabled = ticketPage <= 1;
-      document.getElementById('btnTicketNext').disabled = ticketPage >= totalPages;
-
-      const container = document.getElementById('ticketCardsOrTableContainer');
-      if (!pageItems.length) {
-        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500 text-sm">Tidak ada tiket yang sesuai dengan kriteria pencarian.</div>`;
-        return;
-      }
-
-      if (ticketViewMode === 'GRID') {
-        container.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4';
-        container.innerHTML = pageItems.map(t => `
-          <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between space-y-3 hover:border-sky-300 transition">
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-mono text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded">${t.id_tiket}</span>
-                ${statusBadgeHtml(t.status)}
-              </div>
-              <div>
-                <h4 class="font-bold text-slate-900 text-sm sm:text-base">${t.nama_pelanggan}</h4>
-                <p class="text-xs text-slate-500 mt-0.5">Area: <strong class="text-slate-700">${t.area}</strong> • ${t.periode}</p>
-              </div>
-              <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1">
-                <p><span class="text-slate-500">Kategori:</span> <strong class="text-slate-800">${t.kategori}</strong></p>
-                <p><span class="text-slate-500">Root Cause:</span> <strong class="text-slate-800">${t.root_cause}</strong></p>
-                <p><span class="text-slate-500">Teknisi:</span> <strong class="text-sky-700">${t.teknisi || '-'}</strong></p>
-                ${Number(t.kabel_dc) > 0 ? `<p><span class="text-slate-500">Kabel DC:</span> <strong class="text-indigo-700">${fmtNum(t.kabel_dc)} M</strong></p>` : ''}
-              </div>
-            </div>
-            <div class="flex items-center justify-between pt-2 border-t border-slate-100">
-              <span class="text-[11px] text-slate-400 truncate max-w-[180px]">${t.keterangan || ''}</span>
-              <button type="button" onclick="openEditTicketById('${t.id_tiket}')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold cursor-pointer">
-                Update Tiket
-              </button>
-            </div>
-          </article>
-        `).join('');
+    const SB_URL_KEY = 'rsk_exec_sb_url_v1';
+    const SB_KEY_KEY = 'rsk_exec_sb_key_v1';
+    const SB_TABLE_KEY = 'rsk_exec_sb_table_v1';
+
+    const MONTH_ORDER = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const CABLE_OUTLIER_THRESHOLD = 300; // Meter per tiket
+    const SLA_GANGGUAN_HOURS = 24; // Target SLA Gangguan: 24 Jam
+    const SLA_PSB_HOURS = 72;      // Target SLA Pemasangan Baru: 72 Jam (3 Hari)
+
+    let masterTickets = [];
+    let filteredTickets = [];
+    let activeAnomalyMode = null; // null | 'PSB_ZERO_CABLE' | 'CABLE_OUTLIER' | 'MISSING_ROOT_CAUSE' | 'INVALID_META' | 'AGING_OVERDUE' | 'REPEAT_OFFENDER'
+    let repeatOffenderKeys = new Set();
+    let opsViewMode = 'GRID';
+// ... existing code ... -->
+      const pill = document.getElementById('activeAnomalyPill');
+      if (activeAnomalyMode) {
+        pill.classList.remove('hidden');
+        const labels = {
+          PSB_ZERO_CABLE: 'Audit: PSB Kabel 0 M',
+          CABLE_OUTLIER: 'Audit: Kabel > 300 M',
+          MISSING_ROOT_CAUSE: 'Audit: Root Cause Kosong',
+          INVALID_META: 'Audit: Tanggal/Area Invalid',
+          AGING_OVERDUE: 'SLA Alert: Tiket Overdue',
+          REPEAT_OFFENDER: 'Audit: Gangguan Berulang (≥2x)'
+        };
+        pill.textContent = labels[activeAnomalyMode] || 'Filter Anomali Aktif';
       } else {
-        container.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto';
-        container.innerHTML = `
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr class="bg-slate-100 border-b border-slate-200 text-slate-700">
-                <th class="py-2.5 px-3">ID Tiket</th>
-                <th class="py-2.5 px-3">Periode</th>
-                <th class="py-2.5 px-3">Pelanggan</th>
-                <th class="py-2.5 px-3">Area</th>
-                <th class="py-2.5 px-3">Kategori</th>
-                <th class="py-2.5 px-3">Root Cause</th>
-                <th class="py-2.5 px-3">Teknisi</th>
-                <th class="py-2.5 px-3 text-right">Kabel (M)</th>
-                <th class="py-2.5 px-3">Status</th>
-                <th class="py-2.5 px-3 text-right">Aksi</th>
+        pill.classList.add('hidden');
+      }
+
+      filteredTickets = masterTickets.filter(t => {
+        if (activeAnomalyMode === 'PSB_ZERO_CABLE' && !t.anomalies.psbZeroCable) return false;
+        if (activeAnomalyMode === 'CABLE_OUTLIER' && !t.anomalies.cableOutlier) return false;
+        if (activeAnomalyMode === 'MISSING_ROOT_CAUSE' && !t.anomalies.missingRootCause) return false;
+        if (activeAnomalyMode === 'INVALID_META' && !t.anomalies.invalidMeta) return false;
+        if (activeAnomalyMode === 'AGING_OVERDUE' && !t.sla.isOverdue) return false;
+        if (activeAnomalyMode === 'REPEAT_OFFENDER' && (!t.customerKey || !repeatOffenderKeys.has(t.customerKey))) return false;
+
+        if (area !== 'ALL' && t.area !== area) return false;
+// ... existing code ... -->
+      // Bagian A: Pemasangan Baru (PSB), Net Growth & Run-Rate (Hanya periode tanggal valid)
+      const validPsbList = psbList.filter(t => t.hasValidDate);
+      const validDismantleList = data.filter(t => t.hasValidDate && t.isDismantle);
+      const totalDismantle = data.filter(t => t.isDismantle).length;
+      const netPsbTotal = psbList.length - totalDismantle;
+
+      const psbMonthlyMap = {};
+      validPsbList.forEach(t => {
+        if (!psbMonthlyMap[t.periode]) psbMonthlyMap[t.periode] = { psb: 0, dismantle: 0, cable: 0 };
+        psbMonthlyMap[t.periode].psb++;
+        psbMonthlyMap[t.periode].cable += t.kabel_dc;
+      });
+      validDismantleList.forEach(t => {
+        if (!psbMonthlyMap[t.periode]) psbMonthlyMap[t.periode] = { psb: 0, dismantle: 0, cable: 0 };
+        psbMonthlyMap[t.periode].dismantle++;
+      });
+
+      const sortedPsbMonths = Object.keys(psbMonthlyMap).sort((a, b) => periodeSortKey(a) - periodeSortKey(b));
+      let runningNetCum = 0;
+      const nowDate = new Date();
+      const currentMonthLabel = `${MONTH_ORDER[nowDate.getMonth()]} ${nowDate.getFullYear()}`;
+      const daysInCurrentMonth = new Date(nowDate.getFullYear(), nowDate.getMonth() + 1, 0).getDate();
+      const currentDayOfMonth = Math.max(1, nowDate.getDate());
+
+      const psbGrowthRows = sortedPsbMonths.map((m, idx) => {
+        const item = psbMonthlyMap[m];
+        const net = item.psb - item.dismantle;
+        runningNetCum += net;
+        const prev = idx > 0 ? psbMonthlyMap[sortedPsbMonths[idx - 1]].psb : null;
+        const momPct = (prev && prev > 0) ? (((item.psb - prev) / prev) * 100) : null;
+        const isOngoingMonth = (m === currentMonthLabel && currentDayOfMonth < daysInCurrentMonth);
+        const projectedPsb = isOngoingMonth ? Math.round((item.psb / currentDayOfMonth) * daysInCurrentMonth) : null;
+        return {
+          periode: m,
+          count: item.psb,
+          dismantle: item.dismantle,
+          net,
+          cable: item.cable,
+          cum: runningNetCum,
+          momPct,
+          isOngoingMonth,
+          projectedPsb
+        };
+      });
+
+      const latestPsbRow = psbGrowthRows[psbGrowthRows.length - 1] || null;
+      document.getElementById('psbCount').textContent = fmtNum(psbList.length);
+      document.getElementById('psbShare').textContent = `${fmtPct(psbList.length, total)} dari total`;
+      document.getElementById('psbNetGrowth').textContent = `${netPsbTotal >= 0 ? '+' : ''}${fmtNum(netPsbTotal)}`;
+      document.getElementById('psbDismantleInfo').textContent = `Dismantle/Putus: ${fmtNum(totalDismantle)}`;
+      document.getElementById('psbCableTotal').textContent = `${fmtNum(psbCableM)} M`;
+      document.getElementById('psbCableAvg').textContent = `Avg bersih: ${cleanPsbCableCount ? (cleanPsbCableSum / cleanPsbCableCount).toFixed(1).replace('.', ',') : '0,0'} M`;
+
+      if (latestPsbRow) {
+        if (latestPsbRow.isOngoingMonth) {
+          document.getElementById('psbLatestGrowth').textContent = `~${fmtNum(latestPsbRow.projectedPsb)}`;
+          document.getElementById('psbLatestMonthLabel').textContent = `Run-Rate ${latestPsbRow.periode} (H-${currentDayOfMonth})`;
+        } else if (latestPsbRow.momPct !== null) {
+          const sign = latestPsbRow.momPct >= 0 ? '+' : '';
+          document.getElementById('psbLatestGrowth').textContent = `${sign}${latestPsbRow.momPct.toFixed(1).replace('.', ',')}%`;
+          document.getElementById('psbLatestMonthLabel').textContent = `${latestPsbRow.periode} (${latestPsbRow.count} PSB)`;
+        } else {
+          document.getElementById('psbLatestGrowth').textContent = `${fmtNum(latestPsbRow.count)}`;
+          document.getElementById('psbLatestMonthLabel').textContent = `${latestPsbRow.periode} (Baseline)`;
+        }
+      } else {
+        document.getElementById('psbLatestGrowth').textContent = '0%';
+        document.getElementById('psbLatestMonthLabel').textContent = 'Belum ada data PSB';
+      }
+
+      document.getElementById('tblPsbGrowthBody').innerHTML = psbGrowthRows.length
+        ? psbGrowthRows.map(r => {
+            let growthBadge = '<span class="text-slate-400">Baseline</span>';
+            if (r.isOngoingMonth) {
+              growthBadge = `<span class="text-sky-700 font-bold" title="Proyeksi akhir bulan berdasarkan kecepatan harian">Est. ${fmtNum(r.projectedPsb)} PSB</span>`;
+            } else if (r.momPct !== null) {
+              const cls = r.momPct >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-600 font-bold';
+              const arrow = r.momPct >= 0 ? '▲' : '▼';
+              growthBadge = `<span class="${cls}">${arrow} ${Math.abs(r.momPct).toFixed(1).replace('.', ',')}%</span>`;
+            }
+            return `
+              <tr class="hover:bg-sky-50/40">
+                <td class="py-1.5 px-2.5 font-semibold text-slate-800">${r.periode}${r.isOngoingMonth ? ' <span class="text-[10px] text-sky-600">(Berjalan)</span>' : ''}</td>
+                <td class="py-1.5 px-2.5 text-right font-bold text-sky-800">${fmtNum(r.count)}</td>
+                <td class="py-1.5 px-2.5 text-right text-rose-600">${r.dismantle > 0 ? '-' + fmtNum(r.dismantle) : '0'}</td>
+                <td class="py-1.5 px-2.5 text-right font-bold ${r.net >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${r.net >= 0 ? '+' : ''}${fmtNum(r.net)}</td>
+                <td class="py-1.5 px-2.5 text-right">${growthBadge}</td>
+                <td class="py-1.5 px-2.5 text-right font-bold text-slate-700">${fmtNum(r.cum)}</td>
               </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-200 tabular-nums">
-              ${pageItems.map(t => `
-                <tr class="hover:bg-slate-50">
-                  <td class="py-2.5 px-3 font-mono text-xs text-slate-600">${t.id_tiket}</td>
-                  <td class="py-2.5 px-3 text-xs whitespace-nowrap">${t.periode}</td>
-                  <td class="py-2.5 px-3 font-semibold text-slate-900">${t.nama_pelanggan}</td>
-                  <td class="py-2.5 px-3">${t.area}</td>
-                  <td class="py-2.5 px-3 text-xs">${t.kategori}</td>
-                  <td class="py-2.5 px-3 text-xs">${t.root_cause}</td>
-                  <td class="py-2.5 px-3 text-sky-700 font-semibold">${t.teknisi || '-'}</td>
-                  <td class="py-2.5 px-3 text-right">${fmtNum(t.kabel_dc)}</td>
-                  <td class="py-2.5 px-3">${statusBadgeHtml(t.status)}</td>
-                  <td class="py-2.5 px-3 text-right">
-                    <button type="button" onclick="openEditTicketById('${t.id_tiket}')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-xs font-semibold cursor-pointer">Edit</button>
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        `;
-      }
-    }
+            `;
+          }).join('')
+        : '<tr><td colspan="6" class="py-3 text-center text-slate-400">Tidak ada data pertumbuhan PSB</td></tr>';
+// ... existing code ... -->
+      const topMaintAreas = Object.entries(maintAreaMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      document.getElementById('tblTopAreaGangguan').innerHTML = topMaintAreas.length
+        ? topMaintAreas.map(([a, c]) => `
+            <tr class="hover:bg-amber-50/40">
+              <td class="py-1.5 px-2.5 font-semibold text-slate-800">${a}</td>
+              <td class="py-1.5 px-2.5 text-right font-bold">${fmtNum(c)}</td>
+              <td class="py-1.5 px-2.5 text-right text-slate-500">${fmtPct(c, nonPsbList.length)}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="3" class="py-3 text-center text-slate-400">Tidak ada data gangguan</td></tr>';
 
-    // =========================================================================
-    // 6. VIEW 3: LAPORAN PRINTABLE (LAPORAN SINGKAT & LAPORAN LENGKAP)
-    // =========================================================================
-    function renderPrintableReport() {
-      const data = getFilteredTickets();
-      const fmt = document.getElementById('reportFormatSelect').value;
-
-      document.getElementById('reportDocTitle').textContent = fmt === 'SINGKAT'
-        ? 'LAPORAN SINGKAT OPERASIONAL TICKETING & SLA TEKNISI'
-        : 'LAPORAN LENGKAP OPERASIONAL TICKETING, KABEL DROPCORE & RINCIAN TIKET';
-      document.getElementById('reportDocDate').textContent =
-        `Dicetak: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}`;
-
-      const total = data.length;
-      const selesai = data.filter(t => t.status === 'SELESAI').length;
-      const inProc = total - selesai;
-      const totalKabel = data.reduce((s, t) => s + (Number(t.kabel_dc) || 0), 0);
-
-      document.getElementById('reportKpiSummaryRow').innerHTML = `
-        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
-          <p class="text-xs text-slate-500">Total Tiket Masuk</p>
-          <p class="text-xl font-extrabold text-slate-900">${fmtNum(total)}</p>
-        </div>
-        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
-          <p class="text-xs text-slate-500">Selesai (Completion Rate)</p>
-          <p class="text-xl font-extrabold text-emerald-700">${fmtNum(selesai)} (${fmtPct(selesai, total, 1)})</p>
-        </div>
-        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
-          <p class="text-xs text-slate-500">Open / Pending</p>
-          <p class="text-xl font-extrabold text-rose-700">${fmtNum(inProc)}</p>
-        </div>
-        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
-          <p class="text-xs text-slate-500">Total Kabel Dropcore</p>
-          <p class="text-xl font-extrabold text-indigo-800">${fmtNum(totalKabel)} M</p>
-        </div>
-      `;
-
-      const techNames = ['RISDA', 'AJAT', 'AGIS', 'ALPI', 'HENDRI', 'OSEP', 'HADI', 'TIM ADMIN'];
-      document.getElementById('reportTechTbody').innerHTML = techNames.map(tech => {
-        const rows = data.filter(t => t.teknisi === tech);
-        const psb = rows.filter(t => t.kategori === 'Aktivasi Pelanggan (PSB)').length;
-        const gang = rows.length - psb;
-        const sel = rows.filter(t => t.status === 'SELESAI').length;
-        const op = rows.length - sel;
-        const kbl = rows.reduce((s, t) => s + (Number(t.kabel_dc) || 0), 0);
-        return `
-          <tr>
-            <td class="py-2 px-3 font-semibold">${tech}</td>
-            <td class="py-2 px-3 text-right font-bold">${fmtNum(rows.length)}</td>
-            <td class="py-2 px-3 text-right text-slate-500">${fmtPct(rows.length, total, 1)}</td>
-            <td class="py-2 px-3 text-right">${fmtNum(psb)}</td>
-            <td class="py-2 px-3 text-right">${fmtNum(gang)}</td>
-            <td class="py-2 px-3 text-right text-emerald-700 font-semibold">${fmtNum(sel)}</td>
-            <td class="py-2 px-3 text-right text-rose-700">${fmtNum(op)}</td>
-            <td class="py-2 px-3 text-right">${fmtNum(kbl)} M</td>
-          </tr>
-        `;
-      }).join('');
-
-      const fullSection = document.getElementById('reportFullTicketSection');
-      if (fmt === 'LENGKAP') {
-        fullSection.classList.remove('hidden');
-        document.getElementById('reportFullTicketTbody').innerHTML = data.map((t, idx) => `
-          <tr>
-            <td class="py-1.5 px-2">${idx + 1}</td>
-            <td class="py-1.5 px-2 font-mono">${t.id_tiket}</td>
-            <td class="py-1.5 px-2">${t.periode}</td>
-            <td class="py-1.5 px-2 font-semibold">${t.nama_pelanggan}</td>
-            <td class="py-1.5 px-2">${t.area}</td>
-            <td class="py-1.5 px-2">${t.kategori}</td>
-            <td class="py-1.5 px-2">${t.root_cause}</td>
-            <td class="py-1.5 px-2">${t.teknisi}</td>
-            <td class="py-1.5 px-2 text-right">${fmtNum(t.kabel_dc)}</td>
-            <td class="py-1.5 px-2 font-bold">${t.status}</td>
-          </tr>
-        `).join('');
-      } else {
-        fullSection.classList.add('hidden');
-      }
-    }
-
-    // =========================================================================
-    // 7. LIVE GOOGLE APPS SCRIPT SYNC (COMPATIBLE WITH CODE.GS ARTIFACT)
-    // =========================================================================
-    function mapGasDateToPeriode(dateStr) {
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-      const d = new Date(dateStr);
-      if (!isNaN(d.getTime())) {
-        return `${months[d.getMonth()]} ${d.getFullYear()}`;
-      }
-      return 'Des 2026';
-    }
-
-    async function pullLiveTicketsFromGas() {
-      const url = document.getElementById('inputGasUrl').value.trim();
-      const statusEl = document.getElementById('gasStatusText');
-      if (!url) {
-        showToast('Masukkan URL Web App Google Apps Script terlebih dahulu.', 'warning');
-        return;
-      }
-      localStorage.setItem(GAS_STORAGE_KEY, url);
-      statusEl.textContent = '⏳ Menarik data dari tab TICKETING Google Sheet...';
-
-      try {
-        const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}action=GET_ALL`);
-        const json = await res.json();
-        if (!json.ok || !Array.isArray(json.tickets)) {
-          throw new Error(json.error || 'Format respons Apps Script tidak valid.');
-        }
-
-        masterTickets = json.tickets.map((r, i) => {
-          const kel = String(r.keluhan_pelanggan || '').toUpperCase();
-          let kat = 'Gangguan Teknis Jaringan';
-          if (kel.includes('PSB')) kat = 'Aktivasi Pelanggan (PSB)';
-          else if (kel.includes('ISOLIR') || kel.includes('ADMIN') || kel.includes('DISMANTLE')) kat = 'Administrasi / Isolir';
-
-          return {
-            no_urut: Number(r.no_urut) || (i + 1),
-            id_tiket: r.id_tiket || `RJ-TKT-${i + 1}`,
-            nama_pelanggan: r.nama_pelanggan || '-',
-            area: String(r.area || 'MEKARJAYA').toUpperCase(),
-            periode: mapGasDateToPeriode(r.waktu_lapor),
-            kategori: kat,
-            keluhan: r.keluhan_pelanggan || '-',
-            root_cause: r.root_cause || 'LOS (Kabel / Drop)',
-            teknisi: String(r.penugasan_kepada || 'TIM ADMIN').toUpperCase(),
-            kabel_dc: Number(r.material_kabel_dc) || 0,
-            status: String(r.status || 'OPEN').toUpperCase(),
-            keterangan: r.keterangan || ''
+      // TAHAP 3: DETEKSI GANGGUAN BERULANG (REPEAT OFFENDER >= 2x DALAM 30 HARI)
+      const thirtyDaysAgoMs = Date.now() - (30 * 24 * 60 * 60 * 1000);
+      const repeatMap = {};
+      nonPsbList.forEach(t => {
+        if (!t.customerKey || !t.waktu_lapor_date) return;
+        if (t.waktu_lapor_date.getTime() < thirtyDaysAgoMs) return;
+        if (!repeatMap[t.customerKey]) {
+          repeatMap[t.customerKey] = {
+            key: t.customerKey,
+            nama: t.nama_pelanggan,
+            idPel: t.id_pelanggan,
+            area: t.area,
+            count: 0,
+            latestTime: 0,
+            latestCause: '-'
           };
+        }
+        const entry = repeatMap[t.customerKey];
+        entry.count++;
+        if (t.waktu_lapor_date.getTime() >= entry.latestTime) {
+          entry.latestTime = t.waktu_lapor_date.getTime();
+          entry.latestCause = t.root_cause !== 'Belum Teridentifikasi' ? t.root_cause : t.keluhan;
+        }
+      });
+
+      const repeatList = Object.values(repeatMap)
+        .filter(item => item.count >= 2)
+        .sort((a, b) => b.count - a.count);
+
+      repeatOffenderKeys = new Set(repeatList.map(r => r.key));
+      document.getElementById('repeatOffenderBadge').textContent = `${fmtNum(repeatList.length)} Pelanggan Kronis`;
+
+      document.getElementById('tblRepeatOffendersBody').innerHTML = repeatList.length
+        ? repeatList.slice(0, 5).map(item => `
+            <tr class="hover:bg-rose-50/50">
+              <td class="py-1.5 px-2.5 font-bold text-slate-900">
+                ${item.nama}
+                ${item.idPel ? `<span class="block font-mono-code text-[10px] font-normal text-slate-500">${item.idPel}</span>` : ''}
+              </td>
+              <td class="py-1.5 px-2.5">${item.area}</td>
+              <td class="py-1.5 px-2.5 text-right">
+                <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-extrabold">${item.count}x</span>
+              </td>
+              <td class="py-1.5 px-2.5 text-slate-700 truncate max-w-[140px]">${item.latestCause}</td>
+              <td class="py-1.5 px-2.5 text-right no-print">
+                <button type="button" onclick="inspectCustomerHistory('${item.nama.replace(/'/g, "\\'")}')" class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-semibold cursor-pointer">
+                  Cek Tiket
+                </button>
+              </td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="5" class="py-3 text-center text-emerald-700 font-semibold">✅ Tidak ada gangguan berulang (&ge; 2x) dalam 30 hari terakhir</td></tr>';
+
+      // Hanya hitung root cause yang sudah teridentifikasi agar statistik tidak bias GIGO
+// ... existing code ... -->
+      // 1. Chart Pertumbuhan Pemasangan Baru (PSB) per Bulan (Bar Bulanan + Line Net Kumulatif)
+      const ctxPsbGrowth = document.getElementById('chartPsbMonthlyGrowth');
+      if (ctxPsbGrowth) {
+        if (charts.psbGrowth) charts.psbGrowth.destroy();
+        charts.psbGrowth = new Chart(ctxPsbGrowth, {
+          data: {
+            labels: psbGrowthRows.map(r => r.periode),
+            datasets: [
+              {
+                type: 'bar',
+                label: 'PSB Baru / Bulan',
+                data: psbGrowthRows.map(r => r.count),
+                backgroundColor: '#0284c7',
+                borderRadius: 6,
+                yAxisID: 'y'
+              },
+              {
+                type: 'line',
+                label: 'Net Kumulatif Pelanggan',
+                data: psbGrowthRows.map(r => r.cum),
+                borderColor: '#059669',
+                backgroundColor: 'rgba(5, 150, 105, 0.12)',
+                borderWidth: 2.5,
+                tension: 0.3,
+                fill: true,
+                pointRadius: 3.5,
+                yAxisID: 'y1'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+            scales: {
+              y: { type: 'linear', position: 'left', beginAtZero: true, title: { display: true, text: 'PSB/Bln', font: { size: 10 } } },
+              y1: { type: 'linear', position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, title: { display: true, text: 'Net Kumulatif', font: { size: 10 } } }
+            }
+          }
         });
-
-        isLiveGasData = true;
-        document.getElementById('dataSourceBadge').textContent = `Data: Live Google Sheet (${fmtNum(masterTickets.length)} Tiket)`;
-        statusEl.textContent = `✓ Berhasil memuat ${fmtNum(masterTickets.length)} tiket dari Google Sheet!`;
-        refreshAllViews();
-        showToast(`Sinkronisasi ${fmtNum(masterTickets.length)} tiket dari Google Sheet berhasil!`, 'success');
-      } catch (err) {
-        statusEl.textContent = `✕ Gagal: ${err.message}`;
-        showToast('Gagal menarik data Google Sheet: ' + err.message, 'error');
       }
-    }
 
-    async function pushTicketToGasIfConfigured(ticketObj) {
-      const url = (localStorage.getItem(GAS_STORAGE_KEY) || '').trim();
-      if (!url) return;
-      try {
-        await fetch(url, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'UPSERT',
-            no: ticketObj.no_urut,
-            id_tiket: ticketObj.id_tiket,
-            nama_pelanggan: ticketObj.nama_pelanggan,
-            area: ticketObj.area,
-            keluhan_pelanggan: ticketObj.keluhan,
-            root_cause: ticketObj.root_cause,
-            material_kabel_dc: ticketObj.kabel_dc,
-            penugasan_kepada: ticketObj.teknisi,
-            status: ticketObj.status,
-            keterangan: ticketObj.keterangan
-          })
-        });
-      } catch (_) {
-        // Silent fallback when offline
-      }
-    }
+      // 2. Chart Perbandingan Bulanan: PSB vs Gangguan
+// ... existing code ... -->
+      const isPsb = kat === 'Aktivasi Pelanggan (PSB)';
+      const isGangguan = !isPsb;
+      const keluhanUpper = String(r.keluhan_pelanggan || r.keluhan || '').toUpperCase();
+      const rcUpper = String(r.root_cause || '').toUpperCase();
+      const ketUpper = String(r.keterangan || '').toUpperCase();
+      const isDismantle = /DISMANTLE|PUTUS BERLANGGANAN|CABUT PERANGKAT|BERHENTI LANGGANAN|TERMINASI/.test(
+        `${keluhanUpper} ${rcUpper} ${ketUpper}`
+      );
 
-    // =========================================================================
-    // 8. TAB SWITCHING, TICKET MODAL & INITIALIZATION
-    // =========================================================================
-    function refreshAllViews() {
-      renderExecutiveDashboard();
-      renderTicketDirectory();
-      renderPrintableReport();
-    }
+      const namaPel = String(r.nama_pelanggan || 'PELANGGAN').trim().toUpperCase();
+      const idPel = String(r.id_pelanggan || '').trim().toUpperCase();
+      const customerKey = idPel && idPel !== '-' && idPel !== '0'
+        ? `ID:${idPel}`
+        : (namaPel && namaPel !== 'PELANGGAN' ? `NM:${namaPel}|AR:${area}` : '');
 
-    function switchMainTab(tabName) {
-      const execEl = document.getElementById('viewExecutive');
-      const tktEl = document.getElementById('viewTickets');
-      const repEl = document.getElementById('viewReports');
-
-      const btnExec = document.getElementById('navTabExecutive');
-      const btnTkt = document.getElementById('navTabTickets');
-      const btnRep = document.getElementById('navTabReports');
-
-      const activeClass = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-sm transition cursor-pointer';
-      const idleClass = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
-
-      execEl.classList.toggle('hidden', tabName !== 'EXEC');
-      tktEl.classList.toggle('hidden', tabName !== 'TICKETS');
-      repEl.classList.toggle('hidden', tabName !== 'REPORTS');
-
-      btnExec.className = tabName === 'EXEC' ? activeClass : idleClass;
-      btnTkt.className = tabName === 'TICKETS' ? activeClass : idleClass;
-      btnRep.className = tabName === 'REPORTS' ? activeClass : idleClass;
-
-      if (tabName === 'TICKETS') renderTicketDirectory();
-      if (tabName === 'REPORTS') renderPrintableReport();
-    }
-
-    window.openEditTicketById = function(idTiket) {
-      const t = masterTickets.find(item => item.id_tiket === idTiket);
-      if (!t) return;
-      document.getElementById('modalTicketHeading').textContent = `Edit Tiket: ${t.id_tiket}`;
-      document.getElementById('mMode').value = 'EDIT';
-      document.getElementById('mIdTiket').value = t.id_tiket;
-      document.getElementById('mPeriode').value = t.periode;
-      document.getElementById('mPelanggan').value = t.nama_pelanggan;
-      document.getElementById('mArea').value = t.area;
-      document.getElementById('mKategori').value = t.kategori;
-      document.getElementById('mRootCause').value = t.root_cause;
-      document.getElementById('mTeknisi').value = t.teknisi;
-      document.getElementById('mKabel').value = t.kabel_dc;
-      document.getElementById('mStatus').value = t.status;
-      document.getElementById('mKeterangan').value = t.keterangan || '';
-
-      const modal = document.getElementById('ticketEditModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      // TAHAP 2: KALKULASI DURASI SLA & AGING PER TIKET
+// ... existing code ... -->
+        periode,
+        hasValidDate,
+        waktu_lapor_date: parsedLapor,
+        tanggal_selesai_date: parsedSelesai,
+        kategori: kat,
+        isDismantle,
+        customerKey,
+        keluhan: r.keluhan_pelanggan || r.keluhan || '-',
+        root_cause: rootCause,
+// ... existing code ... -->
+    window.inspectAnomaly = function(mode) {
+      activeAnomalyMode = mode;
+      document.getElementById('filterArea').value = 'ALL';
+      document.getElementById('filterMonth').value = 'ALL';
+      document.getElementById('filterCategory').value = 'ALL';
+      document.getElementById('filterStatus').value = 'ALL';
+      document.getElementById('filterSearch').value = '';
+      opsCurrentPage = 1;
+      applyFiltersAndCompute();
+      switchTab('OPS');
+      showToast('Menampilkan daftar tiket yang perlu diaudit/ditindak.', 'info');
     };
 
-    function openCreateTicketModal() {
-      const nextNo = masterTickets.length + 1;
-      document.getElementById('modalTicketHeading').textContent = '+ Input Tiket Baru';
-      document.getElementById('mMode').value = 'CREATE';
-      document.getElementById('mIdTiket').value = `RJ-TKT-2026-${String(nextNo).padStart(4, '0')}`;
-      document.getElementById('mPeriode').value = 'Des 2026';
-      document.getElementById('mPelanggan').value = '';
-      document.getElementById('mArea').value = 'MEKARJAYA';
-      document.getElementById('mKategori').value = 'Aktivasi Pelanggan (PSB)';
-      document.getElementById('mRootCause').value = 'AKTIVASI PELANGGAN BARU';
-      document.getElementById('mTeknisi').value = 'RISDA';
-      document.getElementById('mKabel').value = 0;
-      document.getElementById('mStatus').value = 'OPEN';
-      document.getElementById('mKeterangan').value = '';
-
-      const modal = document.getElementById('ticketEditModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('printTimestamp').textContent =
-        `Dicetak: ${new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' })}`;
-
-      // Filter dropdowns
-      ['filterArea', 'filterPeriod', 'filterCategory'].forEach(id => {
-        document.getElementById(id).addEventListener('change', () => {
-          ticketPage = 1;
-          refreshAllViews();
-        });
-      });
-
-      document.getElementById('btnResetFilters').addEventListener('click', () => {
-        document.getElementById('filterArea').value = 'ALL';
-        document.getElementById('filterPeriod').value = 'ALL';
-        document.getElementById('filterCategory').value = 'ALL';
-        ticketPage = 1;
-        refreshAllViews();
-        showToast('Filter direset ke Semua Area, Semua Periode & Semua Kategori.', 'info');
-      });
-
-      // Navigation tabs
-      document.getElementById('navTabExecutive').addEventListener('click', () => switchMainTab('EXEC'));
-      document.getElementById('navTabTickets').addEventListener('click', () => switchMainTab('TICKETS'));
-      document.getElementById('navTabReports').addEventListener('click', () => switchMainTab('REPORTS'));
-
-      // Print buttons
-      document.getElementById('btnPrintExecutive').addEventListener('click', () => window.print());
-      document.getElementById('btnPrintFormattedReport').addEventListener('click', () => window.print());
-      document.getElementById('reportFormatSelect').addEventListener('change', renderPrintableReport);
-
-      // Ticket Directory controls
-      document.getElementById('ticketSearchInput').addEventListener('input', () => { ticketPage = 1; renderTicketDirectory(); });
-      document.getElementById('ticketStatusQuickFilter').addEventListener('change', () => { ticketPage = 1; renderTicketDirectory(); });
-      document.getElementById('ticketPerPageSelect').addEventListener('change', (e) => {
-        ticketPerPage = Number(e.target.value) || 12;
-        ticketPage = 1;
-        renderTicketDirectory();
-      });
-
-      document.getElementById('btnModeGrid').addEventListener('click', () => {
-        ticketViewMode = 'GRID';
-        document.getElementById('btnModeGrid').className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm cursor-pointer';
-        document.getElementById('btnModeList').className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer';
-        renderTicketDirectory();
-      });
-
-      document.getElementById('btnModeList').addEventListener('click', () => {
-        ticketViewMode = 'LIST';
-        document.getElementById('btnModeList').className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm cursor-pointer';
-        document.getElementById('btnModeGrid').className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 cursor-pointer';
-        renderTicketDirectory();
-      });
-
-      document.getElementById('btnTicketPrev').addEventListener('click', () => {
-        if (ticketPage > 1) { ticketPage--; renderTicketDirectory(); }
-      });
-
-      document.getElementById('btnTicketNext').addEventListener('click', () => {
-        ticketPage++;
-        renderTicketDirectory();
-      });
-
-      // Ticket Edit/Create Modal
-      document.getElementById('btnAddNewTicket').addEventListener('click', openCreateTicketModal);
-      document.getElementById('btnCloseTicketEdit').addEventListener('click', () => {
-        document.getElementById('ticketEditModal').classList.add('hidden');
-        document.getElementById('ticketEditModal').classList.remove('flex');
-      });
-      document.getElementById('btnCancelTicketEdit').addEventListener('click', () => {
-        document.getElementById('ticketEditModal').classList.add('hidden');
-        document.getElementById('ticketEditModal').classList.remove('flex');
-      });
-
-      document.getElementById('formTicketModal').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const mode = document.getElementById('mMode').value;
-        const idTiket = document.getElementById('mIdTiket').value.trim();
-        const kat = document.getElementById('mKategori').value;
-        const updatedObj = {
-          no_urut: masterTickets.length + 1,
-          id_tiket: idTiket,
-          periode: document.getElementById('mPeriode').value,
-          nama_pelanggan: document.getElementById('mPelanggan').value.trim().toUpperCase(),
-          area: document.getElementById('mArea').value,
-          kategori: kat,
-          keluhan: kat === 'Aktivasi Pelanggan (PSB)' ? 'PSB - AKTIVASI PELANGGAN BARU' : `GANGGUAN - ${document.getElementById('mRootCause').value}`,
-          root_cause: document.getElementById('mRootCause').value,
-          teknisi: document.getElementById('mTeknisi').value,
-          kabel_dc: Number(document.getElementById('mKabel').value) || 0,
-          status: document.getElementById('mStatus').value,
-          keterangan: document.getElementById('mKeterangan').value.trim()
-        };
-
-        if (mode === 'EDIT') {
-          const idx = masterTickets.findIndex(x => x.id_tiket === idTiket);
-          if (idx >= 0) {
-            updatedObj.no_urut = masterTickets[idx].no_urut;
-            masterTickets[idx] = updatedObj;
-          }
-        } else {
-          masterTickets.unshift(updatedObj);
-        }
-
-        await pushTicketToGasIfConfigured(updatedObj);
-        document.getElementById('ticketEditModal').classList.add('hidden');
-        document.getElementById('ticketEditModal').classList.remove('flex');
-        refreshAllViews();
-        showToast(`Tiket ${idTiket} berhasil disimpan & diperbarui di dashboard!`, 'success');
-      });
-
-      // Google Apps Script Sync Modal
-      document.getElementById('btnOpenSyncModal').addEventListener('click', () => {
-        document.getElementById('inputGasUrl').value = localStorage.getItem(GAS_STORAGE_KEY) || '';
-        document.getElementById('gasStatusText').textContent = '';
-        const modal = document.getElementById('syncModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      });
-
-      document.getElementById('btnCloseSyncModal').addEventListener('click', () => {
-        document.getElementById('syncModal').classList.add('hidden');
-        document.getElementById('syncModal').classList.remove('flex');
-      });
-
-      document.getElementById('btnCancelSyncModal').addEventListener('click', () => {
-        document.getElementById('syncModal').classList.add('hidden');
-        document.getElementById('syncModal').classList.remove('flex');
-      });
-
-      document.getElementById('btnSaveGasUrl').addEventListener('click', () => {
-        const url = document.getElementById('inputGasUrl').value.trim();
-        localStorage.setItem(GAS_STORAGE_KEY, url);
-        showToast('URL Webhook Google Apps Script tersimpan!', 'success');
-        document.getElementById('syncModal').classList.add('hidden');
-        document.getElementById('syncModal').classList.remove('flex');
-      });
-
-      document.getElementById('btnTestAndPullGas').addEventListener('click', pullLiveTicketsFromGas);
-      document.getElementById('btnRestoreBaseline').addEventListener('click', () => {
-        masterTickets = buildBaselineRskTickets();
-        isLiveGasData = false;
-        document.getElementById('dataSourceBadge').textContent = 'Data: Baseline RSK 2026 (1.278 Tiket)';
-        refreshAllViews();
-        showToast('Data baseline MANAGEMENT TICKETING RSK (1.278 tiket) dipulihkan.', 'info');
-      });
-
-      // Initial render
-      refreshAllViews();
-    });
-  </script>
-</body>
-</html>
+    window.inspectCustomerHistory = function(namaPelanggan) {
+      activeAnomalyMode = null;
+      document.getElementById('filterArea').value = 'ALL';
+      document.getElementById('filterMonth').value = 'ALL';
+      document.getElementById('filterCategory').value = 'ALL';
+      document.getElementById('filterStatus').value = 'ALL';
+      document.getElementById('filterSearch').value = namaPelanggan;
+      opsCurrentPage = 1;
+      applyFiltersAndCompute();
+      switchTab('OPS');
+      showToast(`Menampilkan riwayat tiket untuk: ${namaPelanggan}`, 'info');
+    };
+// ... existing code ... -->
