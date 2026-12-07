@@ -695,15 +695,21 @@
               Setiap input tiket baru atau update status otomatis dikirim ke tab <b>TICKETING</b> (22 kolom lengkap termasuk Waktu Respon, Bulan, Hari, Jam & Summary WA).
             </p>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <a href="https://docs.google.com/spreadsheets/d/1WThkT4XzkDiFhPSLMO0_lW5RctFRKWaN_UOE3vLrcaI/edit" target="_blank" rel="noopener"
-              class="py-2.5 px-3 rounded-xl border theme-subtle text-center text-xs font-bold hover:border-emerald-500 transition">
-              ↗ Buka Sheet
-            </a>
-            <button type="button" onclick="openWaSettingsModal()"
-              class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition">
-              ⚙ Atur URL
+          <div class="space-y-2">
+            <button type="button" id="btn-bulk-sync-gsheet" onclick="bulkSyncAllTicketsToGoogleSheet()"
+              class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition">
+              🔄 Sync Susulan Semua Tiket ke GSheet
             </button>
+            <div class="grid grid-cols-2 gap-2">
+              <a href="https://docs.google.com/spreadsheets/d/1WThkT4XzkDiFhPSLMO0_lW5RctFRKWaN_UOE3vLrcaI/edit" target="_blank" rel="noopener"
+                class="py-2 px-3 rounded-xl border theme-subtle text-center text-xs font-bold hover:border-emerald-500 transition">
+                ↗ Buka Sheet
+              </a>
+              <button type="button" onclick="openWaSettingsModal()"
+                class="py-2 px-3 rounded-xl border theme-subtle text-center text-xs font-bold hover:border-emerald-500 transition">
+                ⚙ Atur URL
+              </button>
+            </div>
           </div>
         </div>
 
@@ -2989,42 +2995,46 @@
       return `${jam} jam ${menit} menit`;
     }
 
-    async function syncTicketToGoogleSheet(t, action = 'INSERT') {
-      const webhookUrl = getGsheetWebhookUrl();
-      if (!webhookUrl) return null;
-
+    function buildSheetRowObject(t) {
       const dLapor = parseFlexibleDate(t.waktu_lapor) || new Date();
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
       const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
       const statusValid = normalizeStatus(t.status);
 
+      return {
+        NO: t.no_urut || '',
+        ID_TIKET: t.id_tiket || '',
+        NAMA_PELANGGAN: t.nama_pelanggan || '',
+        ID_PELANGGAN: t.id_pelanggan || '',
+        WAKTU_LAPOR: formatSheetDateTime(t.waktu_lapor, false),
+        DIKIRIM_OLEH: t.dikirim_oleh || 'PELANGGAN',
+        AREA: t.area || '',
+        KELUHAN_PELANGGAN: t.keluhan_pelanggan || '',
+        ROOT_CAUSE: t.root_cause || '',
+        SOLUSI: t.solusi || '',
+        MATERIAL_KABEL_DC: Number(t.material_kabel_dc) || 0,
+        PRIORITAS: t.prioritas || 'MEDIUM',
+        PENUGASAN_KEPADA: t.penugasan_kepada || '',
+        STATUS: statusValid,
+        TANGGAL_SELESAI: statusValid === 'SELESAI' ? formatSheetDateTime(t.tanggal_selesai, true) : '',
+        KETERANGAN: t.keterangan || '',
+        WAKTU_RESPON: statusValid === 'SELESAI' ? formatWaktuResponText(t.waktu_lapor, t.tanggal_selesai) : '',
+        BULAN: `${months[dLapor.getMonth()]}-${dLapor.getFullYear()}`,
+        TAHUN: dLapor.getFullYear(),
+        HARI: days[dLapor.getDay()],
+        JAM: dLapor.getHours(),
+        SUMMARY_SHARE_GROUP: buildWaText(t)
+      };
+    }
+
+    async function syncTicketToGoogleSheet(t, action = 'INSERT') {
+      const webhookUrl = getGsheetWebhookUrl();
+      if (!webhookUrl) return null;
+
       const payload = {
         action,
         sheet_name: 'TICKETING',
-        row_data: {
-          NO: t.no_urut || '',
-          ID_TIKET: t.id_tiket || '',
-          NAMA_PELANGGAN: t.nama_pelanggan || '',
-          ID_PELANGGAN: t.id_pelanggan || '',
-          WAKTU_LAPOR: formatSheetDateTime(t.waktu_lapor, false),
-          DIKIRIM_OLEH: t.dikirim_oleh || 'PELANGGAN',
-          AREA: t.area || '',
-          KELUHAN_PELANGGAN: t.keluhan_pelanggan || '',
-          ROOT_CAUSE: t.root_cause || '',
-          SOLUSI: t.solusi || '',
-          MATERIAL_KABEL_DC: Number(t.material_kabel_dc) || 0,
-          PRIORITAS: t.prioritas || 'MEDIUM',
-          PENUGASAN_KEPADA: t.penugasan_kepada || '',
-          STATUS: statusValid,
-          TANGGAL_SELESAI: statusValid === 'SELESAI' ? formatSheetDateTime(t.tanggal_selesai, true) : '',
-          KETERANGAN: t.keterangan || '',
-          WAKTU_RESPON: statusValid === 'SELESAI' ? formatWaktuResponText(t.waktu_lapor, t.tanggal_selesai) : '',
-          BULAN: `${months[dLapor.getMonth()]}-${dLapor.getFullYear()}`,
-          TAHUN: dLapor.getFullYear(),
-          HARI: days[dLapor.getDay()],
-          JAM: dLapor.getHours(),
-          SUMMARY_SHARE_GROUP: buildWaText(t)
-        }
+        row_data: buildSheetRowObject(t)
       };
 
       try {
@@ -3038,6 +3048,56 @@
       } catch (err) {
         console.error('Google Sheet Sync Error:', err);
         return false;
+      }
+    }
+
+    async function bulkSyncAllTicketsToGoogleSheet() {
+      const webhookUrl = getGsheetWebhookUrl();
+      if (!webhookUrl) {
+        alert('URL Webhook Google Sheets belum diisi. Silakan klik "Atur URL" terlebih dahulu.');
+        openWaSettingsModal();
+        return;
+      }
+      if (!state.tickets.length) {
+        alert('Belum ada data tiket untuk disinkronkan.');
+        return;
+      }
+
+      const ok = confirm(`Sinkronkan seluruh ${state.tickets.length.toLocaleString('id-ID')} tiket dari database web ke Google Sheet (tab TICKETING)?\n\nTiket yang sudah ada di Sheet akan diperbarui, dan tiket inputan kemarin yang belum masuk akan otomatis ditambahkan tanpa duplikat.`);
+      if (!ok) return;
+
+      const btn = document.getElementById('btn-bulk-sync-gsheet');
+      const origText = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Mengirim seluruh tiket ke GSheet...';
+      }
+
+      try {
+        const sortedTickets = [...state.tickets].sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+        const chunkSize = 250;
+        for (let i = 0; i < sortedTickets.length; i += chunkSize) {
+          const chunk = sortedTickets.slice(i, i + chunkSize).map(buildSheetRowObject);
+          if (btn) btn.textContent = `⏳ Menyinkronkan ${Math.min(i + chunkSize, sortedTickets.length)} / ${sortedTickets.length} tiket...`;
+          await fetch(webhookUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'BULK_SYNC',
+              sheet_name: 'TICKETING',
+              rows: chunk
+            })
+          });
+        }
+        alert(`✅ Berhasil menyinkronkan ${sortedTickets.length.toLocaleString('id-ID')} tiket ke Google Sheets! Silakan cek tab TICKETING di spreadsheet Anda.`);
+      } catch (err) {
+        alert('Gagal melakukan sinkronisasi susulan: ' + err.message);
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = origText;
+        }
       }
     }
 
