@@ -571,8 +571,12 @@
       <!-- Bar Filter & Urutan Prioritas Pengerjaan -->
       <div class="theme-card p-3 rounded-2xl shadow-sm border space-y-2.5">
         <div class="grid grid-cols-2 md:grid-cols-6 gap-2 sm:gap-2.5">
-          <input type="text" id="filter-search" oninput="renderTickets(true)" placeholder="Cari nama, ID pelanggan, tiket..."
-            class="theme-subtle border rounded-xl px-3 py-2.5 sm:py-2 text-sm col-span-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <div class="relative col-span-2">
+            <input type="text" id="filter-search" oninput="renderTickets(true)" placeholder="Cari nama, ID pelanggan, tiket..."
+              class="w-full theme-subtle border rounded-xl pl-3 pr-8 py-2.5 sm:py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <button type="button" onclick="document.getElementById('filter-search').value=''; renderTickets(true);" title="Hapus pencarian"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs theme-muted hover:text-rose-600 font-bold">&times;</button>
+          </div>
           <select id="filter-status" onchange="renderTickets(true)" class="theme-subtle border rounded-xl px-2.5 py-2.5 sm:py-2 text-xs sm:text-sm font-semibold">
             <option value="ACTIVE">Status: OPEN & PENDING</option>
             <option value="ALL">Semua Status</option>
@@ -1927,6 +1931,10 @@
         const mobBadgeActive = document.getElementById('mob-badge-active-count');
         if (mobBadgeActive) mobBadgeActive.textContent = activeCount;
 
+        const searchEl = document.getElementById('filter-search');
+        if (searchEl && /^https?:\/\//i.test(searchEl.value.trim())) {
+          searchEl.value = '';
+        }
         populateDropdowns();
         renderDashboard();
         renderTickets();
@@ -2431,7 +2439,8 @@
     function resetTicketFilters() {
       highlightedTicketDbId = null;
       ticketCurrentPage = 1;
-      document.getElementById('filter-search').value = '';
+      const sBox = document.getElementById('filter-search');
+      if (sBox) sBox.value = '';
       document.getElementById('filter-status').value = 'ACTIVE';
       document.getElementById('filter-priority').value = '';
       document.getElementById('filter-area').value = '';
