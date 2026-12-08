@@ -516,21 +516,10 @@
               📥 Tarik &amp; Mirror ke Supabase
             </button>
           </div>
-        </div>
-
-        <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200 space-y-2">
-          <p class="font-bold text-amber-900 text-xs uppercase tracking-wider">3. Proteksi PIN Admin (Anti-GIGO Edit &amp; Tambah Tiket)</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">PIN Pengaman (4-6 digit)</label>
-              <input id="inputAdminPin" type="password" maxlength="8" placeholder="Default: 1234" class="w-full min-h-[36px] border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-mono bg-white" />
-            </div>
-            <div class="pt-4">
-              <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
-                <input id="inputPinRequired" type="checkbox" checked class="rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
-                Wajibkan PIN saat simpan/hapus tiket
-              </label>
-            </div>
+          <div class="pt-1">
+            <button id="btnResetAndReplaceSupabase" type="button" class="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm cursor-pointer">
+              🔄 Bersihkan Supabase &amp; Isi Ulang Penuh dari Google Sheet
+            </button>
           </div>
         </div>
 
@@ -1258,53 +1247,56 @@
       }
     }
 
-    async function mirrorTicketsToSupabase(rawTickets) {
+    async function resetAndReplaceSupabaseFromGas() {
+      const rawUrl = (localStorage.getItem(GAS_STORAGE_KEY) || '').trim();
+      if (!rawUrl) {
+        showToast('Masukkan URL Web App Google Apps Script (/exec) terlebih dahulu!', 'warning');
+        return;
+      }
+
+      const required = localStorage.getItem(PIN_REQUIRED_KEY) !== '0';
+      if (required) {
+        const entered = window.prompt('Masukkan PIN Admin untuk mengosongkan tabel Supabase & mengisi ulang dari Google Sheet (Default: 1234):');
+        if (!verifyAdminPin(entered)) return;
+      }
+
       const sbUrl = (localStorage.getItem(SB_URL_KEY) || DEFAULT_SUPABASE_URL).trim();
       const sbKey = (localStorage.getItem(SB_KEY_KEY) || DEFAULT_SUPABASE_ANON_KEY).trim();
       const sbTable = (localStorage.getItem(SB_TABLE_KEY) || 'tickets').trim() || 'tickets';
-      if (!sbUrl || !sbKey || typeof supabase === 'undefined' || !Array.isArray(rawTickets) || !rawTickets.length) {
-        return { ok: false };
-      }
+      const statusEl = document.getElementById('gasStatusText');
 
       try {
-        const client = supabase.createClient(sbUrl, sbKey);
-        const dedupMap = new Map();
-        rawTickets.forEach((t, i) => {
-          const ticketId = String(t.id || t.id_tiket || '').trim();
-          if (!ticketId) return;
-          dedupMap.set(ticketId.toUpperCase(), {
-            id: ticketId,
-            no_urut: Number(t.no_urut || t.no) || (i + 1),
-            nama_pelanggan: String(t.nama_pelanggan || 'Pelanggan').trim(),
-            id_pelanggan: String(t.id_pelanggan || '-').trim(),
-            waktu_lapor: t.waktu_lapor || null,
-            area: String(t.area || '').trim(),
-            kategori: String(t.kategori || t.jenis_tiket || '').trim(),
-            keluhan_pelanggan: String(t.keluhan_pelanggan || t.keluhan || '').trim(),
-            root_cause: String(t.root_cause || '').trim(),
-            material_kabel_dc: Number(t.material_kabel_dc ?? t.kabel_dc ?? 0) || 0,
-            prioritas: String(t.prioritas || 'MEDIUM').trim(),
-            penugasan_kepada: String(t.penugasan_kepada || t.teknisi || '').trim(),
-            status: normalizeStatus(t.status),
-            tanggal_selesai: t.tanggal_selesai || null,
-            keterangan: String(t.keterangan || t.solusi || '').trim()
-          });
-        });
-
-        const uniqueRows = [...dedupMap.values()];
-        const chunkSize = 250;
-        for (let i = 0; i < uniqueRows.length; i += chunkSize) {
-          const chunk = uniqueRows.slice(i, i + chunkSize);
-          const { error } = await client
-            .from(sbTable)
-            .upsert(chunk, { onConflict: 'id' });
-          if (error) throw error;
+        if (statusEl) statusEl.textContent = '⏳ Langkah 1/3: Mengambil semua data terbaru dari Google Sheet...';
+        const data = await callGasEndpoint('GET_ALL');
+        const list = Array.isArray(data) ? data : (data?.tickets || data?.data || []);
+        if (!Array.isArray(list) || !list.length) {
+          throw new Error((data && data.error) || 'Data dari Google Sheet kosong atau gagal ditarik. Operasi dibatalkan agar Supabase aman.');
         }
 
-        return { ok: true, count: uniqueRows.length };
+        if (statusEl) statusEl.textContent = `⏳ Langkah 2/3: Menghapus data lama di Supabase (${fmtNum(list.length)} baris Sheet siap masuk)...`;
+        if (sbUrl && sbKey && typeof supabase !== 'undefined') {
+          const client = supabase.createClient(sbUrl, sbKey);
+          const { error: delError } = await client
+            .from(sbTable)
+            .delete()
+            .neq('id', '__KEEP_NOTHING__');
+          if (delError) throw delError;
+        }
+
+        if (statusEl) statusEl.textContent = '⏳ Langkah 3/3: Menyimpan data bersih Google Sheet ke Supabase...';
+        const mirrorRes = await mirrorTicketsToSupabase(list);
+        if (!mirrorRes.ok) {
+          throw new Error(mirrorRes.error || 'Gagal menulis ulang data ke Supabase.');
+        }
+
+        const deduped = setMasterTicketsFromRaw(list, 'Google Sheet → Supabase Clean');
+        const doneMsg = `✅ Selesai! Supabase telah dibersihkan & diisi ulang dengan ${fmtNum(deduped.tickets.length)} tiket unik dari Google Sheet.`;
+        if (statusEl) statusEl.textContent = doneMsg;
+        showToast(doneMsg, 'success');
       } catch (err) {
-        console.warn('mirrorTicketsToSupabase error:', err);
-        return { ok: false, error: err && err.message ? err.message : String(err) };
+        const errMsg = `❌ Gagal reset & isi ulang Supabase: ${err.message}`;
+        if (statusEl) statusEl.textContent = errMsg;
+        showToast(errMsg, 'error');
       }
     }
 
@@ -2115,6 +2107,10 @@
       document.getElementById('btnTestAndPullGas')?.addEventListener('click', async () => {
         saveSyncSettingsFromInputs();
         await pullFromGas(false);
+      });
+      document.getElementById('btnResetAndReplaceSupabase')?.addEventListener('click', async () => {
+        saveSyncSettingsFromInputs();
+        await resetAndReplaceSupabaseFromGas();
       });
       document.getElementById('btnUseSupabaseOnly')?.addEventListener('click', async () => {
         saveSyncSettingsFromInputs();
