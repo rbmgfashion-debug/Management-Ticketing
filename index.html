@@ -1287,29 +1287,11 @@
         if (statusEl) statusEl.textContent = `⏳ Langkah 2/3: Menghapus data lama di Supabase (${fmtNum(list.length)} baris Sheet siap masuk)...`;
         if (sbUrl && sbKey && typeof supabase !== 'undefined') {
           const client = supabase.createClient(sbUrl, sbKey);
-          let existingIds = [];
-          let from = 0;
-          const fetchBatch = 1000;
-          while (true) {
-            const { data: idRows, error: fetchErr } = await client
-              .from(sbTable)
-              .select('id')
-              .range(from, from + fetchBatch - 1);
-            if (fetchErr) throw fetchErr;
-            if (!idRows || !idRows.length) break;
-            existingIds = existingIds.concat(idRows.map(r => r.id).filter(v => v !== null && v !== undefined));
-            if (idRows.length < fetchBatch) break;
-            from += fetchBatch;
-          }
-
-          for (let i = 0; i < existingIds.length; i += 200) {
-            const chunk = existingIds.slice(i, i + 200);
-            const { error: delError } = await client
-              .from(sbTable)
-              .delete()
-              .in('id', chunk);
-            if (delError) throw delError;
-          }
+          const { error: delError } = await client
+            .from(sbTable)
+            .delete()
+            .not('id', 'is', null);
+          if (delError) throw delError;
         }
 
         if (statusEl) statusEl.textContent = '⏳ Langkah 3/3: Menyimpan data bersih Google Sheet ke Supabase...';
@@ -1340,29 +1322,50 @@
       try {
         const normalized = rawList.map((r, i) => normalizeTicketRecord(r, i));
         const deduped = deduplicateNormalizedTickets(normalized);
-        const rowsToUpsert = deduped.tickets.map(t => ({
-          id: t.id,
-          no_urut: t.no_urut,
-          nama_pelanggan: t.nama_pelanggan,
-          id_pelanggan: t.id_pelanggan,
-          waktu_lapor: t._dtLapor ? t._dtLapor.toISOString() : (t.waktu_lapor || null),
-          area: t.area,
-          kategori: t._isPsb ? 'PSB' : (t._isDismantle ? 'DISMANTLE' : (t.kategori || 'GANGGUAN')),
-          keluhan_pelanggan: t.keluhan_pelanggan,
-          root_cause: t.root_cause_raw || t.root_cause,
-          material_kabel_dc: t.material_kabel_dc,
-          prioritas: t.prioritas || 'MEDIUM',
-          penugasan_kepada: t.penugasan_kepada,
-          status: t.status,
-          tanggal_selesai: t._dtSelesai ? t._dtSelesai.toISOString() : (t.tanggal_selesai || null),
-          keterangan: t.keterangan
-        }));
-
         const client = supabase.createClient(sbUrl, sbKey);
+
+        // Deteksi tipe kolom 'id' di tabel Supabase (bigint vs text)
+        let idIsNumeric = false;
+        let hasIdTiketCol = false;
+        const { data: sampleRows } = await client.from(sbTable).select('*').limit(1);
+        if (sampleRows && sampleRows.length > 0) {
+          const sample = sampleRows[0];
+          if (typeof sample.id === 'number' || /^\d+$/.test(String(sample.id ?? ''))) {
+            idIsNumeric = true;
+          }
+          if ('id_tiket' in sample) {
+            hasIdTiketCol = true;
+          }
+        }
+
+        const rowsToUpsert = deduped.tickets.map((t, idx) => {
+          const baseRow = {
+            no_urut: t.no_urut || (idx + 1),
+            nama_pelanggan: t.nama_pelanggan,
+            id_pelanggan: t.id_pelanggan,
+            waktu_lapor: t._dtLapor ? t._dtLapor.toISOString() : (t.waktu_lapor || null),
+            area: t.area,
+            kategori: t._isPsb ? 'PSB' : (t._isDismantle ? 'DISMANTLE' : (t.kategori || 'GANGGUAN')),
+            keluhan_pelanggan: t.keluhan_pelanggan,
+            root_cause: t.root_cause_raw || t.root_cause,
+            material_kabel_dc: t.material_kabel_dc,
+            prioritas: t.prioritas || 'MEDIUM',
+            penugasan_kepada: t.penugasan_kepada,
+            status: t.status,
+            tanggal_selesai: t._dtSelesai ? t._dtSelesai.toISOString() : (t.tanggal_selesai || null),
+            keterangan: t.keterangan
+          };
+          if (hasIdTiketCol) baseRow.id_tiket = t.id;
+          if (!idIsNumeric) baseRow.id = t.id;
+          return baseRow;
+        });
+
         const chunkSize = 250;
         for (let i = 0; i < rowsToUpsert.length; i += chunkSize) {
           const chunk = rowsToUpsert.slice(i, i + chunkSize);
-          const { error } = await client.from(sbTable).upsert(chunk, { onConflict: 'id' });
+          const { error } = idIsNumeric
+            ? await client.from(sbTable).insert(chunk)
+            : await client.from(sbTable).upsert(chunk, { onConflict: 'id' });
           if (error) throw error;
         }
 
