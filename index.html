@@ -1181,7 +1181,8 @@
 
         if (sbUrl && sbKey && typeof supabase !== 'undefined') {
           const client = supabase.createClient(sbUrl, sbKey);
-          const { error } = await client.from(sbTable).upsert(newDbRow, { onConflict: 'id' });
+          const sanitizedRow = await filterPayloadToSupabaseColumns(client, sbTable, newDbRow);
+          const { error } = await client.from(sbTable).upsert(sanitizedRow, { onConflict: 'id' });
           if (error) throw error;
         }
 
@@ -1324,15 +1325,100 @@
         const deduped = deduplicateNormalizedTickets(normalized);
         const client = supabase.createClient(sbUrl, sbKey);
 
-        // Deteksi tipe kolom 'id' di tabel Supabase (bigint vs text)
+        // Deteksi kolom aktual & tipe kolom 'id' di tabel Supabase
         let idIsNumeric = false;
-        let hasIdTiketCol = false;
+        let allowedCols = null;
         const { data: sampleRows } = await client.from(sbTable).select('*').limit(1);
         if (sampleRows && sampleRows.length > 0) {
           const sample = sampleRows[0];
+          allowedCols = new Set(Object.keys(sample));
           if (typeof sample.id === 'number' || /^\d+$/.test(String(sample.id ?? ''))) {
             idIsNumeric = true;
           }
+        }
+
+        const buildRow = (t, idx, colSet) => {
+          const fullRow = {
+            no_urut: t.no_urut || (idx + 1),
+            nama_pelanggan: t.nama_pelanggan,
+            id_pelanggan: t.id_pelanggan,
+            waktu_lapor: t._dtLapor ? t._dtLapor.toISOString() : (t.waktu_lapor || null),
+            area: t.area,
+            kategori: t._isPsb ? 'PSB' : (t._isDismantle ? 'DISMANTLE' : (t.kategori || 'GANGGUAN')),
+            keluhan_pelanggan: t.keluhan_pelanggan,
+            root_cause: t.root_cause_raw || t.root_cause,
+            material_kabel_dc: t.material_kabel_dc,
+            prioritas: t.prioritas || 'MEDIUM',
+            penugasan_kepada: t.penugasan_kepada,
+            status: t.status,
+            tanggal_selesai: t._dtSelesai ? t._dtSelesai.toISOString() : (t.tanggal_selesai || null),
+            keterangan: t.keterangan
+          };
+          if (!colSet || colSet.has('id_tiket')) fullRow.id_tiket = t.id;
+          if (!idIsNumeric && (!colSet || colSet.has('id'))) fullRow.id = t.id;
+
+          if (!colSet) {
+            delete fullRow.kategori;
+            delete fullRow.id_tiket;
+            return fullRow;
+          }
+          const filtered = {};
+          Object.keys(fullRow).forEach(k => {
+            if (colSet.has(k)) filtered[k] = fullRow[k];
+          });
+          return filtered;
+        };
+
+        let rowsToUpsert = deduped.tickets.map((t, idx) => buildRow(t, idx, allowedCols));
+
+        const chunkSize = 250;
+        for (let i = 0; i < rowsToUpsert.length; i += chunkSize) {
+          let chunk = rowsToUpsert.slice(i, i + chunkSize);
+          let res = idIsNumeric
+            ? await client.from(sbTable).insert(chunk)
+            : await client.from(sbTable).upsert(chunk, { onConflict: 'id' });
+
+          // Jika schema cache melaporkan kolom tertentu tidak ada, hapus kolom itu otomatis & ulangi
+          let guard = 0;
+          while (res.error && guard < 10) {
+            const match = String(res.error.message || '').match(/Could not find the '([^']+)' column/i);
+            if (!match) break;
+            const missingCol = match[1];
+            rowsToUpsert = rowsToUpsert.map(r => {
+              const copy = { ...r };
+              delete copy[missingCol];
+              return copy;
+            });
+            chunk = rowsToUpsert.slice(i, i + chunkSize);
+            res = idIsNumeric
+              ? await client.from(sbTable).insert(chunk)
+              : await client.from(sbTable).upsert(chunk, { onConflict: 'id' });
+            guard++;
+          }
+          if (res.error) throw res.error;
+        }
+
+        return { ok: true, count: rowsToUpsert.length };
+      } catch (err) {
+        console.error('mirrorTicketsToSupabase error:', err);
+        return { ok: false, error: err && err.message ? err.message : String(err) };
+      }
+    }
+
+    async function filterPayloadToSupabaseColumns(client, sbTable, payload) {
+      const copy = { ...payload };
+      delete copy.kategori;
+      try {
+        const { data } = await client.from(sbTable).select('*').limit(1);
+        if (data && data.length > 0) {
+          const cols = new Set(Object.keys(data[0]));
+          Object.keys(copy).forEach(k => {
+            if (!cols.has(k)) delete copy[k];
+          });
+        }
+      } catch (_) {}
+      return copy;
+    }
           if ('id_tiket' in sample) {
             hasIdTiketCol = true;
           }
@@ -2082,7 +2168,8 @@
 
         if (sbUrl && sbKey && typeof supabase !== 'undefined') {
           const client = supabase.createClient(sbUrl, sbKey);
-          const { error } = await client.from(sbTable).upsert(updatePayload, { onConflict: 'id' });
+          const sanitizedUpdate = await filterPayloadToSupabaseColumns(client, sbTable, updatePayload);
+          const { error } = await client.from(sbTable).upsert(sanitizedUpdate, { onConflict: 'id' });
           if (error) throw error;
         }
 
