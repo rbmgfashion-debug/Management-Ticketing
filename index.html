@@ -945,9 +945,98 @@
 
     const CABLE_VERIFIED_TAG = '[VERIFIED CABLE]';
     const CABLE_VERIFIED_LOCAL_KEY = 'rsk_exec_verified_cables_v1';
+    const PENDING_EDITS_LOCAL_KEY = 'rsk_exec_pending_edits_v1';
 
     function fmtNum(val) {
       return Number(val || 0).toLocaleString('id-ID');
+    }
+
+    function getPendingEditsMap() {
+      try {
+        const obj = JSON.parse(localStorage.getItem(PENDING_EDITS_LOCAL_KEY) || '{}');
+        return (obj && typeof obj === 'object') ? obj : {};
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    function savePendingEditLocal(ticketObj) {
+      if (!ticketObj || !ticketObj.id_tiket) return;
+      const map = getPendingEditsMap();
+      map[String(ticketObj.id_tiket).trim().toUpperCase()] = {
+        ...ticketObj,
+        _savedAt: Date.now()
+      };
+      localStorage.setItem(PENDING_EDITS_LOCAL_KEY, JSON.stringify(map));
+    }
+
+    function clearPendingEditLocal(ticketId) {
+      const map = getPendingEditsMap();
+      delete map[String(ticketId || '').trim().toUpperCase()];
+      localStorage.setItem(PENDING_EDITS_LOCAL_KEY, JSON.stringify(map));
+    }
+
+    function applyPendingEditsOverlay(ticketsList) {
+      const pendingMap = getPendingEditsMap();
+      const keys = Object.keys(pendingMap);
+      if (!keys.length) return ticketsList;
+
+      const byId = new Map(ticketsList.map((t, idx) => [t.id_tiket.toUpperCase(), idx]));
+      const merged = [...ticketsList];
+
+      keys.forEach(k => {
+        const saved = pendingMap[k];
+        if (!saved) return;
+        const norm = normalizeTicketRecord(saved, merged.length);
+        if (byId.has(k)) {
+          merged[byId.get(k)] = norm;
+        } else {
+          merged.unshift(norm);
+        }
+      });
+      return merged;
+    }
+
+    async function pushTicketWriteToGas(action, record) {
+      const gasUrl = getGasUrl();
+      if (!gasUrl) return { ok: false, skipped: true };
+
+      const slimPayload = {
+        id_tiket: record.id_tiket,
+        no_urut: record.no_urut,
+        nama_pelanggan: record.nama_pelanggan,
+        id_pelanggan: record.id_pelanggan,
+        waktu_lapor: record.waktu_lapor,
+        dikirim_oleh: record.dikirim_oleh,
+        area: record.area,
+        keluhan_pelanggan: record.keluhan_pelanggan,
+        root_cause: record.root_cause,
+        solusi: record.solusi,
+        material_kabel_dc: Number(record.material_kabel_dc) || 0,
+        prioritas: record.prioritas || 'MEDIUM',
+        penugasan_kepada: record.penugasan_kepada,
+        status: record.status,
+        tanggal_selesai: record.tanggal_selesai,
+        keterangan: record.keterangan
+      };
+
+      // 1. Coba lewat JSONP GET terkonfirmasi (menghindari blokir CORS POST Google Apps Script)
+      const sep = gasUrl.includes('?') ? '&' : '?';
+      const jsonpWriteUrl = `${gasUrl}${sep}action=${encodeURIComponent(action)}&payload=${encodeURIComponent(JSON.stringify(slimPayload))}`;
+      try {
+        const res = await tryJsonpRequest(jsonpWriteUrl, 15000);
+        if (res && res.ok) return res;
+      } catch (_jsonpErr) {
+        // Fallback ke POST no-cors jika payload panjang atau Code.gs belum versi terbaru
+      }
+
+      await fetch(gasUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, ...slimPayload })
+      });
+      return { ok: true, mode: 'POST_NO_CORS' };
     }
 
     function getLocalVerifiedCableSet() {
@@ -2041,10 +2130,12 @@
       };
       const updatedNorm = normalizeTicketRecord(updatedRaw, idx);
       masterTickets[idx] = updatedNorm;
+      savePendingEditLocal(updatedRaw);
 
       applyFiltersAndCompute();
       if (activeAnomalyMode) openAnomalyDetailPanel(activeAnomalyMode);
 
+      let syncedTargets = [];
       try {
         const sb = getSupabaseClient();
         if (sb) {
@@ -2052,20 +2143,22 @@
           const schemaInfo = await getSupabaseTableSchemaInfo(sb, table);
           const payload = buildSupabaseRowPayload(updatedNorm, schemaInfo);
           const matchCol = schemaInfo.cols.has('id_tiket') ? 'id_tiket' : 'id';
-          await sb.from(table).update(payload).eq(matchCol, updatedNorm.id_tiket);
+          const { error } = await sb.from(table).update(payload).eq(matchCol, updatedNorm.id_tiket);
+          if (!error) syncedTargets.push('Supabase');
         }
         const gasUrl = getGasUrl();
         if (gasUrl) {
-          fetch(gasUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'UPDATE', ...updatedRaw })
-          }).catch(() => {});
+          const gasWrite = await pushTicketWriteToGas('UPDATE', updatedRaw);
+          if (gasWrite && gasWrite.ok) syncedTargets.push('Google Sheet');
         }
-        showToast(`Kabel ${fmtNum(updatedNorm.material_kabel_dc)} M pada ${ticketId} dikonfirmasi valid & dikeluarkan dari daftar anomali.`, 'success');
-      } catch (_err) {
-        showToast(`Terkonfirmasi lokal untuk ${ticketId}.`, 'success');
+        if (syncedTargets.length) {
+          clearPendingEditLocal(ticketId);
+          showToast(`Kabel ${fmtNum(updatedNorm.material_kabel_dc)} M pada ${ticketId} dikonfirmasi & tersimpan ke ${syncedTargets.join(' + ')}!`, 'success');
+        } else {
+          showToast(`Terkonfirmasi lokal untuk ${ticketId}. Pastikan koneksi GAS/Supabase aktif.`, 'warning');
+        }
+      } catch (err) {
+        showToast(`Tersimpan lokal untuk ${ticketId} (${err.message}).`, 'warning');
       }
     }
 
@@ -2179,7 +2272,7 @@
 
         if (gasUrl) {
           const gasRes = await pullFromGas('GET_ALL');
-          const cleaned = deduplicateTickets(gasRes.tickets || []);
+          const cleaned = applyPendingEditsOverlay(deduplicateTickets(gasRes.tickets || []));
           masterTickets = cleaned;
           loadedFrom = `Google Sheet (${fmtNum(cleaned.length)} tiket)`;
           if (autoMirror && cleaned.length && sbCfg.url && sbCfg.key) {
@@ -2193,7 +2286,7 @@
           }
         } else if (sbCfg.url && sbCfg.key) {
           const sbRows = await pullFromSupabase();
-          const cleaned = deduplicateTickets(sbRows);
+          const cleaned = applyPendingEditsOverlay(deduplicateTickets(sbRows));
           masterTickets = cleaned;
           loadedFrom = `Supabase (${fmtNum(cleaned.length)} tiket)`;
         } else {
@@ -2416,30 +2509,37 @@
       try {
         const norm = normalizeTicketRecord(rawRecord, masterTickets.length);
         masterTickets.unshift(norm);
+        savePendingEditLocal(rawRecord);
         populateFilterDropdowns();
         applyFiltersAndCompute();
         closeCreateModal();
 
+        let syncedTargets = [];
         const sb = getSupabaseClient();
         if (sb) {
           const { table } = getSupabaseConfig();
           const schemaInfo = await getSupabaseTableSchemaInfo(sb, table);
           const payload = buildSupabaseRowPayload(norm, schemaInfo);
           const { error } = await sb.from(table).insert([payload]);
-          if (error) console.warn('Insert Supabase warning:', error.message);
+          if (error) {
+            console.warn('Insert Supabase warning:', error.message);
+          } else {
+            syncedTargets.push('Supabase');
+          }
         }
 
         const gasUrl = getGasUrl();
         if (gasUrl) {
-          fetch(gasUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'CREATE', ...rawRecord })
-          }).catch(() => {});
+          const gasWrite = await pushTicketWriteToGas('CREATE', rawRecord);
+          if (gasWrite && gasWrite.ok) syncedTargets.push('Google Sheet');
         }
 
-        showToast(`Tiket baru ${idTiket} berhasil ditambahkan!`, 'success');
+        if (syncedTargets.length) {
+          clearPendingEditLocal(idTiket);
+          showToast(`Tiket baru ${idTiket} tersimpan & sinkron ke ${syncedTargets.join(' + ')}!`, 'success');
+        } else {
+          showToast(`Tiket ${idTiket} tersimpan di lokal browser. Cek koneksi GAS/Supabase.`, 'warning');
+        }
       } catch (err) {
         showToast(`Gagal menyimpan tiket: ${err.message}`, 'error');
       }
@@ -2535,10 +2635,12 @@
 
       const updatedNorm = normalizeTicketRecord(updatedRaw, idx);
       masterTickets[idx] = updatedNorm;
+      savePendingEditLocal(updatedRaw);
       applyFiltersAndCompute();
       if (activeAnomalyMode) openAnomalyDetailPanel(activeAnomalyMode);
       closeEditModal();
 
+      let syncedTargets = [];
       try {
         const sb = getSupabaseClient();
         if (sb) {
@@ -2546,19 +2648,25 @@
           const schemaInfo = await getSupabaseTableSchemaInfo(sb, table);
           const payload = buildSupabaseRowPayload(updatedNorm, schemaInfo);
           const matchCol = schemaInfo.cols.has('id_tiket') ? 'id_tiket' : 'id';
-          await sb.from(table).update(payload).eq(matchCol, updatedNorm.id_tiket);
+          const { error } = await sb.from(table).update(payload).eq(matchCol, updatedNorm.id_tiket);
+          if (error) {
+            throw error;
+          }
+          syncedTargets.push('Supabase');
         }
 
         const gasUrl = getGasUrl();
         if (gasUrl) {
-          fetch(gasUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'UPDATE', ...updatedRaw })
-          }).catch(() => {});
+          const gasWrite = await pushTicketWriteToGas('UPDATE', updatedRaw);
+          if (gasWrite && gasWrite.ok) syncedTargets.push('Google Sheet');
         }
-        showToast(`Tiket ${updatedNorm.id_tiket} berhasil diperbarui!`, 'success');
+
+        if (syncedTargets.length) {
+          clearPendingEditLocal(updatedNorm.id_tiket);
+          showToast(`Tiket ${updatedNorm.id_tiket} tersimpan & sinkron ke ${syncedTargets.join(' + ')}!`, 'success');
+        } else {
+          showToast(`Tiket ${updatedNorm.id_tiket} tersimpan lokal. Atur koneksi GAS/Supabase di 🔗 Koneksi & PIN.`, 'warning');
+        }
       } catch (err) {
         showToast(`Tersimpan lokal, gagal update server: ${err.message}`, 'warning');
       }
