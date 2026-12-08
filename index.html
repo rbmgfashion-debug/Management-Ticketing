@@ -2650,9 +2650,16 @@
       });
     }
 
-    document.addEventListener('DOMContentLoaded', async () => {
-      bindDashboardEvents();
-      setupAutoSyncLoop();
+    async function initExecutiveDashboard() {
+      if (window.__rskExecInitialized) return;
+      window.__rskExecInitialized = true;
+
+      try {
+        bindDashboardEvents();
+        setupAutoSyncLoop();
+      } catch (err) {
+        console.error('Init UI binding error:', err);
+      }
 
       const loadedSb = await pullFromSupabase(true);
       const gasUrl = (localStorage.getItem(GAS_STORAGE_KEY) || '').trim();
@@ -2662,7 +2669,13 @@
         const badge = document.getElementById('dataSourceBadge');
         if (badge) badge.textContent = 'Belum terhubung (Klik Koneksi & PIN)';
       }
-    });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initExecutiveDashboard);
+    } else {
+      initExecutiveDashboard();
+    }
   </script>
 </body>
 </html>
