@@ -1749,3 +1749,502 @@
         `;
       }).join('');
     }
+
+    // --- GOOGLE APPS SCRIPT PULL & JSONP FALLBACK ---
+    function tryJsonpRequest(url, paramsObj = {}) {
+      return new Promise((resolve, reject) => {
+        const cbName = `__rskGasCb_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+        const script = document.createElement('script');
+        let settled = false;
+
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          delete window[cbName];
+          script.remove();
+          reject(new Error('Timeout JSONP (15 detik) dari Google Apps Script.'));
+        }, 15000);
+
+        window[cbName] = (payload) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          delete window[cbName];
+          script.remove();
+          resolve(payload);
+        };
+
+        script.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          delete window[cbName];
+          script.remove();
+          reject(new Error('Gagal memuat script Web App (/exec). Pastikan akses disetel ke "Anyone".'));
+        };
+
+        const qs = new URLSearchParams({ ...paramsObj, callback: cbName });
+        const sep = url.includes('?') ? '&' : '?';
+        script.src = `${url}${sep}${qs.toString()}`;
+        document.body.appendChild(script);
+      });
+    }
+
+    async function callGasEndpoint(action = 'GET_ALL') {
+      const rawUrl = (localStorage.getItem(GAS_STORAGE_KEY) || '').trim();
+      if (!rawUrl) throw new Error('URL Google Apps Script belum diisi.');
+      const cleanUrl = rawUrl.replace(/\/dev(\?.*)?$/i, '/exec');
+      const sep = cleanUrl.includes('?') ? '&' : '?';
+      const targetUrl = `${cleanUrl}${sep}action=${encodeURIComponent(action)}&t=${Date.now()}`;
+
+      try {
+        const res = await fetch(targetUrl, { method: 'GET', redirect: 'follow' });
+        const text = await res.text();
+        if (text.trim().startsWith('<')) {
+          throw new Error('Google mengembalikan halaman HTML/Login. Pastikan deployment berakhiran /exec dan akses "Anyone".');
+        }
+        return JSON.parse(text);
+      } catch (fetchErr) {
+        return await tryJsonpRequest(cleanUrl, { action });
+      }
+    }
+
+    async function pingGasEndpoint() {
+      const statusEl = document.getElementById('gasStatusText');
+      if (statusEl) statusEl.textContent = '⏳ Menguji koneksi PING ke Google Apps Script...';
+      try {
+        const data = await callGasEndpoint('PING');
+        if (data && data.ok) {
+          const msg = `✅ ${data.message || 'Terhubung!'} (Sheet: ${data.sheet || 'TICKETING'}, Baris: ${data.lastRow || 0})`;
+          if (statusEl) statusEl.textContent = msg;
+          showToast(msg, 'success');
+        } else {
+          throw new Error((data && data.error) || 'Respons PING tidak valid.');
+        }
+      } catch (err) {
+        const msg = `❌ Gagal PING: ${err.message}`;
+        if (statusEl) statusEl.textContent = msg;
+        showToast(msg, 'error');
+      }
+    }
+
+    async function pullFromGas(silent = false) {
+      const rawUrl = (localStorage.getItem(GAS_STORAGE_KEY) || '').trim();
+      if (!rawUrl) {
+        if (!silent) showToast('Masukkan URL Web App Google Apps Script terlebih dahulu.', 'warning');
+        return false;
+      }
+      if (isSyncRunning) return false;
+      isSyncRunning = true;
+
+      const statusEl = document.getElementById('gasStatusText');
+      const syncBadge = document.getElementById('autoSyncStatusBadge');
+      if (statusEl && !silent) statusEl.textContent = '⏳ Menarik semua tiket dari Google Sheet...';
+      if (syncBadge) syncBadge.textContent = '🔄 Menyinkronkan...';
+
+      try {
+        const data = await callGasEndpoint('GET_ALL');
+        const list = Array.isArray(data) ? data : (data?.tickets || data?.data || []);
+        if (!Array.isArray(list)) {
+          throw new Error((data && data.error) || 'Format data tiket dari Apps Script tidak dikenali.');
+        }
+
+        const deduped = setMasterTicketsFromRaw(list, 'Google Sheet Live');
+        const shouldMirror = localStorage.getItem(AUTO_MIRROR_SB_KEY) !== '0';
+
+        let mirrorNote = '';
+        if (shouldMirror && list.length > 0) {
+          const mirrorRes = await mirrorTicketsToSupabase(list);
+          mirrorNote = mirrorRes.ok
+            ? ` & tersimpan ke Supabase (${fmtNum(mirrorRes.count)} tiket)`
+            : ' (gagal mirror ke Supabase)';
+        }
+
+        const nowTime = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        if (syncBadge) syncBadge.textContent = `🔄 Sync OK (${nowTime})`;
+        if (statusEl) {
+          statusEl.textContent = `✅ Berhasil menarik ${fmtNum(deduped.tickets.length)} tiket unik${mirrorNote}.`;
+        }
+        if (!silent) {
+          showToast(`Sinkronisasi berhasil: ${fmtNum(deduped.tickets.length)} tiket unik${mirrorNote}.`, 'success');
+        }
+        return true;
+      } catch (err) {
+        if (syncBadge) syncBadge.textContent = '⚠️ Sync Terkendala';
+        if (statusEl) statusEl.textContent = `❌ Gagal tarik Google Sheet: ${err.message}`;
+        if (!silent) showToast(`Gagal sync: ${err.message}`, 'error');
+        return false;
+      } finally {
+        isSyncRunning = false;
+      }
+    }
+
+    // --- MODAL KONEKSI & PIN ---
+    function openSyncModal() {
+      document.getElementById('inputSupabaseUrl').value = localStorage.getItem(SB_URL_KEY) || DEFAULT_SUPABASE_URL;
+      document.getElementById('inputSupabaseKey').value = localStorage.getItem(SB_KEY_KEY) || DEFAULT_SUPABASE_ANON_KEY;
+      document.getElementById('inputSupabaseTable').value = localStorage.getItem(SB_TABLE_KEY) || 'tickets';
+      document.getElementById('inputGasUrl').value = localStorage.getItem(GAS_STORAGE_KEY) || '';
+      document.getElementById('inputAutoSyncEnabled').checked = localStorage.getItem(AUTO_SYNC_KEY) !== '0';
+      document.getElementById('inputAutoMirrorSb').checked = localStorage.getItem(AUTO_MIRROR_SB_KEY) !== '0';
+      document.getElementById('inputAdminPin').value = localStorage.getItem(ADMIN_PIN_KEY) || '1234';
+      document.getElementById('inputPinRequired').checked = localStorage.getItem(PIN_REQUIRED_KEY) !== '0';
+
+      const modal = document.getElementById('syncModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSyncModal() {
+      const modal = document.getElementById('syncModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveSyncSettingsFromInputs() {
+      const sbUrl = document.getElementById('inputSupabaseUrl').value.trim() || DEFAULT_SUPABASE_URL;
+      const sbKey = document.getElementById('inputSupabaseKey').value.trim() || DEFAULT_SUPABASE_ANON_KEY;
+      const sbTable = document.getElementById('inputSupabaseTable').value.trim() || 'tickets';
+      const gasUrl = document.getElementById('inputGasUrl').value.trim().replace(/\/dev(\?.*)?$/i, '/exec');
+      const autoSync = document.getElementById('inputAutoSyncEnabled').checked;
+      const autoMirror = document.getElementById('inputAutoMirrorSb').checked;
+      const adminPin = document.getElementById('inputAdminPin').value.trim() || '1234';
+      const pinReq = document.getElementById('inputPinRequired').checked;
+
+      localStorage.setItem(SB_URL_KEY, sbUrl);
+      localStorage.setItem(SB_KEY_KEY, sbKey);
+      localStorage.setItem(SB_TABLE_KEY, sbTable);
+      localStorage.setItem(GAS_STORAGE_KEY, gasUrl);
+      localStorage.setItem(AUTO_SYNC_KEY, autoSync ? '1' : '0');
+      localStorage.setItem(AUTO_MIRROR_SB_KEY, autoMirror ? '1' : '0');
+      localStorage.setItem(ADMIN_PIN_KEY, adminPin);
+      localStorage.setItem(PIN_REQUIRED_KEY, pinReq ? '1' : '0');
+
+      setupAutoSyncLoop();
+    }
+
+    // --- MODAL EDIT TIKET ---
+    function openEditTicketModal(ticketId) {
+      const t = masterTickets.find(item => item.id === ticketId);
+      if (!t) return;
+      editingTicketId = t.id;
+
+      document.getElementById('editModalTicketId').textContent = `${t.id} • ${t.nama_pelanggan} (${t.area})`;
+      document.getElementById('editStatus').value = t.status;
+
+      const editTekSel = document.getElementById('editTeknisiSelect');
+      if ([...editTekSel.options].some(o => o.value === t.penugasan_kepada)) {
+        editTekSel.value = t.penugasan_kepada;
+        document.getElementById('editTeknisi').value = '';
+      } else {
+        editTekSel.value = 'BELUM DITUGASKAN';
+        document.getElementById('editTeknisi').value = t.penugasan_kepada;
+      }
+
+      const editRc = document.getElementById('editRootCause');
+      if ([...editRc.options].some(o => o.value === t.root_cause_raw)) {
+        editRc.value = t.root_cause_raw;
+      } else {
+        editRc.value = '';
+      }
+
+      document.getElementById('editKabel').value = t.material_kabel_dc;
+      document.getElementById('editKeterangan').value = t.keterangan || '';
+      document.getElementById('editPinInput').value = '';
+
+      const pinRequired = localStorage.getItem(PIN_REQUIRED_KEY) !== '0';
+      document.getElementById('editPinRow').classList.toggle('hidden', !pinRequired);
+
+      const modal = document.getElementById('editModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditTicketModal() {
+      editingTicketId = null;
+      const modal = document.getElementById('editModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function saveTicketEdits() {
+      if (!editingTicketId) return;
+      if (!verifyAdminPin(document.getElementById('editPinInput').value)) return;
+
+      const idx = masterTickets.findIndex(item => item.id === editingTicketId);
+      if (idx === -1) return;
+
+      const existing = masterTickets[idx];
+      const newStatus = document.getElementById('editStatus').value;
+      const customTek = document.getElementById('editTeknisi').value.trim();
+      const selTek = document.getElementById('editTeknisiSelect').value;
+      const newTek = normalizeTeknisiName(customTek || selTek);
+      const newRc = document.getElementById('editRootCause').value;
+      const newKabel = Math.max(0, Number(document.getElementById('editKabel').value) || 0);
+      const newKet = document.getElementById('editKeterangan').value.trim();
+      const selesaiTime = newStatus === 'SELESAI'
+        ? (existing.tanggal_selesai || new Date().toISOString())
+        : null;
+
+      const updatePayload = {
+        id: existing.id,
+        no_urut: existing.no_urut,
+        nama_pelanggan: existing.nama_pelanggan,
+        id_pelanggan: existing.id_pelanggan,
+        waktu_lapor: existing.waktu_lapor || null,
+        area: existing.area,
+        kategori: existing.kategori,
+        keluhan_pelanggan: existing.keluhan_pelanggan,
+        root_cause: newRc,
+        material_kabel_dc: newKabel,
+        prioritas: existing.prioritas,
+        penugasan_kepada: newTek,
+        status: newStatus,
+        tanggal_selesai: selesaiTime,
+        keterangan: newKet
+      };
+
+      const btn = document.getElementById('btnSaveTicketEdit');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Menyimpan...'; }
+
+      try {
+        const sbUrl = (localStorage.getItem(SB_URL_KEY) || DEFAULT_SUPABASE_URL).trim();
+        const sbKey = (localStorage.getItem(SB_KEY_KEY) || DEFAULT_SUPABASE_ANON_KEY).trim();
+        const sbTable = (localStorage.getItem(SB_TABLE_KEY) || 'tickets').trim() || 'tickets';
+
+        if (sbUrl && sbKey && typeof supabase !== 'undefined') {
+          const client = supabase.createClient(sbUrl, sbKey);
+          const { error } = await client.from(sbTable).upsert(updatePayload, { onConflict: 'id' });
+          if (error) throw error;
+        }
+
+        await pushTicketToGas(updatePayload, 'UPDATE');
+
+        masterTickets[idx] = normalizeTicketRecord(updatePayload, idx);
+        populateFilterOptions();
+        applyFiltersAndCompute();
+        closeEditTicketModal();
+        showToast(`Tiket ${existing.id} berhasil diperbarui.`, 'success');
+      } catch (err) {
+        showToast(`Gagal memperbarui tiket: ${err.message}`, 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Simpan Perubahan'; }
+      }
+    }
+
+    function exportFilteredCsv() {
+      if (!filteredTickets.length) {
+        showToast('Tidak ada data tiket untuk diekspor.', 'warning');
+        return;
+      }
+      const headers = ['id', 'no_urut', 'nama_pelanggan', 'id_pelanggan', 'waktu_lapor', 'area', 'segmen', 'keluhan_pelanggan', 'root_cause', 'material_kabel_dc', 'penugasan_kepada', 'status', 'tanggal_selesai', 'keterangan'];
+      const rows = filteredTickets.map(t => [
+        t.id,
+        t.no_urut,
+        t.nama_pelanggan,
+        t.id_pelanggan,
+        t.waktu_lapor,
+        t.area,
+        t._isPsb ? 'PSB' : (t._isDismantle ? 'DISMANTLE' : 'GANGGUAN'),
+        t.keluhan_pelanggan,
+        t.root_cause,
+        t.material_kabel_dc,
+        t.penugasan_kepada,
+        t.status,
+        t.tanggal_selesai,
+        t.keterangan
+      ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `rajasa_tickets_bersih_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Berhasil mengekspor ${fmtNum(filteredTickets.length)} tiket ke CSV.`, 'success');
+    }
+
+    function setupAutoSyncLoop() {
+      if (syncIntervalHandle) {
+        clearInterval(syncIntervalHandle);
+        syncIntervalHandle = null;
+      }
+      const autoSync = localStorage.getItem(AUTO_SYNC_KEY) !== '0';
+      const gasUrl = (localStorage.getItem(GAS_STORAGE_KEY) || '').trim();
+      const badge = document.getElementById('autoSyncStatusBadge');
+
+      if (!autoSync) {
+        if (badge) badge.textContent = '⏸ Auto-Sync: Nonaktif';
+        return;
+      }
+      if (badge) badge.textContent = '🔄 Auto-Sync: Aktif';
+
+      syncIntervalHandle = setInterval(() => {
+        if (document.hidden) return;
+        if (gasUrl) pullFromGas(true);
+        else pullFromSupabase(true);
+      }, AUTO_SYNC_INTERVAL_MS);
+    }
+
+    function bindDashboardEvents() {
+      // Header Buttons
+      document.getElementById('btnOpenSyncModal')?.addEventListener('click', openSyncModal);
+      document.getElementById('btnOpenCreateModal')?.addEventListener('click', openCreateTicketModal);
+      document.getElementById('btnForceSyncNow')?.addEventListener('click', async () => {
+        const gasUrl = (localStorage.getItem(GAS_STORAGE_KEY) || '').trim();
+        if (gasUrl) await pullFromGas(false);
+        else await pullFromSupabase(false);
+      });
+      document.getElementById('btnPrintExecutive')?.addEventListener('click', () => {
+        const tsEl = document.getElementById('printTimestamp');
+        if (tsEl) tsEl.textContent = `Dicetak: ${new Date().toLocaleString('id-ID')}`;
+        window.print();
+      });
+
+      // Sync Modal Buttons
+      document.getElementById('btnCloseSyncModal')?.addEventListener('click', closeSyncModal);
+      document.getElementById('btnCancelSyncModal')?.addEventListener('click', closeSyncModal);
+      document.getElementById('btnPingGas')?.addEventListener('click', async () => {
+        saveSyncSettingsFromInputs();
+        await pingGasEndpoint();
+      });
+      document.getElementById('btnTestAndPullGas')?.addEventListener('click', async () => {
+        saveSyncSettingsFromInputs();
+        await pullFromGas(false);
+      });
+      document.getElementById('btnUseSupabaseOnly')?.addEventListener('click', async () => {
+        saveSyncSettingsFromInputs();
+        closeSyncModal();
+        await pullFromSupabase(false);
+      });
+      document.getElementById('btnSaveGasUrl')?.addEventListener('click', async () => {
+        saveSyncSettingsFromInputs();
+        closeSyncModal();
+        const gasUrl = (localStorage.getItem(GAS_STORAGE_KEY) || '').trim();
+        if (gasUrl) await pullFromGas(false);
+        else await pullFromSupabase(false);
+      });
+
+      // Create Ticket Modal Buttons
+      document.getElementById('btnCloseCreateModal')?.addEventListener('click', closeCreateTicketModal);
+      document.getElementById('btnCancelCreateModal')?.addEventListener('click', closeCreateTicketModal);
+      document.getElementById('createSegment')?.addEventListener('change', (e) => {
+        const seg = e.target.value;
+        document.getElementById('createTicketId').value = generateNewTicketId(seg);
+        if (seg === 'PSB') {
+          document.getElementById('createRootCause').value = 'Pemasangan Baru (PSB)';
+          document.getElementById('createKabel').value = '100';
+        } else if (seg === 'DISMANTLE') {
+          document.getElementById('createRootCause').value = 'Dismantle / Putus Berlangganan';
+          document.getElementById('createKabel').value = '0';
+        } else {
+          document.getElementById('createRootCause').value = 'LOS (Kabel Putus / Bending)';
+          document.getElementById('createKabel').value = '0';
+        }
+      });
+      document.getElementById('btnSubmitNewTicket')?.addEventListener('click', submitNewTicket);
+
+      // Edit Ticket Modal Buttons
+      document.getElementById('btnCloseEditModal')?.addEventListener('click', closeEditTicketModal);
+      document.getElementById('btnCancelEditModal')?.addEventListener('click', closeEditTicketModal);
+      document.getElementById('btnSaveTicketEdit')?.addEventListener('click', saveTicketEdits);
+
+      // Filters & Search
+      ['filterSegment', 'filterPeriode', 'filterArea', 'filterTeknisi', 'filterStatus'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', applyFiltersAndCompute);
+      });
+      document.getElementById('searchTicketInput')?.addEventListener('input', applyFiltersAndCompute);
+
+      document.getElementById('btnResetFilters')?.addEventListener('click', () => {
+        document.getElementById('filterSegment').value = 'ALL';
+        document.getElementById('filterPeriode').value = 'ALL';
+        document.getElementById('filterArea').value = 'ALL';
+        document.getElementById('filterTeknisi').value = 'ALL';
+        document.getElementById('filterStatus').value = 'ALL';
+        document.getElementById('searchTicketInput').value = '';
+        activeAnomalyMode = null;
+        applyFiltersAndCompute();
+      });
+
+      document.getElementById('btnFocusPsb')?.addEventListener('click', () => {
+        document.getElementById('filterSegment').value = 'PSB';
+        applyFiltersAndCompute();
+      });
+      document.getElementById('btnFocusGangguan')?.addEventListener('click', () => {
+        document.getElementById('filterSegment').value = 'GANGGUAN';
+        applyFiltersAndCompute();
+      });
+
+      // Anomaly Audit Buttons
+      document.querySelectorAll('.anomaly-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-anomaly');
+          activeAnomalyMode = (activeAnomalyMode === mode) ? null : mode;
+          applyFiltersAndCompute();
+        });
+      });
+      document.getElementById('btnClearAnomalyFilter')?.addEventListener('click', () => {
+        activeAnomalyMode = null;
+        applyFiltersAndCompute();
+      });
+
+      // Duplicate Cleaner & CSV Export
+      document.getElementById('btnCleanSupabaseDuplicates')?.addEventListener('click', cleanDuplicateRowsInSupabase);
+      document.getElementById('btnExportCleanCsv')?.addEventListener('click', exportFilteredCsv);
+
+      // Pagination
+      document.getElementById('btnPrevPage')?.addEventListener('click', () => {
+        if (currentPage > 1) {
+          currentPage--;
+          renderTicketTablePage();
+        }
+      });
+      document.getElementById('btnNextPage')?.addEventListener('click', () => {
+        const totalPages = Math.max(1, Math.ceil(filteredTickets.length / PAGE_SIZE));
+        if (currentPage < totalPages) {
+          currentPage++;
+          renderTicketTablePage();
+        }
+      });
+
+      // Delegated Edit Ticket Buttons (Tabel & Aging Alert)
+      document.addEventListener('click', (e) => {
+        const editBtn = e.target.closest('.btn-edit-ticket');
+        if (editBtn) {
+          const id = editBtn.getAttribute('data-edit-id');
+          if (id) openEditTicketModal(id);
+        }
+      });
+
+      // Backdrop click closes modals
+      ['syncModal', 'createModal', 'editModal'].forEach(modalId => {
+        const mEl = document.getElementById(modalId);
+        mEl?.addEventListener('click', (e) => {
+          if (e.target === mEl) {
+            mEl.classList.add('hidden');
+            mEl.classList.remove('flex');
+          }
+        });
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      bindDashboardEvents();
+      setupAutoSyncLoop();
+
+      const loadedSb = await pullFromSupabase(true);
+      const gasUrl = (localStorage.getItem(GAS_STORAGE_KEY) || '').trim();
+      if (gasUrl) {
+        await pullFromGas(loadedSb);
+      } else if (!loadedSb) {
+        const badge = document.getElementById('dataSourceBadge');
+        if (badge) badge.textContent = 'Belum terhubung (Klik Koneksi & PIN)';
+      }
+    });
+  </script>
+</body>
+</html>
