@@ -1416,12 +1416,13 @@
     function buildSupabaseRowPayload(t, schemaInfo) {
       const parsedLapor = t.dt_lapor || parseFlexibleDate(t.waktu_lapor_raw);
       const parsedSelesai = t.dt_selesai || parseFlexibleDate(t.tanggal_selesai);
+      const safeWaktuLaporIso = parsedLapor ? parsedLapor.toISOString() : new Date().toISOString();
       const full = {
         id_tiket: t.id_tiket,
         no_urut: Number(t.no_urut) || 0,
         nama_pelanggan: t.nama_pelanggan,
         id_pelanggan: t.id_pelanggan,
-        waktu_lapor: parsedLapor ? parsedLapor.toISOString() : null,
+        waktu_lapor: safeWaktuLaporIso,
         area: t.area,
         keluhan_pelanggan: t.keluhan_pelanggan,
         root_cause: t.root_cause,
