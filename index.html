@@ -333,6 +333,35 @@
           <p class="text-[10px] text-slate-500 mt-0.5">Gangguan berulang 30h →</p>
         </button>
       </div>
+
+      <!-- PANEL INLINE: DAFTAR TIKET ANOMALI YANG DIKLIK UNTUK LANGSUNG DI-UPDATE -->
+      <div id="anomalyDetailPanel" class="hidden mt-4 pt-4 border-t border-amber-200 bg-amber-50/40 rounded-xl p-3 sm:p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h4 id="anomalyDetailTitle" class="text-xs sm:text-sm font-extrabold text-slate-900">Daftar Tiket Anomali</h4>
+            <p id="anomalyDetailSubtitle" class="text-[11px] text-slate-600">Klik tombol Update / Koreksi pada tiket di bawah untuk memperbaiki datanya.</p>
+          </div>
+          <button id="btnCloseAnomalyPanel" type="button" class="min-h-[32px] px-3 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold cursor-pointer">
+            ✕ Tutup Daftar Audit
+          </button>
+        </div>
+
+        <div class="overflow-x-auto bg-white rounded-xl border border-amber-200/80">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider">
+                <th class="py-2 px-3 font-bold">ID Tiket</th>
+                <th class="py-2 px-3 font-bold">Pelanggan &amp; Area</th>
+                <th class="py-2 px-3 font-bold">Diagnosa Anomali</th>
+                <th class="py-2 px-3 font-bold text-right">Kabel</th>
+                <th class="py-2 px-3 font-bold">Root Cause &amp; Status</th>
+                <th class="py-2 px-3 font-bold text-center">Aksi Cepat</th>
+              </tr>
+            </thead>
+            <tbody id="anomalyDetailTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- PSB GROWTH CHART & MONTHLY RUN-RATE -->
@@ -1515,97 +1544,104 @@
         return true;
       });
 
+      renderAnomalyDetailPanel(repeatSet);
+
       const total = filteredTickets.length;
       const selesaiCount = filteredTickets.filter(t => t.status === 'SELESAI').length;
-      const aktifCount = total - selesaiCount;
-      const totalCable = filteredTickets.reduce((s, t) => s + t.material_kabel_dc, 0);
-
-      let slaCompliant = 0;
-      let slaMeasured = 0;
-      filteredTickets.forEach(t => {
-        if (t._durationHours === null) return;
-        slaMeasured++;
-        const limit = t._isPsb ? SLA_PSB_HOURS : SLA_GANGGUAN_HOURS;
-        if (t._durationHours <= limit) slaCompliant++;
-      });
-      const slaRate = slaMeasured > 0 ? Math.round((slaCompliant / slaMeasured) * 100) : 100;
-
-      document.getElementById('kpiTotalTiket').textContent = fmtNum(total);
-      document.getElementById('kpiTotalSub').textContent = `Dari ${fmtNum(masterTickets.length)} tiket unik`;
-      document.getElementById('kpiSelesai').textContent = fmtNum(selesaiCount);
-      document.getElementById('kpiSelesaiRate').textContent = `${total ? ((selesaiCount / total) * 100).toFixed(1) : '0.0'}% tingkat penyelesaian`;
-      document.getElementById('kpiAktif').textContent = fmtNum(aktifCount);
-      document.getElementById('kpiTotalKabel').textContent = `${fmtNum(totalCable)} M`;
-      document.getElementById('kpiSlaRate').textContent = `${slaRate}%`;
-
-      // Segmen 1 (PSB) & Segmen 2 (Gangguan)
-      const psbList = filteredTickets.filter(t => t._isPsb);
-      const dismantleList = filteredTickets.filter(t => t._isDismantle);
-      const ggList = filteredTickets.filter(t => !t._isPsb && !t._isDismantle);
-
-      const psbDone = psbList.filter(t => t.status === 'SELESAI').length;
-      const psbCable = psbList.reduce((s, t) => s + t.material_kabel_dc, 0);
-      const netGrowth = psbList.length - dismantleList.length;
-
-      document.getElementById('segPsbTotal').textContent = fmtNum(psbList.length);
-      document.getElementById('segPsbShare').textContent = `${total ? ((psbList.length / total) * 100).toFixed(1) : '0.0'}% dari tiket`;
-      document.getElementById('segPsbDone').textContent = fmtNum(psbDone);
-      document.getElementById('segPsbPending').textContent = `${fmtNum(psbList.length - psbDone)} antrean`;
-      document.getElementById('segPsbNetGrowth').textContent = `${netGrowth >= 0 ? '+' : ''}${fmtNum(netGrowth)}`;
-      document.getElementById('segPsbDismantle').textContent = `${fmtNum(dismantleList.length)} dismantle`;
-      document.getElementById('segPsbCable').textContent = `${fmtNum(psbCable)} M`;
-      document.getElementById('segPsbAvgCable').textContent = `Avg ${psbList.length ? Math.round(psbCable / psbList.length) : 0} M/PSB`;
-
-      const ggDone = ggList.filter(t => t.status === 'SELESAI').length;
-      const ggCable = ggList.reduce((s, t) => s + t.material_kabel_dc, 0);
-      const ggDurations = ggList.filter(t => t.status === 'SELESAI' && t._durationHours !== null).map(t => t._durationHours);
-      const avgGgMttr = ggDurations.length ? (ggDurations.reduce((a, b) => a + b, 0) / ggDurations.length) : 0;
-
-      const psbDurations = psbList.filter(t => t.status === 'SELESAI' && t._durationHours !== null).map(t => t._durationHours);
-      const avgPsbMttr = psbDurations.length ? (psbDurations.reduce((a, b) => a + b, 0) / psbDurations.length) : 0;
-
-      const causeFreq = new Map();
-      ggList.forEach(t => causeFreq.set(t.root_cause, (causeFreq.get(t.root_cause) || 0) + 1));
-      const sortedCauses = [...causeFreq.entries()].sort((a, b) => b[1] - a[1]);
-
-      document.getElementById('segGgTotal').textContent = fmtNum(ggList.length);
-      document.getElementById('segGgShare').textContent = `${total ? ((ggList.length / total) * 100).toFixed(1) : '0.0'}% dari tiket`;
-      document.getElementById('segGgDone').textContent = fmtNum(ggDone);
-      document.getElementById('segGgOpen').textContent = `${fmtNum(ggList.length - ggDone)} belum selesai`;
-      document.getElementById('segGgMttr').textContent = `${avgGgMttr.toFixed(1)} jam`;
-      document.getElementById('segGgRepeat').textContent = `${fmtNum(repeatSet.size)} repeat offender`;
-      document.getElementById('segGgCable').textContent = `${fmtNum(ggCable)} M`;
-      document.getElementById('segGgTopCause').textContent = `Top: ${sortedCauses[0] ? sortedCauses[0][0] : '-'}`;
-
-      document.getElementById('slaCardMttrGg').textContent = `${avgGgMttr.toFixed(1)} jam`;
-      document.getElementById('slaCardMttrPsb').textContent = `${avgPsbMttr.toFixed(1)} jam`;
-
-      // Aging Tickets List
-      const overdueTickets = filteredTickets
-        .filter(t => t.status !== 'SELESAI' && t._durationHours !== null && t._durationHours > (t._isPsb ? SLA_PSB_HOURS : SLA_GANGGUAN_HOURS))
-        .sort((a, b) => b._durationHours - a._durationHours);
-
-      document.getElementById('agingOverdueBadge').textContent = `${fmtNum(overdueTickets.length)} Overdue`;
-      const agingListEl = document.getElementById('agingTicketList');
-      if (agingListEl) {
-        if (!overdueTickets.length) {
-          agingListEl.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">Tidak ada tiket melewati batas SLA.</p>';
-        } else {
-          agingListEl.innerHTML = overdueTickets.slice(0, 6).map(t => `
-            <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 flex items-center justify-between gap-2 text-xs">
-              <div class="min-w-0">
-                <p class="font-bold text-slate-900 truncate">${escapeHtml(t.nama_pelanggan)} <span class="text-slate-500 font-normal">(${escapeHtml(t.area)})</span></p>
-                <p class="text-[11px] text-rose-700 font-semibold">${escapeHtml(t.id)} • ${Math.round(t._durationHours)} jam (${t.status})</p>
-              </div>
-              <button type="button" data-edit-id="${escapeHtml(t.id)}" class="btn-edit-ticket shrink-0 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-bold cursor-pointer">Update</button>
-            </div>
-          `).join('');
-        }
-      }
-
+// ... existing code ... -->
       renderChartsAndTables(sortedCauses);
       currentPage = 1;
       renderTicketTablePage();
+    }
+
+    function renderAnomalyDetailPanel(repeatSet) {
+      const panel = document.getElementById('anomalyDetailPanel');
+      const tbody = document.getElementById('anomalyDetailTableBody');
+      const titleEl = document.getElementById('anomalyDetailTitle');
+      const subEl = document.getElementById('anomalyDetailSubtitle');
+      if (!panel || !tbody) return;
+
+      // Highlight tombol kartu anomali yang aktif
+      document.querySelectorAll('.anomaly-btn').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-anomaly') === activeAnomalyMode;
+        btn.classList.toggle('ring-2', isCurrent);
+        btn.classList.toggle('ring-amber-500', isCurrent);
+        btn.classList.toggle('bg-amber-50', isCurrent);
+      });
+
+      if (!activeAnomalyMode) {
+        panel.classList.add('hidden');
+        return;
+      }
+
+      const modeConfig = {
+        PSB_ZERO_CABLE: {
+          title: '🔍 Audit: Tiket PSB Selesai dengan Kabel 0 Meter',
+          sub: 'Tiket pemasangan baru berstatus SELESAI tetapi meter kabel dropcore masih tercatat 0 M. Klik Koreksi untuk mengisi pemakaian kabel.',
+          reason: () => 'PSB Selesai • Kabel masih 0 M'
+        },
+        CABLE_OUTLIER: {
+          title: `🔍 Audit: Pemakaian Kabel > ${CABLE_OUTLIER_THRESHOLD} Meter (Potensi Typo)`,
+          sub: 'Periksa apakah angka meter kabel kelebihan nol (misal 1500 M seharusnya 150 M) atau memang tarik jalur jauh.',
+          reason: (t) => `Outlier Kabel (${fmtNum(t.material_kabel_dc)} M)`
+        },
+        INVALID_DATE: {
+          title: '🔍 Audit: Tiket dengan Format Tanggal Lapor Tidak Valid',
+          sub: 'Tanggal lapor kosong atau tidak terbaca standar sehingga tidak masuk ke grafik bulanan.',
+          reason: (t) => `Waktu Lapor: "${t.waktu_lapor || 'Kosong'}"`
+        },
+        EMPTY_ROOT_CAUSE: {
+          title: '🔍 Audit: Tiket Gangguan dengan Root Cause Kosong',
+          sub: 'Lengkapi penyebab gangguan (LOS, Redaman, ONT, ODP) agar analisis kerusakan jaringan akurat.',
+          reason: () => 'Root Cause belum diisi'
+        },
+        REPEAT_OFFENDER: {
+          title: '🔍 Audit: Pelanggan Gangguan Berulang (Repeat Offender ≥2x dalam 30 Hari)',
+          sub: 'Pelanggan berikut mengalami gangguan berulang dalam 30 hari terakhir dan perlu evaluasi permanen.',
+          reason: () => 'Gangguan berulang ≥2x / 30 hari'
+        }
+      };
+
+      const cfg = modeConfig[activeAnomalyMode] || {
+        title: 'Daftar Tiket Audit',
+        sub: 'Klik Koreksi untuk memperbarui data tiket.',
+        reason: () => activeAnomalyMode
+      };
+
+      if (titleEl) titleEl.textContent = `${cfg.title} (${fmtNum(filteredTickets.length)} tiket)`;
+      if (subEl) subEl.textContent = cfg.sub;
+
+      if (!filteredTickets.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-500">🎉 Tidak ada tiket bermasalah pada kategori audit ini!</td></tr>';
+      } else {
+        tbody.innerHTML = filteredTickets.slice(0, 50).map(t => `
+          <tr class="hover:bg-amber-50/60">
+            <td class="py-2 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(t.id)}</td>
+            <td class="py-2 px-3">
+              <p class="font-bold text-slate-900">${escapeHtml(t.nama_pelanggan)}</p>
+              <p class="text-[11px] text-slate-500">${escapeHtml(t.area)} • Teknisi: ${escapeHtml(t.penugasan_kepada)}</p>
+            </td>
+            <td class="py-2 px-3">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">${escapeHtml(cfg.reason(t))}</span>
+              <p class="text-[11px] text-slate-500 mt-0.5 truncate max-w-xs">${escapeHtml(t.keluhan_pelanggan || '-')}</p>
+            </td>
+            <td class="py-2 px-3 text-right font-extrabold text-slate-800 whitespace-nowrap">${fmtNum(t.material_kabel_dc)} M</td>
+            <td class="py-2 px-3">
+              <p class="font-medium text-slate-700">${escapeHtml(t.root_cause)}</p>
+              <p class="text-[10px] font-bold text-slate-500">Status: ${escapeHtml(t.status)}</p>
+            </td>
+            <td class="py-2 px-3 text-center whitespace-nowrap">
+              <button type="button" data-edit-id="${escapeHtml(t.id)}" class="btn-edit-ticket px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shadow-sm cursor-pointer">
+                ✏️ Update Data
+              </button>
+            </td>
+          </tr>
+        `).join('') + (filteredTickets.length > 50
+          ? `<tr><td colspan="6" class="py-2 px-3 text-center text-[11px] text-slate-500 bg-slate-50">Menampilkan 50 tiket teratas di panel audit ini. Gunakan tabel Daftar Tiket Operasional di bawah untuk melihat seluruh ${fmtNum(filteredTickets.length)} tiket.</td></tr>`
+          : '');
+      }
+
+      panel.classList.remove('hidden');
     }
 
     function renderChartsAndTables(sortedCauses) {
@@ -2302,9 +2338,16 @@
           const mode = btn.getAttribute('data-anomaly');
           activeAnomalyMode = (activeAnomalyMode === mode) ? null : mode;
           applyFiltersAndCompute();
+          if (activeAnomalyMode) {
+            document.getElementById('anomalyDetailPanel')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
         });
       });
       document.getElementById('btnClearAnomalyFilter')?.addEventListener('click', () => {
+        activeAnomalyMode = null;
+        applyFiltersAndCompute();
+      });
+      document.getElementById('btnCloseAnomalyPanel')?.addEventListener('click', () => {
         activeAnomalyMode = null;
         applyFiltersAndCompute();
       });
