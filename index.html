@@ -938,9 +938,17 @@
     let isSyncRunning = false;
     let syncIntervalHandle = null;
     let showAllAreasExpanded = false;
+    let chartPsbInstance = null;
+    let chartCauseInstance = null;
+    let chartTeknisiInstance = null;
+    let chartAreaInstance = null;
 
     const CABLE_VERIFIED_TAG = '[VERIFIED CABLE]';
     const CABLE_VERIFIED_LOCAL_KEY = 'rsk_exec_verified_cables_v1';
+
+    function fmtNum(val) {
+      return Number(val || 0).toLocaleString('id-ID');
+    }
 
     function getLocalVerifiedCableSet() {
       try {
@@ -1026,12 +1034,6 @@
     function isInvalidApiKeyError(err) {
       const msg = String(err?.message || err || '').toLowerCase();
       return msg.includes('invalid api key') || msg.includes('jwt') || msg.includes('apikey');
-    }
-
-    function getSupabaseClient() {
-      const cfg = getSupabaseConfig();
-      if (!window.supabase || !cfg.url || !cfg.key) return null;
-      return window.supabase.createClient(cfg.url, cfg.key);
     }
 
     function normalizeGasUrl(rawUrl) {
@@ -1371,6 +1373,50 @@
       });
     }
 
+    function tryJsonpRequest(targetUrl, timeoutMs = 15000) {
+      return new Promise((resolve, reject) => {
+        const cbName = '__rskGasCb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+        const script = document.createElement('script');
+        let settled = false;
+
+        const cleanup = () => {
+          try { delete window[cbName]; } catch (_e) { window[cbName] = undefined; }
+          if (script.parentNode) script.parentNode.removeChild(script);
+        };
+
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error('Timeout koneksi JSONP ke Google Apps Script (/exec).'));
+        }, timeoutMs);
+
+        window[cbName] = data => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          if (data && data.ok === false) {
+            reject(new Error(data.error || 'Apps Script mengembalikan error.'));
+          } else {
+            resolve(data || {});
+          }
+        };
+
+        script.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          reject(new Error('Gagal memuat script Web App (/exec). Pastikan Execute as = "Me" dan Who has access = "Anyone".'));
+        };
+
+        const sep = targetUrl.includes('?') ? '&' : '?';
+        script.src = `${targetUrl}${sep}callback=${encodeURIComponent(cbName)}`;
+        document.body.appendChild(script);
+      });
+    }
+
     async function pullFromGas(action = 'GET_ALL') {
       const gasUrl = getGasUrl();
       if (!gasUrl) throw new Error('URL Google Apps Script belum diisi.');
@@ -1379,11 +1425,478 @@
 
       try {
         const resp = await fetch(targetUrl, { method: 'GET', redirect: 'follow' });
+        const text = await resp.text();
+        if (text.trim().startsWith('<')) {
+          throw new Error('Respons mengarah ke halaman HTML Login Google.');
+        }
+        const json = JSON.parse(text);
+        if (json && json.ok === false) {
+          throw new Error(json.error || 'Error dari Google Apps Script.');
+        }
+        return json;
+      } catch (_fetchErr) {
+        return await tryJsonpRequest(targetUrl);
+      }
+    }
+
+    function applyFiltersAndCompute() {
+      const segVal = document.getElementById('filterSegment')?.value || 'ALL';
+      const perVal = document.getElementById('filterPeriode')?.value || 'ALL';
+      const areaVal = document.getElementById('filterArea')?.value || 'ALL';
+      const tekVal = document.getElementById('filterTeknisi')?.value || 'ALL';
+      const stVal = document.getElementById('filterStatus')?.value || 'ALL';
+      const qVal = (document.getElementById('searchTicketInput')?.value || '').trim().toLowerCase();
+
+      const repeatSet = getRepeatOffenderSet(masterTickets);
+
+      const baseFiltered = masterTickets.filter(t => {
+        if (segVal === 'PSB' && !t._isPsb) return false;
+        if (segVal === 'GANGGUAN' && t._isPsb) return false;
+        if (perVal !== 'ALL' && t._periodeKey !== perVal) return false;
+        if (areaVal !== 'ALL' && t.area !== areaVal) return false;
+        if (tekVal !== 'ALL' && t.penugasan_kepada !== tekVal) return false;
+        if (stVal !== 'ALL' && t.status !== stVal) return false;
+        if (qVal) {
+          const hay = `${t.id_tiket} ${t.nama_pelanggan} ${t.id_pelanggan} ${t.area} ${t.keluhan_pelanggan} ${t.root_cause} ${t.penugasan_kepada}`.toLowerCase();
+          if (!hay.includes(qVal)) return false;
+        }
+        return true;
+      });
+
+      filteredTickets = activeAnomalyMode
+        ? baseFiltered.filter(t => matchesAnomaly(t, activeAnomalyMode, repeatSet))
+        : baseFiltered;
+
+      const chipWrap = document.getElementById('activeFilterChipWrap');
+      const chipText = document.getElementById('activeFilterChipText');
+      if (chipWrap && chipText) {
+        if (activeAnomalyMode) {
+          chipWrap.classList.remove('hidden');
+          chipText.textContent = `Filter Audit Aktif: ${activeAnomalyMode} (${fmtNum(filteredTickets.length)} tiket)`;
+        } else {
+          chipWrap.classList.add('hidden');
+        }
+      }
+
+      const areaNavBar = document.getElementById('areaFocusNavBar');
+      const areaNavLabel = document.getElementById('areaFocusNavLabel');
+      if (areaNavBar && areaNavLabel) {
+        if (areaVal !== 'ALL') {
+          areaNavBar.classList.remove('hidden');
+          areaNavLabel.textContent = `Fokus Wilayah: ${areaVal}`;
+        } else {
+          areaNavBar.classList.add('hidden');
+        }
+      }
+
+      const total = filteredTickets.length;
+      const selesaiList = filteredTickets.filter(t => t.status === 'SELESAI');
+      const aktifList = filteredTickets.filter(t => t.status !== 'SELESAI');
+      const totalKabel = filteredTickets.reduce((acc, t) => acc + t.material_kabel_dc, 0);
+
+      let slaEligible = 0;
+      let slaMet = 0;
+      filteredTickets.forEach(t => {
+        if (t._durationHours !== null) {
+          slaEligible += 1;
+          const threshold = t._isPsb ? SLA_PSB_HOURS : SLA_GANGGUAN_HOURS;
+          if (t._durationHours <= threshold) slaMet += 1;
+        }
+      });
+      const slaPct = slaEligible ? Math.round((slaMet / slaEligible) * 100) : 100;
+      const selesaiPct = total ? Math.round((selesaiList.length / total) * 100) : 0;
+
+      setTextById('kpiTotalTiket', fmtNum(total));
+      setTextById('kpiTotalSub', duplicateRemovedCount > 0 ? `${fmtNum(duplicateRemovedCount)} duplikat dibersihkan` : `Dari ${fmtNum(masterTickets.length)} total tiket unik`);
+      setTextById('kpiSelesai', fmtNum(selesaiList.length));
+      setTextById('kpiSelesaiRate', `${selesaiPct}% tingkat penyelesaian`);
+      setTextById('kpiAktif', fmtNum(aktifList.length));
+      setTextById('kpiAktifSub', `${fmtNum(filteredTickets.filter(t => t.status === 'OPEN').length)} Open • ${fmtNum(filteredTickets.filter(t => t.status === 'PENDING').length)} Pending`);
+      setTextById('kpiTotalKabel', `${fmtNum(totalKabel)} M`);
+      setTextById('kpiKabelSub', `Rata-rata ${total ? Math.round(totalKabel / total) : 0} M/tiket`);
+      setTextById('kpiSlaRate', `${slaPct}%`);
+      setTextById('kpiSlaSub', `${fmtNum(slaMet)}/${fmtNum(slaEligible)} tiket sesuai SLA`);
+
+      // Segment 1: PSB
+      const psbList = filteredTickets.filter(t => t._isPsb);
+      const dismantleList = filteredTickets.filter(t => t._isDismantle);
+      const psbDone = psbList.filter(t => t.status === 'SELESAI');
+      const psbPending = psbList.filter(t => t.status !== 'SELESAI');
+      const psbCable = psbList.reduce((acc, t) => acc + t.material_kabel_dc, 0);
+      const psbShare = total ? Math.round((psbList.length / total) * 100) : 0;
+      const netGrowth = psbDone.length - dismantleList.length;
+
+      setTextById('segPsbTotal', fmtNum(psbList.length));
+      setTextById('segPsbShare', `${psbShare}% dari tiket`);
+      setTextById('segPsbDone', fmtNum(psbDone.length));
+      setTextById('segPsbPending', `${fmtNum(psbPending.length)} antrean`);
+      setTextById('segPsbNetGrowth', `${netGrowth >= 0 ? '+' : ''}${fmtNum(netGrowth)}`);
+      setTextById('segPsbDismantle', `${fmtNum(dismantleList.length)} dismantle`);
+      setTextById('segPsbCable', `${fmtNum(psbCable)} M`);
+      setTextById('segPsbAvgCable', `Avg ${psbDone.length ? Math.round(psbCable / psbDone.length) : 0} M/PSB`);
+
+      // Segment 2: Gangguan
+      const ggList = filteredTickets.filter(t => !t._isPsb && !t._isDismantle);
+      const ggDone = ggList.filter(t => t.status === 'SELESAI');
+      const ggOpen = ggList.filter(t => t.status !== 'SELESAI');
+      const ggCable = ggList.reduce((acc, t) => acc + t.material_kabel_dc, 0);
+      const ggShare = total ? Math.round((ggList.length / total) * 100) : 0;
+
+      const ggDurations = ggDone.map(t => t._durationHours).filter(h => h !== null);
+      const mttrGg = ggDurations.length ? (ggDurations.reduce((a, b) => a + b, 0) / ggDurations.length) : 0;
+
+      const psbDurations = psbDone.map(t => t._durationHours).filter(h => h !== null);
+      const mttrPsb = psbDurations.length ? (psbDurations.reduce((a, b) => a + b, 0) / psbDurations.length) : 0;
+
+      const causeMap = new Map();
+      ggList.forEach(t => {
+        const rc = t.root_cause || 'Belum Teridentifikasi';
+        causeMap.set(rc, (causeMap.get(rc) || 0) + 1);
+      });
+      const sortedCauses = Array.from(causeMap.entries()).sort((a, b) => b[1] - a[1]);
+      const topCauseName = sortedCauses.length ? sortedCauses[0][0] : '-';
+
+      const ggRepeatCount = ggList.filter(t => isTicketRepeatOffender(t, repeatSet)).length;
+
+      setTextById('segGgTotal', fmtNum(ggList.length));
+      setTextById('segGgShare', `${ggShare}% dari tiket`);
+      setTextById('segGgDone', fmtNum(ggDone.length));
+      setTextById('segGgOpen', `${fmtNum(ggOpen.length)} belum selesai`);
+      setTextById('segGgMttr', `${mttrGg.toFixed(1)} jam`);
+      setTextById('segGgRepeat', `${fmtNum(ggRepeatCount)} repeat offender`);
+      setTextById('segGgCable', `${fmtNum(ggCable)} M`);
+      setTextById('segGgTopCause', `Top: ${topCauseName}`);
+
+      setTextById('slaCardMttrGg', `${mttrGg.toFixed(1)} jam`);
+      setTextById('slaCardMttrPsb', `${mttrPsb.toFixed(1)} jam`);
+
+      // Audit Counters (computed against baseFiltered so numbers stay visible while inspecting)
+      setTextById('anomPsbZeroCable', fmtNum(baseFiltered.filter(t => matchesAnomaly(t, 'PSB_ZERO_CABLE', repeatSet)).length));
+      setTextById('anomCableOutlier', fmtNum(baseFiltered.filter(t => matchesAnomaly(t, 'CABLE_OUTLIER', repeatSet)).length));
+      setTextById('anomInvalidDate', fmtNum(baseFiltered.filter(t => matchesAnomaly(t, 'INVALID_DATE', repeatSet)).length));
+      setTextById('anomEmptyCause', fmtNum(baseFiltered.filter(t => matchesAnomaly(t, 'EMPTY_ROOT_CAUSE', repeatSet)).length));
+      setTextById('anomRepeatOffender', fmtNum(baseFiltered.filter(t => matchesAnomaly(t, 'REPEAT_OFFENDER', repeatSet)).length));
+
+      // Aging Tickets Alert
+      const overdueTickets = aktifList
+        .filter(t => t._durationHours !== null && t._durationHours > (t._isPsb ? SLA_PSB_HOURS : SLA_GANGGUAN_HOURS))
+        .sort((a, b) => (b._durationHours || 0) - (a._durationHours || 0));
+      setTextById('agingOverdueBadge', `${fmtNum(overdueTickets.length)} Overdue`);
+
+      const agingEl = document.getElementById('agingTicketList');
+      if (agingEl) {
+        if (!overdueTickets.length) {
+          agingEl.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">Tidak ada tiket melewati batas SLA.</p>';
+        } else {
+          agingEl.innerHTML = overdueTickets.slice(0, 12).map(t => {
+            const hrs = Math.round(t._durationHours || 0);
+            const days = Math.floor(hrs / 24);
+            const ageLabel = days >= 1 ? `${days}h ${hrs % 24}j` : `${hrs} jam`;
+            return `
+              <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0">
+                  <p class="font-bold text-slate-900 truncate">${escapeHtml(t.id_tiket)} • ${escapeHtml(t.nama_pelanggan)}</p>
+                  <p class="text-[11px] text-slate-600 truncate">${escapeHtml(t.area)} • ${escapeHtml(t.penugasan_kepada)}</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white">${ageLabel}</span>
+                  <button type="button" data-edit-id="${escapeHtml(t.id_tiket)}" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-[10px] font-bold cursor-pointer">Edit</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
       renderChartsAndTables(sortedCauses);
       applyOperationalTableFilters();
       currentPage = 1;
       renderTicketTablePage();
     }
+
+    function renderChartsAndTables(sortedCauses) {
+      // 1. Monthly PSB Growth & Net Growth Chart
+      const monthMap = new Map();
+      filteredTickets.forEach(t => {
+        if (!t._hasValidDate) return;
+        const key = t._periodeKey;
+        if (!monthMap.has(key)) {
+          monthMap.set(key, { label: key, sort: t._periodeSort, psb: 0, dismantle: 0, gg: 0 });
+        }
+        const entry = monthMap.get(key);
+        if (t._isPsb) entry.psb += 1;
+        else if (t._isDismantle) entry.dismantle += 1;
+        else entry.gg += 1;
+      });
+
+      const monthlySeries = Array.from(monthMap.values()).sort((a, b) => a.sort - b.sort);
+      const now = new Date();
+      const curMonthKey = `${MONTH_ORDER[now.getMonth()]} ${now.getFullYear()}`;
+      const curEntry = monthlySeries.find(m => m.label === curMonthKey);
+      if (curEntry) {
+        const dayOfMonth = Math.max(1, now.getDate());
+        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const projected = Math.round((curEntry.psb / dayOfMonth) * daysInMonth);
+        setTextById('psbRunRateBadge', `Run-Rate ${curMonthKey}: ~${fmtNum(projected)} PSB`);
+      } else if (monthlySeries.length) {
+        const last = monthlySeries[monthlySeries.length - 1];
+        setTextById('psbRunRateBadge', `${last.label}: ${fmtNum(last.psb)} PSB`);
+      } else {
+        setTextById('psbRunRateBadge', 'Run-Rate: -');
+      }
+
+      const psbCanvas = document.getElementById('chartPsbGrowth');
+      if (psbCanvas && window.Chart) {
+        if (chartPsbInstance) chartPsbInstance.destroy();
+        let cumNet = 0;
+        const cumSeries = monthlySeries.map(m => {
+          cumNet += (m.psb - m.dismantle);
+          return cumNet;
+        });
+        chartPsbInstance = new Chart(psbCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: monthlySeries.map(m => m.label),
+            datasets: [
+              {
+                label: 'PSB Baru',
+                data: monthlySeries.map(m => m.psb),
+                backgroundColor: '#10b981',
+                borderRadius: 6,
+                yAxisID: 'y'
+              },
+              {
+                label: 'Gangguan',
+                data: monthlySeries.map(m => m.gg),
+                backgroundColor: '#f43f5e',
+                borderRadius: 6,
+                yAxisID: 'y'
+              },
+              {
+                type: 'line',
+                label: 'Akumulasi Net Growth',
+                data: cumSeries,
+                borderColor: '#0284c7',
+                backgroundColor: 'rgba(2,132,199,0.12)',
+                borderWidth: 2.5,
+                tension: 0.3,
+                fill: false,
+                yAxisID: 'y1'
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+            scales: {
+              y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+              y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } }
+            }
+          }
+        });
+      }
+
+      // 2. Root Cause Chart
+      const causeCanvas = document.getElementById('chartRootCause');
+      if (causeCanvas && window.Chart) {
+        if (chartCauseInstance) chartCauseInstance.destroy();
+        const topCauses = sortedCauses.slice(0, 7);
+        chartCauseInstance = new Chart(causeCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: topCauses.map(([k]) => k),
+            datasets: [{
+              label: 'Jumlah Tiket',
+              data: topCauses.map(([, v]) => v),
+              backgroundColor: ['#f43f5e', '#f59e0b', '#0ea5e9', '#6366f1', '#14b8a6', '#8b5cf6', '#64748b'],
+              borderRadius: 6
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true, grid: { color: '#f1f5f9' } } }
+          }
+        });
+      }
+
+      // 3. Technician Workload Doughnut & Legend
+      const tekMap = new Map();
+      filteredTickets.forEach(t => {
+        const k = t.penugasan_kepada || 'BELUM DITUGASKAN';
+        if (!tekMap.has(k)) tekMap.set(k, { name: k, total: 0, done: 0 });
+        const item = tekMap.get(k);
+        item.total += 1;
+        if (t.status === 'SELESAI') item.done += 1;
+      });
+      const sortedTeks = Array.from(tekMap.values()).sort((a, b) => b.total - a.total);
+      setTextById('teknisiTotalBadge', `${fmtNum(sortedTeks.length)} Teknisi`);
+
+      const tekColors = ['#0284c7', '#10b981', '#f59e0b', '#6366f1', '#ec4899', '#14b8a6', '#8b5cf6', '#f97316', '#64748b'];
+      const tekCanvas = document.getElementById('chartTeknisi');
+      if (tekCanvas && window.Chart) {
+        if (chartTeknisiInstance) chartTeknisiInstance.destroy();
+        const topTeks = sortedTeks.slice(0, 8);
+        chartTeknisiInstance = new Chart(tekCanvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: topTeks.map(t => t.name),
+            datasets: [{
+              data: topTeks.map(t => t.total),
+              backgroundColor: topTeks.map((_, i) => tekColors[i % tekColors.length]),
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: { legend: { display: false } }
+          }
+        });
+      }
+
+      const tekLegend = document.getElementById('teknisiLegendList');
+      if (tekLegend) {
+        tekLegend.innerHTML = sortedTeks.map((tk, idx) => {
+          const pct = tk.total ? Math.round((tk.done / tk.total) * 100) : 0;
+          const dotColor = tekColors[idx % tekColors.length];
+          return `
+            <div class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-slate-50 border border-slate-200/70">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${dotColor}"></span>
+                <span class="font-semibold text-slate-800 truncate">${escapeHtml(tk.name)}</span>
+              </div>
+              <span class="text-[11px] font-bold text-slate-600 shrink-0">${fmtNum(tk.total)} (${pct}%)</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 4. Management Area Snapshot
+      const areaMap = new Map();
+      filteredTickets.forEach(t => {
+        const a = t.area || 'TANPA AREA';
+        if (!areaMap.has(a)) areaMap.set(a, { area: a, psb: 0, gg: 0, cable: 0, psbCable: 0, total: 0 });
+        const item = areaMap.get(a);
+        item.total += 1;
+        item.cable += t.material_kabel_dc;
+        if (t._isPsb) {
+          item.psb += 1;
+          item.psbCable += t.material_kabel_dc;
+        } else if (!t._isDismantle) {
+          item.gg += 1;
+        }
+      });
+
+      const areaList = Array.from(areaMap.values()).sort((a, b) => b.total - a.total);
+      const topPsb = [...areaList].sort((a, b) => b.psb - a.psb)[0];
+      const topGg = [...areaList].sort((a, b) => b.gg - a.gg)[0];
+      const topCable = [...areaList].sort((a, b) => b.cable - a.cable)[0];
+      const allPsbCount = filteredTickets.filter(t => t._isPsb).length;
+
+      if (topPsb && topPsb.psb > 0) {
+        setTextById('execTopPsbBadge', `${fmtNum(topPsb.psb)} PSB`);
+        setTextById('execTopPsbArea', topPsb.area);
+        setTextById('execTopPsbSub', `Menyumbang ${allPsbCount ? Math.round((topPsb.psb / allPsbCount) * 100) : 0}% dari total pasang baru`);
+      } else {
+        setTextById('execTopPsbBadge', '0 PSB');
+        setTextById('execTopPsbArea', '-');
+        setTextById('execTopPsbSub', 'Belum ada data PSB pada filter ini');
+      }
+
+      if (topGg && topGg.gg > 0) {
+        setTextById('execTopGgBadge', `${fmtNum(topGg.gg)} Gangguan`);
+        setTextById('execTopGgArea', topGg.area);
+        setTextById('execTopGgSub', `Rasio gangguan ${topGg.total ? Math.round((topGg.gg / topGg.total) * 100) : 0}% dari total tiket wilayah`);
+      } else {
+        setTextById('execTopGgBadge', '0 Gangguan');
+        setTextById('execTopGgArea', '-');
+        setTextById('execTopGgSub', 'Tidak ada gangguan pada filter ini');
+      }
+
+      if (topCable && topCable.cable > 0) {
+        const avgM = topCable.psb ? Math.round(topCable.psbCable / topCable.psb) : 0;
+        setTextById('execTopCableBadge', `${fmtNum(topCable.cable)} M`);
+        setTextById('execTopCableArea', topCable.area);
+        setTextById('execTopCableSub', `Rata-rata ${fmtNum(avgM)} M/PSB • Monitor stok gudang`);
+      } else {
+        setTextById('execTopCableBadge', '0 M');
+        setTextById('execTopCableArea', '-');
+        setTextById('execTopCableSub', 'Belum ada pemakaian kabel');
+      }
+
+      const areaCanvas = document.getElementById('chartAreaComparison');
+      if (areaCanvas && window.Chart) {
+        if (chartAreaInstance) chartAreaInstance.destroy();
+        const top8 = areaList.slice(0, 8);
+        chartAreaInstance = new Chart(areaCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: top8.map(a => a.area),
+            datasets: [
+              { label: 'PSB Baru', data: top8.map(a => a.psb), backgroundColor: '#10b981', borderRadius: 4 },
+              { label: 'Gangguan', data: top8.map(a => a.gg), backgroundColor: '#f43f5e', borderRadius: 4 }
+            ]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { stacked: true, beginAtZero: true, grid: { color: '#e2e8f0' } },
+              y: { stacked: true, grid: { display: false } }
+            }
+          }
+        });
+      }
+
+      const areaGrid = document.getElementById('areaCardsGrid');
+      const toggleBtn = document.getElementById('btnToggleAllAreas');
+      if (toggleBtn) {
+        toggleBtn.textContent = showAllAreasExpanded ? 'Ringkas Top 6' : `Lihat Semua (${areaList.length})`;
+      }
+      setTextById('areaSummarySubtitle', showAllAreasExpanded ? `Menampilkan seluruh ${areaList.length} wilayah` : 'Top 6 wilayah penyumbang aktivitas tertinggi');
+
+      if (areaGrid) {
+        const visibleAreas = showAllAreasExpanded ? areaList : areaList.slice(0, 6);
+        if (!visibleAreas.length) {
+          areaGrid.innerHTML = '<p class="text-xs text-slate-400 py-8 text-center">Belum ada data wilayah.</p>';
+        } else {
+          areaGrid.innerHTML = visibleAreas.map((a, idx) => {
+            const statusPill = a.psb > a.gg
+              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Ekspansi Sehat</span>'
+              : (a.gg > a.psb * 1.5
+                ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Perlu Audit</span>'
+                : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Maintenance</span>');
+            return `
+              <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-extrabold text-slate-900 truncate">#${idx + 1} ${escapeHtml(a.area)}</span>
+                    ${statusPill}
+                  </div>
+                  <p class="text-[11px] text-slate-600 mt-0.5">
+                    <span class="text-emerald-700 font-bold">${fmtNum(a.psb)} PSB</span> •
+                    <span class="text-rose-700 font-bold">${fmtNum(a.gg)} GG</span> •
+                    <span class="text-sky-700 font-bold">${fmtNum(a.cable)} M</span>
+                  </p>
+                </div>
+                <button type="button" data-focus-area="${escapeHtml(a.area)}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-sky-600 hover:text-white text-slate-700 text-[11px] font-bold shrink-0 cursor-pointer">
+                  Fokus →
+                </button>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+    }
+
     function renderTicketTablePage() {
       const tbody = document.getElementById('ticketTableBody');
       if (!tbody) return;
@@ -1458,6 +1971,36 @@
         `;
       }).join('');
     }
+
+    function openAnomalyDetailPanel(mode) {
+      const panel = document.getElementById('anomalyDetailPanel');
+      const tbody = document.getElementById('anomalyDetailTableBody');
+      if (!panel || !tbody) return;
+
+      const repeatSet = getRepeatOffenderSet(masterTickets);
+      const list = masterTickets.filter(t => matchesAnomaly(t, mode, repeatSet));
+
+      const titleMap = {
+        PSB_ZERO_CABLE: 'Audit: PSB Selesai dengan Kabel 0 M',
+        CABLE_OUTLIER: `Audit: Pemakaian Kabel > ${CABLE_OUTLIER_THRESHOLD} M (Belum Dikonfirmasi)`,
+        INVALID_DATE: 'Audit: Format Tanggal Lapor Tidak Valid',
+        EMPTY_ROOT_CAUSE: 'Audit: Root Cause Belum Diisi',
+        REPEAT_OFFENDER: 'Audit: Repeat Offender (Gangguan Berulang ≥ 2x)'
+      };
+      setTextById('anomalyDetailTitle', `${titleMap[mode] || 'Daftar Tiket Anomali'} (${fmtNum(list.length)} tiket)`);
+
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-500 text-xs">Tidak ada tiket anomali pada kategori ini.</td></tr>';
+      } else {
+        tbody.innerHTML = list.slice(0, 60).map(t => `
+          <tr class="hover:bg-amber-50/50">
+            <td class="py-2 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(t.id_tiket)}</td>
+            <td class="py-2 px-3">
+              <p class="font-bold text-slate-900">${escapeHtml(t.nama_pelanggan)}</p>
+              <p class="text-[11px] text-slate-500">${escapeHtml(t.area)}</p>
+            </td>
+            <td class="py-2 px-3 text-[11px] text-rose-700 font-semibold">${escapeHtml(t.keluhan_pelanggan || '-')}</td>
+            <td class="py-2 px-3 text-right font-bold whitespace-nowrap">${fmtNum(t.material_kabel_dc)} M</td>
             <td class="py-2 px-3 text-[11px]">
               <p>${escapeHtml(t.root_cause || 'Root Cause Kosong')}</p>
               <p class="text-slate-500">${escapeHtml(t.status)}</p>
