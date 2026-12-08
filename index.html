@@ -388,64 +388,17 @@
           </div>
           <p class="text-xs text-slate-500 mt-0.5">Tiket aktif yang paling lama menggantung melewati ambang SLA.</p>
 
-          <div id="agingTicketList" class="mt-3 space-y-2 max-h-60 overflow-y-auto pr-1">
-            <p class="text-xs text-slate-400 py-6 text-center">Tidak ada tiket melewati batas SLA.</p>
-          </div>
-        </div>
-
-        <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
-          <div class="p-2.5 rounded-xl bg-slate-50">
-            <p class="text-slate-500">MTTR Gangguan</p>
-            <p id="slaCardMttrGg" class="font-extrabold text-slate-900 mt-0.5">0 jam</p>
-          </div>
-          <div class="p-2.5 rounded-xl bg-slate-50">
-            <p class="text-slate-500">Time-to-Install PSB</p>
-            <p id="slaCardMttrPsb" class="font-extrabold text-slate-900 mt-0.5">0 jam</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ROOT CAUSE & TECHNICIAN WORKLOAD (DOUGHNUT + DETAILED BREAKDOWN) -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
-        <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Top Root Cause Gangguan Jaringan</h3>
-        <p class="text-xs text-slate-500 mb-3">Distribusi akar penyebab gangguan (tidak mencampur tiket PSB).</p>
-        <div class="relative w-full h-64">
-          <canvas id="chartRootCause"></canvas>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Distribusi Beban Kerja Teknisi Lapangan</h3>
-            <p class="text-xs text-slate-500">Proporsi penanganan tiket (PSB + Gangguan) &amp; rincian per teknisi.</p>
-          </div>
-          <span id="teknisiTotalBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-800 border border-sky-200">
-            0 Teknisi
-          </span>
-        </div>
-        <div class="relative w-full h-56 mt-3">
-          <canvas id="chartTeknisi"></canvas>
-        </div>
-        <div id="teknisiLegendList" class="mt-3 pt-3 border-t border-slate-100 space-y-2 max-h-56 overflow-y-auto pr-1 text-xs">
-          <p class="text-xs text-slate-400 text-center py-3">Memuat rincian teknisi...</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- TOP AREA & DROPCORE CONSUMPTION (SINGLE UNIFIED VISUAL VIEW) -->
+    <!-- TOP AREA & DROPCORE CONSUMPTION (MANAGEMENT EXECUTIVE SNAPSHOT) -->
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900 border border-sky-200">
-              📍 Pemetaan Wilayah
+              📍 Management Snapshot
             </span>
-            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Rekapitulasi Per Area: PSB, Gangguan &amp; Kabel Dropcore</h3>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Snapshot Wilayah: Pertumbuhan PSB, Risiko Gangguan &amp; Serapan Kabel</h3>
           </div>
-          <p class="text-xs text-slate-500 mt-1">Komposisi volume pemasangan baru vs gangguan jaringan serta efisiensi pemakaian kabel dropcore tiap wilayah.</p>
+          <p class="text-xs text-slate-500 mt-1">Ringkasan strategis wilayah paling berdampak untuk keputusan ekspansi, audit jaringan, dan alokasi stok dropcore.</p>
         </div>
 
         <!-- Navigasi Back saat fokus ke 1 wilayah -->
@@ -457,23 +410,70 @@
         </div>
       </div>
 
-      <!-- VISUAL VIEW: HORIZONTAL STACKED CHART + AREA KPI CARDS -->
-      <div id="areaVisualContainer" class="space-y-4">
-        <div class="bg-slate-50/80 rounded-2xl border border-slate-200/80 p-3 sm:p-4">
+      <!-- 3 EXECUTIVE CALLOUT CARDS (HIGH-LEVEL TAKEAWAYS FOR MANAGEMENT) -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+        <div class="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-3.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-800">🚀 Motor Pertumbuhan PSB</span>
+            <span id="execTopPsbBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-900">0 PSB</span>
+          </div>
+          <p id="execTopPsbArea" class="text-base sm:text-lg font-extrabold text-slate-900 mt-1 truncate">-</p>
+          <p id="execTopPsbSub" class="text-[11px] text-slate-600 mt-0.5">Menyumbang 0% dari total pasang baru</p>
+        </div>
+
+        <div class="rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50 to-white p-3.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-rose-800">🚨 Zona Prioritas Audit</span>
+            <span id="execTopGgBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-900">0 Gangguan</span>
+          </div>
+          <p id="execTopGgArea" class="text-base sm:text-lg font-extrabold text-slate-900 mt-1 truncate">-</p>
+          <p id="execTopGgSub" class="text-[11px] text-slate-600 mt-0.5">Perlu evaluasi redaman &amp; stabilitas ODP</p>
+        </div>
+
+        <div class="rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 to-white p-3.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-800">🧵 Serapan Kabel Tertinggi</span>
+            <span id="execTopCableBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-100 text-sky-900">0 M</span>
+          </div>
+          <p id="execTopCableArea" class="text-base sm:text-lg font-extrabold text-slate-900 mt-1 truncate">-</p>
+          <p id="execTopCableSub" class="text-[11px] text-slate-600 mt-0.5">Rata-rata 0 M/PSB • Monitor stok gudang</p>
+        </div>
+      </div>
+
+      <!-- EXECUTIVE VISUAL: TOP 8 CHART + COMPACT TOP 6 STRATEGIC MATRIX -->
+      <div id="areaVisualContainer" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <div class="lg:col-span-7 bg-slate-50/80 rounded-2xl border border-slate-200/80 p-3.5 flex flex-col justify-between">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <p class="text-xs font-bold text-slate-700">Peringkat Top 10 Wilayah (Komposisi Tiket PSB vs Gangguan)</p>
+            <div>
+              <p class="text-xs font-extrabold text-slate-800">Konsentrasi Volume Top 8 Wilayah</p>
+              <p class="text-[11px] text-slate-500">Perbandingan langsung ekspansi PSB vs beban gangguan</p>
+            </div>
             <div class="flex items-center gap-3 text-[11px] font-semibold">
               <span class="inline-flex items-center gap-1.5 text-emerald-700"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>PSB Baru</span>
               <span class="inline-flex items-center gap-1.5 text-rose-700"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span>Gangguan</span>
             </div>
           </div>
-          <div class="relative w-full h-72 sm:h-80">
+          <div class="relative w-full h-64 sm:h-72">
             <canvas id="chartAreaComparison"></canvas>
           </div>
         </div>
 
-        <div id="areaCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <!-- Kartu visual per area diisi dinamis -->
+        <div class="lg:col-span-5 bg-slate-50/80 rounded-2xl border border-slate-200/80 p-3.5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <div>
+                <p class="text-xs font-extrabold text-slate-800">Ringkasan Wilayah Paling Berdampak</p>
+                <p id="areaSummarySubtitle" class="text-[11px] text-slate-500">Top 6 wilayah penyumbang aktivitas tertinggi</p>
+              </div>
+              <button id="btnToggleAllAreas" type="button" class="no-print text-[11px] font-bold text-sky-700 hover:underline cursor-pointer">
+                Lihat Semua
+              </button>
+            </div>
+
+            <div id="areaCardsGrid" class="space-y-2 max-h-72 overflow-y-auto pr-1">
+              <!-- Ringkasan kompak diisi dinamis -->
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -795,6 +795,7 @@
     let editingTicketId = null;
     let isSyncRunning = false;
     let syncIntervalHandle = null;
+    let showAllAreasExpanded = false;
 
     let chartPsbGrowthInstance = null;
     let chartRootCauseInstance = null;
@@ -1886,64 +1887,11 @@
 
       const tekBadge = document.getElementById('teknisiTotalBadge');
       if (tekBadge) tekBadge.textContent = `${fmtNum(sortedTek.length)} Teknisi`;
-
-      const ctxTek = document.getElementById('chartTeknisi')?.getContext('2d');
-      if (ctxTek && typeof Chart !== 'undefined') {
-        if (chartTeknisiInstance) chartTeknisiInstance.destroy();
-        chartTeknisiInstance = new Chart(ctxTek, {
-          type: 'doughnut',
-          data: {
-            labels: sortedTek.map(([name, st]) => `${name} (${st.total} tiket)`),
-            datasets: [{
-              data: sortedTek.map(([, st]) => st.total),
-              backgroundColor: sortedTek.map((_, idx) => palette[idx % palette.length]),
-              borderWidth: 2,
-              borderColor: '#ffffff'
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '58%',
-            plugins: {
-              legend: { display: false }
-            }
-          }
-        });
-      }
-
-      const tekLegendEl = document.getElementById('teknisiLegendList');
-      if (tekLegendEl) {
-        if (!sortedTek.length) {
-          tekLegendEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-3">Belum ada data penugasan teknisi.</p>';
-        } else {
-          tekLegendEl.innerHTML = sortedTek.map(([name, st], idx) => {
-            const color = palette[idx % palette.length];
-            const pct = Math.round((st.total / totalTekTickets) * 100);
-            const activeCnt = st.total - st.selesai;
-            return `
-              <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/70">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${color}"></span>
-                  <div class="min-w-0">
-                    <p class="font-bold text-slate-900 truncate">${escapeHtml(name)}</p>
-                    <p class="text-[11px] text-slate-500">
-                      PSB: <strong class="text-emerald-700">${fmtNum(st.psb)}</strong> • Gangguan: <strong class="text-rose-700">${fmtNum(st.gangguan)}</strong> • Kabel: <strong>${fmtNum(st.kabel)} M</strong>
-                    </p>
-                  </div>
-                </div>
-                <div class="text-right shrink-0">
-                  <p class="font-extrabold text-slate-900">${fmtNum(st.total)} tiket <span class="text-[11px] font-semibold text-sky-700">(${pct}%)</span></p>
-                  <p class="text-[11px] text-slate-500">${fmtNum(st.selesai)} selesai${activeCnt > 0 ? ` • <span class="text-amber-700 font-semibold">${fmtNum(activeCnt)} aktif</span>` : ''}</p>
-                </div>
-              </div>
-            `;
-          }).join('');
-        }
-      }
-
-      // 4. Area Breakdown Visual Chart, Visual Cards & Table
+      // 4. Area Breakdown Management Executive Snapshot
       const areaMap = new Map();
+      let totalPsbAllAreas = 0;
+      let totalCableAllAreas = 0;
+
       filteredTickets.forEach(t => {
         if (!areaMap.has(t.area)) {
           areaMap.set(t.area, { total: 0, psb: 0, gg: 0, dismantle: 0, done: 0, psbCable: 0, ggCable: 0 });
@@ -1954,11 +1902,14 @@
         if (t._isPsb) {
           a.psb++;
           a.psbCable += t.material_kabel_dc;
+          totalPsbAllAreas++;
+          totalCableAllAreas += t.material_kabel_dc;
         } else if (t._isDismantle) {
           a.dismantle++;
         } else {
           a.gg++;
           a.ggCable += t.material_kabel_dc;
+          totalCableAllAreas += t.material_kabel_dc;
         }
       });
 
@@ -1977,29 +1928,75 @@
         }
       }
 
-      // 4a. Horizontal Stacked Bar Chart untuk Top 10 Area (PSB + Gangguan)
-      const top10Areas = sortedAreaRows.slice(0, 10);
+      // 4a. Isi 3 Executive Callout Cards (Top PSB, Top Gangguan, Top Serapan Kabel)
+      const validAreas = sortedAreaRows.filter(([name]) => name !== 'TANPA AREA');
+      const sourceForHighlights = validAreas.length ? validAreas : sortedAreaRows;
+
+      const bestPsbRow = [...sourceForHighlights].sort((a, b) => b[1].psb - a[1].psb)[0];
+      const worstGgRow = [...sourceForHighlights].sort((a, b) => b[1].gg - a[1].gg)[0];
+      const topCableRow = [...sourceForHighlights].sort((a, b) => (b[1].psbCable + b[1].ggCable) - (a[1].psbCable + a[1].ggCable))[0];
+
+      if (bestPsbRow) {
+        const [name, st] = bestPsbRow;
+        const share = totalPsbAllAreas ? Math.round((st.psb / totalPsbAllAreas) * 100) : 0;
+        document.getElementById('execTopPsbArea').textContent = name;
+        document.getElementById('execTopPsbBadge').textContent = `${fmtNum(st.psb)} PSB`;
+        document.getElementById('execTopPsbSub').textContent = `Menyumbang ${share}% pasang baru • Selesai ${st.total ? Math.round((st.done / st.total) * 100) : 0}%`;
+      } else {
+        document.getElementById('execTopPsbArea').textContent = '-';
+        document.getElementById('execTopPsbBadge').textContent = '0 PSB';
+        document.getElementById('execTopPsbSub').textContent = 'Belum ada data PSB';
+      }
+
+      if (worstGgRow) {
+        const [name, st] = worstGgRow;
+        const ggRatio = st.total ? Math.round((st.gg / st.total) * 100) : 0;
+        document.getElementById('execTopGgArea').textContent = name;
+        document.getElementById('execTopGgBadge').textContent = `${fmtNum(st.gg)} Gangguan`;
+        document.getElementById('execTopGgSub').textContent = `${ggRatio}% tiket di wilayah ini berupa gangguan`;
+      } else {
+        document.getElementById('execTopGgArea').textContent = '-';
+        document.getElementById('execTopGgBadge').textContent = '0 Gangguan';
+        document.getElementById('execTopGgSub').textContent = 'Belum ada data gangguan';
+      }
+
+      if (topCableRow) {
+        const [name, st] = topCableRow;
+        const totCab = st.psbCable + st.ggCable;
+        const cabShare = totalCableAllAreas ? Math.round((totCab / totalCableAllAreas) * 100) : 0;
+        const avgPsbCab = st.psb ? Math.round(st.psbCable / st.psb) : 0;
+        document.getElementById('execTopCableArea').textContent = name;
+        document.getElementById('execTopCableBadge').textContent = `${fmtNum(totCab)} M`;
+        document.getElementById('execTopCableSub').textContent = `${cabShare}% total stok kabel • Avg ${fmtNum(avgPsbCab)} M/PSB`;
+      } else {
+        document.getElementById('execTopCableArea').textContent = '-';
+        document.getElementById('execTopCableBadge').textContent = '0 M';
+        document.getElementById('execTopCableSub').textContent = 'Belum ada pemakaian kabel';
+      }
+
+      // 4b. Horizontal Stacked Bar Chart untuk Top 8 Wilayah (Ringkas & Tidak Padat)
+      const top8Areas = sortedAreaRows.slice(0, 8);
       const ctxArea = document.getElementById('chartAreaComparison')?.getContext('2d');
       if (ctxArea && typeof Chart !== 'undefined') {
         if (chartAreaComparisonInstance) chartAreaComparisonInstance.destroy();
         chartAreaComparisonInstance = new Chart(ctxArea, {
           type: 'bar',
           data: {
-            labels: top10Areas.map(([name]) => name),
+            labels: top8Areas.map(([name]) => name),
             datasets: [
               {
                 label: 'PSB Baru',
-                data: top10Areas.map(([, a]) => a.psb),
+                data: top8Areas.map(([, a]) => a.psb),
                 backgroundColor: '#10b981',
                 borderRadius: { topLeft: 6, bottomLeft: 6, topRight: 0, bottomRight: 0 },
-                barThickness: 20
+                barThickness: 18
               },
               {
                 label: 'Gangguan',
-                data: top10Areas.map(([, a]) => a.gg),
+                data: top8Areas.map(([, a]) => a.gg),
                 backgroundColor: '#f43f5e',
                 borderRadius: { topLeft: 0, bottomLeft: 0, topRight: 6, bottomRight: 6 },
-                barThickness: 20
+                barThickness: 18
               }
             ]
           },
@@ -2014,13 +2011,13 @@
                 callbacks: {
                   afterBody: (items) => {
                     const idx = items[0]?.dataIndex ?? 0;
-                    const row = top10Areas[idx];
+                    const row = top8Areas[idx];
                     if (!row) return '';
                     const a = row[1];
                     const totalCable = a.psbCable + a.ggCable;
                     return [
-                      `Total Tiket: ${fmtNum(a.total)} tiket`,
-                      `Total Dropcore: ${fmtNum(totalCable)} M (PSB ${fmtNum(a.psbCable)} M | GG ${fmtNum(a.ggCable)} M)`
+                      `Total Aktivitas: ${fmtNum(a.total)} tiket`,
+                      `Dropcore: ${fmtNum(totalCable)} M (PSB ${fmtNum(a.psbCable)} M | GG ${fmtNum(a.ggCable)} M)`
                     ];
                   }
                 }
@@ -2031,7 +2028,7 @@
                 stacked: true,
                 beginAtZero: true,
                 grid: { color: 'rgba(148, 163, 184, 0.2)' },
-                title: { display: true, text: 'Total Volume Tiket (PSB + Gangguan)', font: { size: 11, weight: 'bold' } }
+                ticks: { font: { size: 10 } }
               },
               y: {
                 stacked: true,
@@ -2043,65 +2040,69 @@
         });
       }
 
-      // 4b. Visual Area Cards Grid
+      // 4c. Compact Executive Matrix (Default Top 6 Wilayah agar Ringkas, Bisa Expand jika Perlu)
       const areaCardsGrid = document.getElementById('areaCardsGrid');
-      if (areaCardsGrid) {
-        if (!sortedAreaRows.length) {
-          areaCardsGrid.innerHTML = '<p class="col-span-full text-center text-xs text-slate-400 py-6">Tidak ada data area untuk filter saat ini.</p>';
+      const toggleAllBtn = document.getElementById('btnToggleAllAreas');
+      const summarySubEl = document.getElementById('areaSummarySubtitle');
+
+      if (toggleAllBtn) {
+        if (sortedAreaRows.length <= 6) {
+          toggleAllBtn.classList.add('hidden');
         } else {
-          areaCardsGrid.innerHTML = sortedAreaRows.map(([areaName, a], idx) => {
+          toggleAllBtn.classList.remove('hidden');
+          toggleAllBtn.textContent = showAllAreasExpanded
+            ? 'Ringkas (Top 6)'
+            : `Lihat Semua (${sortedAreaRows.length})`;
+        }
+      }
+      if (summarySubEl) {
+        summarySubEl.textContent = showAllAreasExpanded
+          ? `Menampilkan seluruh ${sortedAreaRows.length} wilayah aktif`
+          : `Top ${Math.min(6, sortedAreaRows.length)} dari ${sortedAreaRows.length} wilayah penyumbang terbesar`;
+      }
+
+      const displayedAreas = showAllAreasExpanded ? sortedAreaRows : sortedAreaRows.slice(0, 6);
+
+      if (areaCardsGrid) {
+        if (!displayedAreas.length) {
+          areaCardsGrid.innerHTML = '<p class="text-center text-xs text-slate-400 py-8">Tidak ada data wilayah untuk filter saat ini.</p>';
+        } else {
+          areaCardsGrid.innerHTML = displayedAreas.map(([areaName, a], idx) => {
             const totalActiveSeg = Math.max(1, a.psb + a.gg);
             const psbPct = Math.round((a.psb / totalActiveSeg) * 100);
             const ggPct = 100 - psbPct;
             const totalAreaCable = a.psbCable + a.ggCable;
-            const avgMPerPsb = a.psb ? Math.round(a.psbCable / a.psb) : 0;
-            const doneRate = a.total ? Math.round((a.done / a.total) * 100) : 0;
             const isThisFocused = isAreaFocused && currentAreaFilter === areaName;
 
-            return `
-              <div class="rounded-2xl border ${isThisFocused ? 'border-sky-500 ring-2 ring-sky-200 bg-sky-50/30' : 'border-slate-200 hover:border-sky-400 bg-white'} p-3.5 shadow-sm transition flex flex-col justify-between">
-                <div>
-                  <div class="flex items-start justify-between gap-2">
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-1.5">
-                        <span class="px-2 py-0.5 rounded-md bg-slate-900 text-white text-[10px] font-extrabold">#${idx + 1}</span>
-                        <h4 class="text-sm font-extrabold text-slate-900 truncate" title="${escapeHtml(areaName)}">${escapeHtml(areaName)}</h4>
-                      </div>
-                      <p class="text-[11px] text-slate-500 mt-0.5">Total: <strong class="text-slate-800">${fmtNum(a.total)} tiket</strong> • Selesai ${doneRate}%</p>
-                    </div>
-                    <button type="button" data-focus-area="${escapeHtml(areaName)}" class="btn-focus-area no-print shrink-0 px-2.5 py-1 rounded-lg ${isThisFocused ? 'bg-slate-900 hover:bg-slate-700 text-white' : 'bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800'} text-[11px] font-bold cursor-pointer">
-                      ${isThisFocused ? '← Semua Area' : 'Fokus →'}
-                    </button>
-                  </div>
+            // Status sinyal eksekutif untuk tiap wilayah
+            let healthTag = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">Ekspansi Sehat</span>';
+            if (a.gg > a.psb && a.gg >= 5) {
+              healthTag = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">Perlu Audit</span>';
+            } else if (a.psb === 0 && a.gg > 0) {
+              healthTag = '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">Maintenance</span>';
+            }
 
-                  <!-- Stacked Proportion Bar: PSB vs Gangguan -->
-                  <div class="mt-3">
-                    <div class="flex justify-between text-[11px] font-bold mb-1">
-                      <span class="text-emerald-700">PSB: ${fmtNum(a.psb)} (${psbPct}%)</span>
-                      <span class="text-rose-700">Gangguan: ${fmtNum(a.gg)} (${ggPct}%)</span>
-                    </div>
-                    <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex">
-                      <div class="bg-emerald-500 h-full transition-all" style="width: ${psbPct}%"></div>
-                      <div class="bg-rose-500 h-full transition-all" style="width: ${ggPct}%"></div>
-                    </div>
+            return `
+              <div class="rounded-xl border ${isThisFocused ? 'border-sky-500 ring-2 ring-sky-200 bg-sky-50/40' : 'border-slate-200 hover:border-sky-400 bg-white'} p-2.5 transition">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-extrabold shrink-0">#${idx + 1}</span>
+                    <p class="text-xs font-extrabold text-slate-900 truncate" title="${escapeHtml(areaName)}">${escapeHtml(areaName)}</p>
+                    ${healthTag}
                   </div>
+                  <button type="button" data-focus-area="${escapeHtml(areaName)}" class="btn-focus-area no-print shrink-0 px-2 py-0.5 rounded-lg ${isThisFocused ? 'bg-slate-900 text-white' : 'bg-slate-100 hover:bg-sky-100 text-slate-700 hover:text-sky-900'} text-[10px] font-bold cursor-pointer">
+                    ${isThisFocused ? '← Semua' : 'Fokus'}
+                  </button>
                 </div>
 
-                <!-- Dropcore Cable Breakdown -->
-                <div class="mt-3 pt-2.5 border-t border-slate-100 grid grid-cols-3 gap-1.5 text-center">
-                  <div class="rounded-xl bg-sky-50/80 px-2 py-1.5">
-                    <p class="text-[10px] text-slate-500">Total Kabel</p>
-                    <p class="text-xs font-extrabold text-sky-800">${fmtNum(totalAreaCable)} M</p>
-                  </div>
-                  <div class="rounded-xl bg-emerald-50/80 px-2 py-1.5">
-                    <p class="text-[10px] text-slate-500">Kabel PSB</p>
-                    <p class="text-xs font-extrabold text-emerald-800">${fmtNum(a.psbCable)} M</p>
-                    <p class="text-[9px] text-emerald-700">Avg ${fmtNum(avgMPerPsb)} M</p>
-                  </div>
-                  <div class="rounded-xl bg-rose-50/80 px-2 py-1.5">
-                    <p class="text-[10px] text-slate-500">Kabel GG</p>
-                    <p class="text-xs font-extrabold text-rose-800">${fmtNum(a.ggCable)} M</p>
-                  </div>
+                <div class="mt-2 flex items-center justify-between text-[11px] text-slate-600">
+                  <span>PSB <strong class="text-emerald-700">${fmtNum(a.psb)}</strong> • GG <strong class="text-rose-700">${fmtNum(a.gg)}</strong></span>
+                  <span>Kabel <strong class="text-sky-800">${fmtNum(totalAreaCable)} M</strong></span>
+                </div>
+
+                <div class="mt-1.5 w-full h-1.5 rounded-full bg-slate-100 overflow-hidden flex">
+                  <div class="bg-emerald-500 h-full" style="width: ${psbPct}%"></div>
+                  <div class="bg-rose-500 h-full" style="width: ${ggPct}%"></div>
                 </div>
               </div>
             `;
@@ -2613,6 +2614,10 @@
           applyFiltersAndCompute();
           showToast('Menampilkan seluruh wilayah kembali.', 'info');
         }
+      });
+      document.getElementById('btnToggleAllAreas')?.addEventListener('click', () => {
+        showAllAreasExpanded = !showAllAreasExpanded;
+        applyFiltersAndCompute();
       });
 
       // Anomaly Audit Buttons
