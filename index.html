@@ -1228,6 +1228,11 @@
       const map = new Map();
       let dupCount = 0;
       records.forEach((rec, i) => {
+        const rawId = String(rec && (rec.id_tiket || rec.id) || '').trim().toUpperCase();
+        const rawWaktu = String(rec && rec.waktu_lapor || '').trim().toUpperCase();
+        if (rawId === 'ID TIKET' || rawId === 'ID_TIKET' || rawWaktu === 'WAKTU LAPOR') {
+          return;
+        }
         const norm = rec && rec.id_tiket && rec.periode_key !== undefined
           ? rec
           : normalizeTicketRecord(rec, i);
@@ -1409,12 +1414,14 @@
     }
 
     function buildSupabaseRowPayload(t, schemaInfo) {
+      const parsedLapor = t.dt_lapor || parseFlexibleDate(t.waktu_lapor_raw);
+      const parsedSelesai = t.dt_selesai || parseFlexibleDate(t.tanggal_selesai);
       const full = {
         id_tiket: t.id_tiket,
         no_urut: Number(t.no_urut) || 0,
         nama_pelanggan: t.nama_pelanggan,
         id_pelanggan: t.id_pelanggan,
-        waktu_lapor: t.dt_lapor ? t.dt_lapor.toISOString() : (t.waktu_lapor_raw || null),
+        waktu_lapor: parsedLapor ? parsedLapor.toISOString() : null,
         area: t.area,
         keluhan_pelanggan: t.keluhan_pelanggan,
         root_cause: t.root_cause,
@@ -1423,7 +1430,7 @@
         prioritas: t.prioritas || 'MEDIUM',
         penugasan_kepada: t.penugasan_kepada,
         status: t.status,
-        tanggal_selesai: t.dt_selesai ? t.dt_selesai.toISOString() : null,
+        tanggal_selesai: parsedSelesai ? parsedSelesai.toISOString() : null,
         keterangan: t.keterangan
       };
       if (!schemaInfo.idIsNumeric && schemaInfo.cols.has('id')) {
