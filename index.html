@@ -1287,11 +1287,29 @@
         if (statusEl) statusEl.textContent = `⏳ Langkah 2/3: Menghapus data lama di Supabase (${fmtNum(list.length)} baris Sheet siap masuk)...`;
         if (sbUrl && sbKey && typeof supabase !== 'undefined') {
           const client = supabase.createClient(sbUrl, sbKey);
-          const { error: delError } = await client
-            .from(sbTable)
-            .delete()
-            .neq('id', '__KEEP_NOTHING__');
-          if (delError) throw delError;
+          let existingIds = [];
+          let from = 0;
+          const fetchBatch = 1000;
+          while (true) {
+            const { data: idRows, error: fetchErr } = await client
+              .from(sbTable)
+              .select('id')
+              .range(from, from + fetchBatch - 1);
+            if (fetchErr) throw fetchErr;
+            if (!idRows || !idRows.length) break;
+            existingIds = existingIds.concat(idRows.map(r => r.id).filter(v => v !== null && v !== undefined));
+            if (idRows.length < fetchBatch) break;
+            from += fetchBatch;
+          }
+
+          for (let i = 0; i < existingIds.length; i += 200) {
+            const chunk = existingIds.slice(i, i + 200);
+            const { error: delError } = await client
+              .from(sbTable)
+              .delete()
+              .in('id', chunk);
+            if (delError) throw delError;
+          }
         }
 
         if (statusEl) statusEl.textContent = '⏳ Langkah 3/3: Menyimpan data bersih Google Sheet ke Supabase...';
