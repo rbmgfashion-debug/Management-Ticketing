@@ -523,6 +523,17 @@
           </div>
         </div>
 
+        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+          <p class="font-bold text-amber-900 text-xs uppercase tracking-wider">3. Keamanan PIN Admin</p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input id="inputPinRequired" type="checkbox" checked class="rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+              Wajibkan PIN saat Tambah, Edit &amp; Reset Database
+            </label>
+            <input id="inputAdminPin" type="password" maxlength="8" value="1234" placeholder="PIN (1234)" class="w-32 min-h-[34px] border border-amber-300 rounded-xl px-3 text-xs font-mono text-center bg-white" />
+          </div>
+        </div>
+
         <p id="gasStatusText" class="text-xs text-slate-600 font-medium break-words"></p>
       </div>
 
@@ -1297,6 +1308,50 @@
         const errMsg = `❌ Gagal reset & isi ulang Supabase: ${err.message}`;
         if (statusEl) statusEl.textContent = errMsg;
         showToast(errMsg, 'error');
+      }
+    }
+
+    async function mirrorTicketsToSupabase(rawList) {
+      const sbUrl = (localStorage.getItem(SB_URL_KEY) || DEFAULT_SUPABASE_URL).trim();
+      const sbKey = (localStorage.getItem(SB_KEY_KEY) || DEFAULT_SUPABASE_ANON_KEY).trim();
+      const sbTable = (localStorage.getItem(SB_TABLE_KEY) || 'tickets').trim() || 'tickets';
+      if (!sbUrl || !sbKey || typeof supabase === 'undefined') {
+        return { ok: false, error: 'Konfigurasi Supabase belum tersedia.' };
+      }
+
+      try {
+        const normalized = rawList.map((r, i) => normalizeTicketRecord(r, i));
+        const deduped = deduplicateNormalizedTickets(normalized);
+        const rowsToUpsert = deduped.tickets.map(t => ({
+          id: t.id,
+          no_urut: t.no_urut,
+          nama_pelanggan: t.nama_pelanggan,
+          id_pelanggan: t.id_pelanggan,
+          waktu_lapor: t._dtLapor ? t._dtLapor.toISOString() : (t.waktu_lapor || null),
+          area: t.area,
+          kategori: t._isPsb ? 'PSB' : (t._isDismantle ? 'DISMANTLE' : (t.kategori || 'GANGGUAN')),
+          keluhan_pelanggan: t.keluhan_pelanggan,
+          root_cause: t.root_cause_raw || t.root_cause,
+          material_kabel_dc: t.material_kabel_dc,
+          prioritas: t.prioritas || 'MEDIUM',
+          penugasan_kepada: t.penugasan_kepada,
+          status: t.status,
+          tanggal_selesai: t._dtSelesai ? t._dtSelesai.toISOString() : (t.tanggal_selesai || null),
+          keterangan: t.keterangan
+        }));
+
+        const client = supabase.createClient(sbUrl, sbKey);
+        const chunkSize = 250;
+        for (let i = 0; i < rowsToUpsert.length; i += chunkSize) {
+          const chunk = rowsToUpsert.slice(i, i + chunkSize);
+          const { error } = await client.from(sbTable).upsert(chunk, { onConflict: 'id' });
+          if (error) throw error;
+        }
+
+        return { ok: true, count: rowsToUpsert.length };
+      } catch (err) {
+        console.error('mirrorTicketsToSupabase error:', err);
+        return { ok: false, error: err && err.message ? err.message : String(err) };
       }
     }
 
