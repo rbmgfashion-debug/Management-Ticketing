@@ -1419,48 +1419,6 @@
       } catch (_) {}
       return copy;
     }
-          if ('id_tiket' in sample) {
-            hasIdTiketCol = true;
-          }
-        }
-
-        const rowsToUpsert = deduped.tickets.map((t, idx) => {
-          const baseRow = {
-            no_urut: t.no_urut || (idx + 1),
-            nama_pelanggan: t.nama_pelanggan,
-            id_pelanggan: t.id_pelanggan,
-            waktu_lapor: t._dtLapor ? t._dtLapor.toISOString() : (t.waktu_lapor || null),
-            area: t.area,
-            kategori: t._isPsb ? 'PSB' : (t._isDismantle ? 'DISMANTLE' : (t.kategori || 'GANGGUAN')),
-            keluhan_pelanggan: t.keluhan_pelanggan,
-            root_cause: t.root_cause_raw || t.root_cause,
-            material_kabel_dc: t.material_kabel_dc,
-            prioritas: t.prioritas || 'MEDIUM',
-            penugasan_kepada: t.penugasan_kepada,
-            status: t.status,
-            tanggal_selesai: t._dtSelesai ? t._dtSelesai.toISOString() : (t.tanggal_selesai || null),
-            keterangan: t.keterangan
-          };
-          if (hasIdTiketCol) baseRow.id_tiket = t.id;
-          if (!idIsNumeric) baseRow.id = t.id;
-          return baseRow;
-        });
-
-        const chunkSize = 250;
-        for (let i = 0; i < rowsToUpsert.length; i += chunkSize) {
-          const chunk = rowsToUpsert.slice(i, i + chunkSize);
-          const { error } = idIsNumeric
-            ? await client.from(sbTable).insert(chunk)
-            : await client.from(sbTable).upsert(chunk, { onConflict: 'id' });
-          if (error) throw error;
-        }
-
-        return { ok: true, count: rowsToUpsert.length };
-      } catch (err) {
-        console.error('mirrorTicketsToSupabase error:', err);
-        return { ok: false, error: err && err.message ? err.message : String(err) };
-      }
-    }
 
     async function pullFromSupabase(silent = false) {
       const sbUrl = (localStorage.getItem(SB_URL_KEY) || DEFAULT_SUPABASE_URL).trim();
