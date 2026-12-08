@@ -1548,7 +1548,115 @@
 
       const total = filteredTickets.length;
       const selesaiCount = filteredTickets.filter(t => t.status === 'SELESAI').length;
-// ... existing code ... -->
+      const aktifCount = total - selesaiCount;
+      const totalCable = filteredTickets.reduce((acc, t) => acc + t.material_kabel_dc, 0);
+
+      const psbList = filteredTickets.filter(t => t._isPsb);
+      const dismantleList = filteredTickets.filter(t => t._isDismantle);
+      const ggList = filteredTickets.filter(t => !t._isPsb && !t._isDismantle);
+
+      const psbDone = psbList.filter(t => t.status === 'SELESAI').length;
+      const psbPending = psbList.length - psbDone;
+      const psbCable = psbList.reduce((acc, t) => acc + t.material_kabel_dc, 0);
+      const netGrowth = psbList.length - dismantleList.length;
+
+      const ggDone = ggList.filter(t => t.status === 'SELESAI').length;
+      const ggOpen = ggList.length - ggDone;
+      const ggCable = ggList.reduce((acc, t) => acc + t.material_kabel_dc, 0);
+
+      // MTTR & SLA Compliance
+      const ggDurations = ggList
+        .filter(t => t.status === 'SELESAI' && t._durationHours !== null)
+        .map(t => t._durationHours);
+      const psbDurations = psbList
+        .filter(t => t.status === 'SELESAI' && t._durationHours !== null)
+        .map(t => t._durationHours);
+
+      const avgMttrGg = ggDurations.length
+        ? (ggDurations.reduce((a, b) => a + b, 0) / ggDurations.length)
+        : 0;
+      const avgMttrPsb = psbDurations.length
+        ? (psbDurations.reduce((a, b) => a + b, 0) / psbDurations.length)
+        : 0;
+
+      const slaEligible = filteredTickets.filter(t => t._durationHours !== null);
+      const slaMetCount = slaEligible.filter(t => {
+        const limit = t._isPsb ? SLA_PSB_HOURS : SLA_GANGGUAN_HOURS;
+        return t._durationHours <= limit;
+      }).length;
+      const slaCompliancePct = slaEligible.length
+        ? Math.round((slaMetCount / slaEligible.length) * 100)
+        : 100;
+
+      // Top Root Cause Gangguan
+      const causeMap = new Map();
+      ggList.forEach(t => {
+        const c = t.root_cause || 'Belum Teridentifikasi';
+        causeMap.set(c, (causeMap.get(c) || 0) + 1);
+      });
+      const sortedCauses = [...causeMap.entries()].sort((a, b) => b[1] - a[1]);
+
+      // Update Overall KPI Cards
+      document.getElementById('kpiTotalTiket').textContent = fmtNum(total);
+      document.getElementById('kpiTotalSub').textContent = `${fmtNum(psbList.length)} PSB • ${fmtNum(ggList.length)} Gangguan`;
+      document.getElementById('kpiSelesai').textContent = fmtNum(selesaiCount);
+      document.getElementById('kpiSelesaiRate').textContent = `${total ? Math.round((selesaiCount / total) * 100) : 0}% tingkat penyelesaian`;
+      document.getElementById('kpiAktif').textContent = fmtNum(aktifCount);
+      document.getElementById('kpiAktifSub').textContent = `${fmtNum(ggOpen)} gangguan • ${fmtNum(psbPending)} PSB`;
+      document.getElementById('kpiTotalKabel').textContent = `${fmtNum(totalCable)} M`;
+      document.getElementById('kpiKabelSub').textContent = `PSB ${fmtNum(psbCable)} M • GG ${fmtNum(ggCable)} M`;
+      document.getElementById('kpiSlaRate').textContent = `${slaCompliancePct}%`;
+      document.getElementById('kpiSlaSub').textContent = `${fmtNum(slaMetCount)}/${fmtNum(slaEligible.length)} tiket sesuai SLA`;
+
+      // Update Segmen 1 (PSB)
+      document.getElementById('segPsbTotal').textContent = fmtNum(psbList.length);
+      document.getElementById('segPsbShare').textContent = `${total ? Math.round((psbList.length / total) * 100) : 0}% dari tiket`;
+      document.getElementById('segPsbDone').textContent = fmtNum(psbDone);
+      document.getElementById('segPsbPending').textContent = `${fmtNum(psbPending)} antrean`;
+      document.getElementById('segPsbNetGrowth').textContent = `${netGrowth >= 0 ? '+' : ''}${fmtNum(netGrowth)}`;
+      document.getElementById('segPsbDismantle').textContent = `${fmtNum(dismantleList.length)} dismantle`;
+      document.getElementById('segPsbCable').textContent = `${fmtNum(psbCable)} M`;
+      document.getElementById('segPsbAvgCable').textContent = `Avg ${psbList.length ? Math.round(psbCable / psbList.length) : 0} M/PSB`;
+
+      // Update Segmen 2 (Gangguan)
+      document.getElementById('segGgTotal').textContent = fmtNum(ggList.length);
+      document.getElementById('segGgShare').textContent = `${total ? Math.round((ggList.length / total) * 100) : 0}% dari tiket`;
+      document.getElementById('segGgDone').textContent = fmtNum(ggDone);
+      document.getElementById('segGgOpen').textContent = `${fmtNum(ggOpen)} belum selesai`;
+      document.getElementById('segGgMttr').textContent = `${avgMttrGg.toFixed(1)} jam`;
+      document.getElementById('segGgRepeat').textContent = `${fmtNum(anomRepeat)} repeat offender`;
+      document.getElementById('segGgCable').textContent = `${fmtNum(ggCable)} M`;
+      document.getElementById('segGgTopCause').textContent = `Top: ${sortedCauses[0] ? sortedCauses[0][0] : '-'}`;
+
+      document.getElementById('slaCardMttrGg').textContent = `${avgMttrGg.toFixed(1)} jam`;
+      document.getElementById('slaCardMttrPsb').textContent = `${avgMttrPsb.toFixed(1)} jam`;
+
+      // Aging Overdue Tickets
+      const overdueTickets = filteredTickets
+        .filter(t => t.status !== 'SELESAI' && t._durationHours !== null)
+        .filter(t => t._durationHours > (t._isPsb ? SLA_PSB_HOURS : SLA_GANGGUAN_HOURS))
+        .sort((a, b) => b._durationHours - a._durationHours);
+
+      document.getElementById('agingOverdueBadge').textContent = `${fmtNum(overdueTickets.length)} Overdue`;
+      const agingListEl = document.getElementById('agingTicketList');
+      if (agingListEl) {
+        if (!overdueTickets.length) {
+          agingListEl.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">Tidak ada tiket melewati batas SLA.</p>';
+        } else {
+          agingListEl.innerHTML = overdueTickets.slice(0, 15).map(t => `
+            <div class="p-2.5 rounded-xl border border-rose-200 bg-rose-50/70 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <p class="font-bold text-slate-900 truncate">${escapeHtml(t.id)} • ${escapeHtml(t.nama_pelanggan)}</p>
+                <p class="text-[11px] text-rose-800 font-semibold">${escapeHtml(t.area)} • Lewat ${Math.round(t._durationHours)} jam (${escapeHtml(t.status)})</p>
+              </div>
+              <button type="button" data-edit-id="${escapeHtml(t.id)}" class="btn-edit-ticket shrink-0 px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-bold cursor-pointer">
+                Tindak
+              </button>
+            </div>
+          `).join('');
+        }
+      }
+
       renderChartsAndTables(sortedCauses);
       currentPage = 1;
       renderTicketTablePage();
