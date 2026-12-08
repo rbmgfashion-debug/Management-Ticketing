@@ -84,10 +84,26 @@
         </button>
       </div>
     </div>
+
+    <!-- PRIMARY NAVIGATION TABS: RINGKASAN EKSEKUTIF vs DAFTAR TIKET OPERASIONAL -->
+    <div class="bg-slate-900 border-t border-slate-800/80">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center gap-2 py-2 overflow-x-auto">
+        <button id="tabBtnOverview" type="button" class="min-h-[36px] px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 text-xs font-extrabold shadow-sm transition cursor-pointer whitespace-nowrap">
+          📊 Ringkasan Eksekutif &amp; Audit
+        </button>
+        <button id="tabBtnTickets" type="button" class="min-h-[36px] px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer whitespace-nowrap flex items-center gap-2">
+          <span>📋 Daftar Tiket Operasional</span>
+          <span id="tabBadgeActiveTickets" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-slate-950">0</span>
+        </button>
+      </div>
+    </div>
   </header>
 
   <!-- MAIN CONTAINER -->
   <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
+
+    <!-- VIEW 1: RINGKASAN EKSEKUTIF & AUDIT -->
+    <div id="viewExecutiveOverview" class="space-y-5 sm:space-y-6">
 
     <!-- PRINT HEADER (ONLY ON PRINT) -->
     <div class="hidden print:block border-b-2 border-slate-900 pb-3 mb-4">
@@ -521,14 +537,84 @@
       </div>
     </section>
 
-    <!-- TICKET OPERATIONAL TABLE -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+    </div><!-- END VIEW 1: RINGKASAN EKSEKUTIF -->
+
+    <!-- VIEW 2: TAB TERPISAH DAFTAR TIKET OPERASIONAL (DEFAULT OPEN & PENDING) -->
+    <section id="viewOperationalTickets" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div>
-          <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Daftar Tiket Operasional</h3>
-          <p id="ticketTableSubtitle" class="text-xs text-slate-500">Menampilkan tiket terbaru sesuai filter aktif.</p>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+              📋 Antrean Operasional Lapangan
+            </span>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Daftar Tiket Operasional</h3>
+          </div>
+          <p id="ticketTableSubtitle" class="text-xs text-slate-500 mt-1">Default menampilkan tiket aktif berstatus OPEN &amp; PENDING.</p>
         </div>
-        <div class="flex items-center gap-2 no-print">
+
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <button id="btnBackToOverview" type="button" class="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+            ← Kembali ke Ringkasan Eksekutif
+          </button>
+        </div>
+      </div>
+
+      <!-- DEDICATED FILTER & QUICK STATUS NAVIGATION FOR OPERATIONAL TICKETS -->
+      <div class="bg-slate-50 rounded-2xl border border-slate-200 p-3 space-y-3 no-print">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mr-1">Filter Status:</span>
+          <button type="button" data-op-status="OPEN_PENDING" class="op-status-pill min-h-[32px] px-3 py-1 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold shadow-sm cursor-pointer">
+            🔥 Open &amp; Pending (Default)
+          </button>
+          <button type="button" data-op-status="OPEN" class="op-status-pill min-h-[32px] px-3 py-1 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold cursor-pointer">
+            OPEN
+          </button>
+          <button type="button" data-op-status="PENDING" class="op-status-pill min-h-[32px] px-3 py-1 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold cursor-pointer">
+            PENDING
+          </button>
+          <button type="button" data-op-status="PROSES" class="op-status-pill min-h-[32px] px-3 py-1 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold cursor-pointer">
+            PROSES
+          </button>
+          <button type="button" data-op-status="SELESAI" class="op-status-pill min-h-[32px] px-3 py-1 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold cursor-pointer">
+            SELESAI
+          </button>
+          <button type="button" data-op-status="ALL" class="op-status-pill min-h-[32px] px-3 py-1 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold cursor-pointer">
+            Semua Status
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Segmen</label>
+            <select id="opFilterSegment" class="w-full min-h-[36px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800">
+              <option value="ALL">Semua Segmen</option>
+              <option value="PSB">Pemasangan Baru (PSB)</option>
+              <option value="GANGGUAN">Gangguan / Maintenance</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Area / Wilayah</label>
+            <select id="opFilterArea" class="w-full min-h-[36px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800">
+              <option value="ALL">Semua Area</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Teknisi</label>
+            <select id="opFilterTeknisi" class="w-full min-h-[36px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-800">
+              <option value="ALL">Semua Teknisi</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Pencarian Cepat</label>
+            <input id="opSearchInput" type="text" placeholder="Cari ID, pelanggan, keluhan..." class="w-full min-h-[36px] rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium text-slate-800" />
+          </div>
+        </div>
+      </div>
+
+      <!-- PAGINATION BAR -->
+      <div class="flex flex-wrap items-center justify-between gap-2 no-print">
+        <span id="opTicketCountInfo" class="text-xs font-bold text-slate-700">0 tiket ditemukan</span>
+        <div class="flex items-center gap-2">
           <button id="btnPrevPage" type="button" class="min-h-[34px] px-3 py-1 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold cursor-pointer">← Prev</button>
           <span id="pageIndicator" class="text-xs font-semibold text-slate-600">Hal 1 / 1</span>
           <button id="btnNextPage" type="button" class="min-h-[34px] px-3 py-1 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold cursor-pointer">Next →</button>
@@ -788,6 +874,16 @@
           <input id="editKabel" type="number" min="0" max="2000" class="w-full min-h-[38px] rounded-xl border border-slate-300 px-3 bg-white" />
         </div>
 
+        <div class="sm:col-span-2 p-2.5 rounded-xl bg-sky-50 border border-sky-200">
+          <label class="inline-flex items-start gap-2 text-xs font-semibold text-sky-950 cursor-pointer">
+            <input id="editCableVerified" type="checkbox" class="mt-0.5 rounded border-sky-400 text-sky-600 focus:ring-sky-500" />
+            <span>
+              ✅ Konfirmasi Pemakaian Kabel Valid (Terkonfirmasi Lapangan)
+              <span class="block text-[11px] font-normal text-sky-800 mt-0.5">Centang jika tarikan kabel di atas rata-rata (&gt; 300 M) memang benar terpasang agar tidak muncul sebagai anomali/typo.</span>
+            </span>
+          </label>
+        </div>
+
         <div class="sm:col-span-2">
           <label class="block font-semibold text-slate-600 mb-1">Keterangan / Solusi Teknisi</label>
           <textarea id="editKeterangan" rows="2" class="w-full rounded-xl border border-slate-300 p-2.5 bg-white"></textarea>
@@ -833,6 +929,9 @@
     let rawFetchedCount = 0;
     let duplicateRemovedCount = 0;
     let filteredTickets = [];
+    let operationalFilteredTickets = [];
+    let activeMainTab = 'OVERVIEW';
+    let opStatusFilter = 'OPEN_PENDING';
     let currentPage = 1;
     let activeAnomalyMode = null;
     let editingTicketId = null;
@@ -840,13 +939,25 @@
     let syncIntervalHandle = null;
     let showAllAreasExpanded = false;
 
-    let chartPsbGrowthInstance = null;
-    let chartRootCauseInstance = null;
-    let chartTeknisiInstance = null;
-    let chartAreaComparisonInstance = null;
+    const CABLE_VERIFIED_TAG = '[VERIFIED CABLE]';
+    const CABLE_VERIFIED_LOCAL_KEY = 'rsk_exec_verified_cables_v1';
 
-    function fmtNum(n) {
-      return Number(n || 0).toLocaleString('id-ID');
+    function getLocalVerifiedCableSet() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(CABLE_VERIFIED_LOCAL_KEY) || '[]');
+        return new Set(Array.isArray(arr) ? arr.map(x => String(x).toUpperCase()) : []);
+      } catch (_e) {
+        return new Set();
+      }
+    }
+
+    function setLocalVerifiedCable(ticketId, verified) {
+      const set = getLocalVerifiedCableSet();
+      const key = String(ticketId || '').trim().toUpperCase();
+      if (!key) return;
+      if (verified) set.add(key);
+      else set.delete(key);
+      localStorage.setItem(CABLE_VERIFIED_LOCAL_KEY, JSON.stringify(Array.from(set)));
     }
 
     function setTextById(id, value) {
@@ -1014,6 +1125,12 @@
       const kabel = Math.max(0, Number(raw.material_kabel_dc) || 0);
       const status = normalizeStatus(raw.status);
       const segment = classifySegment({ id_tiket: id, keluhan_pelanggan: keluhan, root_cause: rootCause, keterangan });
+      const localVerifiedSet = getLocalVerifiedCableSet();
+      const isCableVerified =
+        Boolean(raw.cable_verified) ||
+        keterangan.toUpperCase().includes(CABLE_VERIFIED_TAG) ||
+        solusi.toUpperCase().includes(CABLE_VERIFIED_TAG) ||
+        localVerifiedSet.has(id.toUpperCase());
 
       const laporDate = parseFlexibleDate(raw.waktu_lapor);
       const selesaiDate = parseFlexibleDate(raw.tanggal_selesai);
@@ -1056,6 +1173,7 @@
         _segment: segment,
         _isPsb: segment === 'PSB',
         _isDismantle: segment === 'DISMANTLE',
+        _isCableVerified: isCableVerified,
         _laporDate: laporDate,
         _selesaiDate: selesaiDate,
         _hasValidDate: hasValidDate,
@@ -1147,6 +1265,21 @@
       const editTekSel = document.getElementById('editTeknisiSelect');
       if (createTekSel) createTekSel.innerHTML = tekOptionsHtml;
       if (editTekSel) editTekSel.innerHTML = tekOptionsHtml;
+
+      const opAreaSel = document.getElementById('opFilterArea');
+      const opTekSel = document.getElementById('opFilterTeknisi');
+      if (opAreaSel) {
+        const prevOpArea = opAreaSel.value;
+        opAreaSel.innerHTML = '<option value="ALL">Semua Area</option>' +
+          sortedAreas.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
+        if (sortedAreas.includes(prevOpArea)) opAreaSel.value = prevOpArea;
+      }
+      if (opTekSel) {
+        const prevOpTek = opTekSel.value;
+        opTekSel.innerHTML = '<option value="ALL">Semua Teknisi</option>' +
+          sortedTeks.map(tk => `<option value="${escapeHtml(tk)}">${escapeHtml(tk)}</option>`).join('');
+        if (sortedTeks.includes(prevOpTek)) opTekSel.value = prevOpTek;
+      }
     }
 
     function getRepeatOffenderSet(tickets) {
@@ -1177,494 +1310,107 @@
     function matchesAnomaly(t, mode, repeatSet) {
       if (!mode) return true;
       if (mode === 'PSB_ZERO_CABLE') return t._isPsb && t.status === 'SELESAI' && t.material_kabel_dc <= 0;
-      if (mode === 'CABLE_OUTLIER') return t.material_kabel_dc > CABLE_OUTLIER_THRESHOLD;
+      if (mode === 'CABLE_OUTLIER') return t.material_kabel_dc > CABLE_OUTLIER_THRESHOLD && !t._isCableVerified;
       if (mode === 'INVALID_DATE') return !t._hasValidDate;
       if (mode === 'EMPTY_ROOT_CAUSE') return !t.root_cause;
       if (mode === 'REPEAT_OFFENDER') return isTicketRepeatOffender(t, repeatSet);
       return true;
     }
 
-    function applyFiltersAndCompute() {
-      const segVal = document.getElementById('filterSegment')?.value || 'ALL';
-      const perVal = document.getElementById('filterPeriode')?.value || 'ALL';
-      const areaVal = document.getElementById('filterArea')?.value || 'ALL';
-      const tekVal = document.getElementById('filterTeknisi')?.value || 'ALL';
-      const statVal = document.getElementById('filterStatus')?.value || 'ALL';
-      const qVal = (document.getElementById('searchTicketInput')?.value || '').trim().toLowerCase();
+    function switchMainTab(tabName) {
+      activeMainTab = tabName === 'TICKETS' ? 'TICKETS' : 'OVERVIEW';
+      const overviewEl = document.getElementById('viewExecutiveOverview');
+      const ticketsEl = document.getElementById('viewOperationalTickets');
+      const btnOverview = document.getElementById('tabBtnOverview');
+      const btnTickets = document.getElementById('tabBtnTickets');
 
-      const repeatSet = getRepeatOffenderSet(masterTickets);
+      if (overviewEl) overviewEl.classList.toggle('hidden', activeMainTab !== 'OVERVIEW');
+      if (ticketsEl) ticketsEl.classList.toggle('hidden', activeMainTab !== 'TICKETS');
 
-      const anomPsbZero = masterTickets.filter(t => matchesAnomaly(t, 'PSB_ZERO_CABLE', repeatSet)).length;
-      const anomOutlier = masterTickets.filter(t => matchesAnomaly(t, 'CABLE_OUTLIER', repeatSet)).length;
-      const anomInvDate = masterTickets.filter(t => matchesAnomaly(t, 'INVALID_DATE', repeatSet)).length;
-      const anomEmptyRc = masterTickets.filter(t => matchesAnomaly(t, 'EMPTY_ROOT_CAUSE', repeatSet)).length;
-      const anomRepeat = repeatSet.size;
-
-      setTextById('anomPsbZeroCable', fmtNum(anomPsbZero));
-      setTextById('anomCableOutlier', fmtNum(anomOutlier));
-      setTextById('anomInvalidDate', fmtNum(anomInvDate));
-      setTextById('anomEmptyCause', fmtNum(anomEmptyRc));
-      setTextById('anomRepeatOffender', fmtNum(anomRepeat));
-
-      const chipWrap = document.getElementById('activeFilterChipWrap');
-      const chipText = document.getElementById('activeFilterChipText');
-      if (chipWrap && chipText) {
-        if (activeAnomalyMode) {
-          chipWrap.classList.remove('hidden');
-          chipText.textContent = `Filter Audit Aktif: ${activeAnomalyMode}`;
-        } else {
-          chipWrap.classList.add('hidden');
-        }
+      if (btnOverview) {
+        btnOverview.className = activeMainTab === 'OVERVIEW'
+          ? 'min-h-[36px] px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 text-xs font-extrabold shadow-sm transition cursor-pointer whitespace-nowrap'
+          : 'min-h-[36px] px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer whitespace-nowrap';
+      }
+      if (btnTickets) {
+        btnTickets.className = activeMainTab === 'TICKETS'
+          ? 'min-h-[36px] px-4 py-1.5 rounded-xl bg-sky-500 text-slate-950 text-xs font-extrabold shadow-sm transition cursor-pointer whitespace-nowrap flex items-center gap-2'
+          : 'min-h-[36px] px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition cursor-pointer whitespace-nowrap flex items-center gap-2';
       }
 
-      const areaNavBar = document.getElementById('areaFocusNavBar');
-      const areaNavLabel = document.getElementById('areaFocusNavLabel');
-      if (areaNavBar && areaNavLabel) {
-        if (areaVal !== 'ALL') {
-          areaNavBar.classList.remove('hidden');
-          areaNavLabel.textContent = `Fokus Wilayah: ${areaVal}`;
-        } else {
-          areaNavBar.classList.add('hidden');
-        }
+      if (activeMainTab === 'TICKETS') {
+        currentPage = 1;
+        renderTicketTablePage();
       }
+    }
 
-      filteredTickets = masterTickets.filter(t => {
+    function applyOperationalTableFilters() {
+      const segVal = document.getElementById('opFilterSegment')?.value || 'ALL';
+      const areaVal = document.getElementById('opFilterArea')?.value || 'ALL';
+      const tekVal = document.getElementById('opFilterTeknisi')?.value || 'ALL';
+      const qVal = (document.getElementById('opSearchInput')?.value || '').trim().toLowerCase();
+
+      const openPendingCount = masterTickets.filter(t => t.status === 'OPEN' || t.status === 'PENDING').length;
+      setTextById('tabBadgeActiveTickets', fmtNum(openPendingCount));
+
+      operationalFilteredTickets = masterTickets.filter(t => {
+        if (opStatusFilter === 'OPEN_PENDING') {
+          if (t.status !== 'OPEN' && t.status !== 'PENDING') return false;
+        } else if (opStatusFilter !== 'ALL') {
+          if (t.status !== opStatusFilter) return false;
+        }
         if (segVal === 'PSB' && !t._isPsb) return false;
         if (segVal === 'GANGGUAN' && t._isPsb) return false;
-        if (perVal !== 'ALL' && t._periodeKey !== perVal) return false;
         if (areaVal !== 'ALL' && t.area !== areaVal) return false;
         if (tekVal !== 'ALL' && t.penugasan_kepada !== tekVal) return false;
-        if (statVal !== 'ALL' && t.status !== statVal) return false;
-        if (activeAnomalyMode && !matchesAnomaly(t, activeAnomalyMode, repeatSet)) return false;
         if (qVal) {
           const hay = `${t.id_tiket} ${t.nama_pelanggan} ${t.id_pelanggan} ${t.area} ${t.keluhan_pelanggan} ${t.root_cause} ${t.penugasan_kepada}`.toLowerCase();
           if (!hay.includes(qVal)) return false;
         }
         return true;
       });
+    }
 
-      const total = filteredTickets.length;
-      const selesaiCount = filteredTickets.filter(t => t.status === 'SELESAI').length;
-      const aktifCount = total - selesaiCount;
+    async function pullFromGas(action = 'GET_ALL') {
+      const gasUrl = getGasUrl();
+      if (!gasUrl) throw new Error('URL Google Apps Script belum diisi.');
+      const sep = gasUrl.includes('?') ? '&' : '?';
+      const targetUrl = `${gasUrl}${sep}action=${encodeURIComponent(action)}`;
 
-      const psbList = filteredTickets.filter(t => t._isPsb);
-      const dismantleList = filteredTickets.filter(t => t._isDismantle);
-      const ggList = filteredTickets.filter(t => !t._isPsb && !t._isDismantle);
-
-      const psbDone = psbList.filter(t => t.status === 'SELESAI').length;
-      const psbPending = psbList.length - psbDone;
-      const netGrowth = psbDone - dismantleList.length;
-
-      const ggDone = ggList.filter(t => t.status === 'SELESAI').length;
-      const ggOpen = ggList.length - ggDone;
-
-      const psbCable = psbList.reduce((acc, t) => acc + t.material_kabel_dc, 0);
-      const ggCable = ggList.reduce((acc, t) => acc + t.material_kabel_dc, 0);
-      const totalCable = filteredTickets.reduce((acc, t) => acc + t.material_kabel_dc, 0);
-
-      const slaEligible = filteredTickets.filter(t => t.status === 'SELESAI' && t._durationHours !== null);
-      const slaMetCount = slaEligible.filter(t => t._durationHours <= (t._isPsb ? SLA_PSB_HOURS : SLA_GANGGUAN_HOURS)).length;
-      const slaCompliancePct = slaEligible.length ? Math.round((slaMetCount / slaEligible.length) * 100) : 100;
-
-      const ggDurations = ggList.filter(t => t.status === 'SELESAI' && t._durationHours !== null).map(t => t._durationHours);
-      const psbDurations = psbList.filter(t => t.status === 'SELESAI' && t._durationHours !== null).map(t => t._durationHours);
-      const avgMttrGg = ggDurations.length ? (ggDurations.reduce((a, b) => a + b, 0) / ggDurations.length) : 0;
-      const avgMttrPsb = psbDurations.length ? (psbDurations.reduce((a, b) => a + b, 0) / psbDurations.length) : 0;
-
-      const causeMap = new Map();
-      ggList.forEach(t => {
-        const rc = t.root_cause || 'Belum Teridentifikasi';
-        causeMap.set(rc, (causeMap.get(rc) || 0) + 1);
-      });
-      const sortedCauses = Array.from(causeMap.entries()).sort((a, b) => b[1] - a[1]);
-
-      setTextById('kpiTotalTiket', fmtNum(total));
-      setTextById('kpiTotalSub', `${fmtNum(psbList.length)} PSB • ${fmtNum(ggList.length)} Gangguan`);
-      setTextById('kpiSelesai', fmtNum(selesaiCount));
-      setTextById('kpiSelesaiRate', `${total ? Math.round((selesaiCount / total) * 100) : 0}% tingkat penyelesaian`);
-      setTextById('kpiAktif', fmtNum(aktifCount));
-      setTextById('kpiAktifSub', `${fmtNum(ggOpen)} gangguan • ${fmtNum(psbPending)} PSB`);
-      setTextById('kpiTotalKabel', `${fmtNum(totalCable)} M`);
-      setTextById('kpiKabelSub', `PSB ${fmtNum(psbCable)} M • GG ${fmtNum(ggCable)} M`);
-      setTextById('kpiSlaRate', `${slaCompliancePct}%`);
-      setTextById('kpiSlaSub', `${fmtNum(slaMetCount)}/${fmtNum(slaEligible.length)} tiket sesuai SLA`);
-
-      setTextById('segPsbTotal', fmtNum(psbList.length));
-      setTextById('segPsbShare', `${total ? Math.round((psbList.length / total) * 100) : 0}% dari tiket`);
-      setTextById('segPsbDone', fmtNum(psbDone));
-      setTextById('segPsbPending', `${fmtNum(psbPending)} antrean`);
-      setTextById('segPsbNetGrowth', `${netGrowth >= 0 ? '+' : ''}${fmtNum(netGrowth)}`);
-      setTextById('segPsbDismantle', `${fmtNum(dismantleList.length)} dismantle`);
-      setTextById('segPsbCable', `${fmtNum(psbCable)} M`);
-      setTextById('segPsbAvgCable', `Avg ${psbList.length ? Math.round(psbCable / psbList.length) : 0} M/PSB`);
-
-      setTextById('segGgTotal', fmtNum(ggList.length));
-      setTextById('segGgShare', `${total ? Math.round((ggList.length / total) * 100) : 0}% dari tiket`);
-      setTextById('segGgDone', fmtNum(ggDone));
-      setTextById('segGgOpen', `${fmtNum(ggOpen)} belum selesai`);
-      setTextById('segGgMttr', `${avgMttrGg.toFixed(1)} jam`);
-      setTextById('segGgRepeat', `${fmtNum(anomRepeat)} repeat offender`);
-      setTextById('segGgCable', `${fmtNum(ggCable)} M`);
-      setTextById('segGgTopCause', `Top: ${sortedCauses[0] ? sortedCauses[0][0] : '-'}`);
-
-      setTextById('slaCardMttrGg', `${avgMttrGg.toFixed(1)} jam`);
-      setTextById('slaCardMttrPsb', `${avgMttrPsb.toFixed(1)} jam`);
-
-      const overdueTickets = filteredTickets
-        .filter(t => t.status !== 'SELESAI' && t._durationHours !== null)
-        .filter(t => t._durationHours > (t._isPsb ? SLA_PSB_HOURS : SLA_GANGGUAN_HOURS))
-        .sort((a, b) => b._durationHours - a._durationHours);
-
-      setTextById('agingOverdueBadge', `${fmtNum(overdueTickets.length)} Overdue`);
-      const agingListEl = document.getElementById('agingTicketList');
-      if (agingListEl) {
-        if (!overdueTickets.length) {
-          agingListEl.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">Tidak ada tiket melewati batas SLA.</p>';
-        } else {
-          agingListEl.innerHTML = overdueTickets.slice(0, 8).map(t => `
-            <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-200 flex items-center justify-between gap-2 text-xs">
-              <div class="min-w-0">
-                <p class="font-bold text-slate-900 truncate">${escapeHtml(t.id_tiket)} • ${escapeHtml(t.nama_pelanggan)}</p>
-                <p class="text-[11px] text-slate-600 truncate">${escapeHtml(t.area)} • ${escapeHtml(t.penugasan_kepada)}</p>
-              </div>
-              <span class="shrink-0 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">
-                ${Math.round(t._durationHours)} jam
-              </span>
-            </div>
-          `).join('');
-        }
-      }
-
+      try {
+        const resp = await fetch(targetUrl, { method: 'GET', redirect: 'follow' });
       renderChartsAndTables(sortedCauses);
+      applyOperationalTableFilters();
       currentPage = 1;
       renderTicketTablePage();
     }
-
-    function renderChartsAndTables(sortedCauses) {
-      const palette = ['#0284c7', '#10b981', '#f59e0b', '#e11d48', '#6366f1', '#14b8a6', '#8b5cf6', '#ec4899', '#64748b'];
-
-      // 1. PSB Monthly Growth Chart
-      const monthMap = new Map();
-      filteredTickets.forEach(t => {
-        if (!t._hasValidDate) return;
-        const k = t._periodeKey;
-        if (!monthMap.has(k)) {
-          monthMap.set(k, { sort: t._periodeSort, psb: 0, dismantle: 0 });
-        }
-        const st = monthMap.get(k);
-        if (t._isPsb) st.psb += 1;
-        if (t._isDismantle) st.dismantle += 1;
-      });
-      const sortedMonths = Array.from(monthMap.entries()).sort((a, b) => a[1].sort - b[1].sort);
-
-      let cumulativeNet = 0;
-      const monthLabels = sortedMonths.map(([k]) => k);
-      const psbMonthlyVals = sortedMonths.map(([, v]) => v.psb);
-      const netCumVals = sortedMonths.map(([, v]) => {
-        cumulativeNet += (v.psb - v.dismantle);
-        return cumulativeNet;
-      });
-
-      const lastMonthCount = psbMonthlyVals.length ? psbMonthlyVals[psbMonthlyVals.length - 1] : 0;
-      const todayDay = Math.max(1, new Date().getDate());
-      const projectedRunRate = Math.round((lastMonthCount / todayDay) * 30);
-      setTextById('psbRunRateBadge', `Run-Rate Bulan Ini: ~${fmtNum(projectedRunRate)} PSB`);
-
-      const ctxPsb = document.getElementById('chartPsbGrowth')?.getContext('2d');
-      if (ctxPsb && typeof Chart !== 'undefined') {
-        if (chartPsbGrowthInstance) chartPsbGrowthInstance.destroy();
-        chartPsbGrowthInstance = new Chart(ctxPsb, {
-          type: 'bar',
-          data: {
-            labels: monthLabels,
-            datasets: [
-              {
-                label: 'PSB Baru / Bulan',
-                data: psbMonthlyVals,
-                backgroundColor: '#10b981',
-                borderRadius: 6
-              },
-              {
-                label: 'Akumulasi Net Growth',
-                data: netCumVals,
-                type: 'line',
-                borderColor: '#0284c7',
-                backgroundColor: 'rgba(2,132,199,0.12)',
-                tension: 0.3,
-                yAxisID: 'y1'
-              }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: {
-              y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
-              y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } }
-            }
-          }
-        });
-      }
-
-      // 2. Root Cause Bar Chart
-      const topCauses = sortedCauses.slice(0, 7);
-      const ctxRc = document.getElementById('chartRootCause')?.getContext('2d');
-      if (ctxRc && typeof Chart !== 'undefined') {
-        if (chartRootCauseInstance) chartRootCauseInstance.destroy();
-        chartRootCauseInstance = new Chart(ctxRc, {
-          type: 'bar',
-          data: {
-            labels: topCauses.map(([c]) => c),
-            datasets: [{
-              label: 'Jumlah Tiket',
-              data: topCauses.map(([, cnt]) => cnt),
-              backgroundColor: topCauses.map((_, i) => palette[i % palette.length]),
-              borderRadius: 6
-            }]
-          },
-          options: {
-            indexAxis: 'y',
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: { x: { beginAtZero: true, grid: { color: '#f1f5f9' } }, y: { grid: { display: false } } }
-          }
-        });
-      }
-
-      // 3. Technician Workload Doughnut & Legend
-      const tekMap = new Map();
-      filteredTickets.forEach(t => {
-        const tk = t.penugasan_kepada || 'BELUM DITUGASKAN';
-        if (!tekMap.has(tk)) tekMap.set(tk, { total: 0, selesai: 0 });
-        const st = tekMap.get(tk);
-        st.total += 1;
-        if (t.status === 'SELESAI') st.selesai += 1;
-      });
-      const sortedTek = Array.from(tekMap.entries()).sort((a, b) => b[1].total - a[1].total);
-      const totalTekTickets = filteredTickets.length || 1;
-
-      setTextById('teknisiTotalBadge', `${fmtNum(sortedTek.length)} Teknisi`);
-
-      const topTekList = sortedTek.slice(0, 8);
-      const ctxTek = document.getElementById('chartTeknisi')?.getContext('2d');
-      if (ctxTek && typeof Chart !== 'undefined') {
-        if (chartTeknisiInstance) chartTeknisiInstance.destroy();
-        chartTeknisiInstance = new Chart(ctxTek, {
-          type: 'doughnut',
-          data: {
-            labels: topTekList.map(([name]) => name),
-            datasets: [{
-              data: topTekList.map(([, st]) => st.total),
-              backgroundColor: topTekList.map((_, i) => palette[i % palette.length]),
-              borderWidth: 2,
-              borderColor: '#ffffff'
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '62%',
-            plugins: { legend: { display: false } }
-          }
-        });
-      }
-
-      const tekLegendEl = document.getElementById('teknisiLegendList');
-      if (tekLegendEl) {
-        if (!sortedTek.length) {
-          tekLegendEl.innerHTML = '<p class="text-slate-400 text-center py-6">Belum ada data teknisi.</p>';
-        } else {
-          tekLegendEl.innerHTML = sortedTek.map(([name, st], i) => {
-            const pct = Math.round((st.total / totalTekTickets) * 100);
-            const donePct = st.total ? Math.round((st.selesai / st.total) * 100) : 0;
-            const dotColor = palette[i % palette.length];
-            return `
-              <div class="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-slate-50 border border-slate-100">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${dotColor}"></span>
-                  <span class="font-bold text-slate-800 truncate">${escapeHtml(name)}</span>
-                </div>
-                <span class="shrink-0 font-semibold text-slate-600">${fmtNum(st.total)} (${pct}% • ${donePct}% ok)</span>
-              </div>
-            `;
-          }).join('');
-        }
-      }
-
-      // 4. Area Breakdown Management Executive Snapshot
-      const areaMap = new Map();
-      filteredTickets.forEach(t => {
-        const ar = t.area || 'TANPA AREA';
-        if (!areaMap.has(ar)) {
-          areaMap.set(ar, { total: 0, psb: 0, gg: 0, done: 0, psbCable: 0, ggCable: 0 });
-        }
-        const st = areaMap.get(ar);
-        st.total += 1;
-        if (t.status === 'SELESAI') st.done += 1;
-        if (t._isPsb) {
-          st.psb += 1;
-          st.psbCable += t.material_kabel_dc;
-        } else if (!t._isDismantle) {
-          st.gg += 1;
-          st.ggCable += t.material_kabel_dc;
-        }
-      });
-
-      const sortedAreas = Array.from(areaMap.entries()).sort((a, b) => b[1].total - a[1].total);
-      const totalPsbAllAreas = sortedAreas.reduce((s, [, v]) => s + v.psb, 0);
-      const totalCableAllAreas = sortedAreas.reduce((s, [, v]) => s + v.psbCable + v.ggCable, 0);
-
-      const bestPsbRow = [...sortedAreas].sort((a, b) => b[1].psb - a[1].psb)[0];
-      const worstGgRow = [...sortedAreas].sort((a, b) => b[1].gg - a[1].gg)[0];
-      const topCableRow = [...sortedAreas].sort((a, b) => (b[1].psbCable + b[1].ggCable) - (a[1].psbCable + a[1].ggCable))[0];
-
-      if (bestPsbRow) {
-        const [name, st] = bestPsbRow;
-        const share = totalPsbAllAreas ? Math.round((st.psb / totalPsbAllAreas) * 100) : 0;
-        setTextById('execTopPsbArea', name);
-        setTextById('execTopPsbBadge', `${fmtNum(st.psb)} PSB`);
-        setTextById('execTopPsbSub', `Menyumbang ${share}% pasang baru • Selesai ${st.total ? Math.round((st.done / st.total) * 100) : 0}%`);
-      } else {
-        setTextById('execTopPsbArea', '-');
-        setTextById('execTopPsbBadge', '0 PSB');
-        setTextById('execTopPsbSub', 'Belum ada data PSB');
-      }
-
-      if (worstGgRow) {
-        const [name, st] = worstGgRow;
-        const ggRatio = st.total ? Math.round((st.gg / st.total) * 100) : 0;
-        setTextById('execTopGgArea', name);
-        setTextById('execTopGgBadge', `${fmtNum(st.gg)} Gangguan`);
-        setTextById('execTopGgSub', `${ggRatio}% tiket di wilayah ini berupa gangguan`);
-      } else {
-        setTextById('execTopGgArea', '-');
-        setTextById('execTopGgBadge', '0 Gangguan');
-        setTextById('execTopGgSub', 'Belum ada data gangguan');
-      }
-
-      if (topCableRow) {
-        const [name, st] = topCableRow;
-        const totCab = st.psbCable + st.ggCable;
-        const cabShare = totalCableAllAreas ? Math.round((totCab / totalCableAllAreas) * 100) : 0;
-        const avgPsbCab = st.psb ? Math.round(st.psbCable / st.psb) : 0;
-        setTextById('execTopCableArea', name);
-        setTextById('execTopCableBadge', `${fmtNum(totCab)} M`);
-        setTextById('execTopCableSub', `${cabShare}% total stok kabel • Avg ${fmtNum(avgPsbCab)} M/PSB`);
-      } else {
-        setTextById('execTopCableArea', '-');
-        setTextById('execTopCableBadge', '0 M');
-        setTextById('execTopCableSub', 'Belum ada pemakaian kabel');
-      }
-
-      const top8Areas = sortedAreas.slice(0, 8);
-      const ctxArea = document.getElementById('chartAreaComparison')?.getContext('2d');
-      if (ctxArea && typeof Chart !== 'undefined') {
-        if (chartAreaComparisonInstance) chartAreaComparisonInstance.destroy();
-        chartAreaComparisonInstance = new Chart(ctxArea, {
-          type: 'bar',
-          data: {
-            labels: top8Areas.map(([name]) => name),
-            datasets: [
-              {
-                label: 'PSB Baru',
-                data: top8Areas.map(([, st]) => st.psb),
-                backgroundColor: '#10b981',
-                borderRadius: 4
-              },
-              {
-                label: 'Gangguan',
-                data: top8Areas.map(([, st]) => st.gg),
-                backgroundColor: '#f43f5e',
-                borderRadius: 4
-              }
-            ]
-          },
-          options: {
-            indexAxis: 'y',
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { display: false } },
-            scales: {
-              x: { stacked: true, beginAtZero: true, grid: { color: '#e2e8f0' } },
-              y: { stacked: true, grid: { display: false } }
-            }
-          }
-        });
-      }
-
-      const areaGrid = document.getElementById('areaCardsGrid');
-      const toggleBtn = document.getElementById('btnToggleAllAreas');
-      const activeAreaFilter = document.getElementById('filterArea')?.value || 'ALL';
-      const displayAreas = showAllAreasExpanded ? sortedAreas : sortedAreas.slice(0, 6);
-
-      if (toggleBtn) {
-        if (sortedAreas.length <= 6) {
-          toggleBtn.classList.add('hidden');
-        } else {
-          toggleBtn.classList.remove('hidden');
-          toggleBtn.textContent = showAllAreasExpanded ? 'Ringkas Top 6' : `Lihat Semua (${sortedAreas.length})`;
-        }
-      }
-
-      setTextById(
-        'areaSummarySubtitle',
-        showAllAreasExpanded
-          ? `Menampilkan seluruh ${fmtNum(sortedAreas.length)} wilayah aktif`
-          : `Top ${Math.min(6, sortedAreas.length)} dari ${fmtNum(sortedAreas.length)} wilayah`
-      );
-
-      if (areaGrid) {
-        if (!displayAreas.length) {
-          areaGrid.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Tidak ada data wilayah.</p>';
-        } else {
-          areaGrid.innerHTML = displayAreas.map(([name, st], idx) => {
-            const totCab = st.psbCable + st.ggCable;
-            const isFocused = activeAreaFilter === name;
-            const healthTag = st.psb >= st.gg
-              ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Ekspansi Sehat</span>'
-              : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Perlu Audit</span>';
-
-            return `
-              <div class="p-2.5 rounded-xl bg-white border ${isFocused ? 'border-sky-500 ring-1 ring-sky-400' : 'border-slate-200'} flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-[11px] font-extrabold text-slate-400">#${idx + 1}</span>
-                    <p class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(name)}</p>
-                    ${healthTag}
-                  </div>
-                  <p class="text-[11px] text-slate-600 mt-0.5">
-                    <span class="font-bold text-emerald-700">${fmtNum(st.psb)} PSB</span> •
-                    <span class="font-bold text-rose-700">${fmtNum(st.gg)} GG</span> •
-                    <span class="font-semibold text-sky-700">${fmtNum(totCab)} M</span>
-                  </p>
-                </div>
-                <button type="button" data-focus-area="${escapeHtml(name)}" class="shrink-0 min-h-[30px] px-2.5 py-1 rounded-lg ${isFocused ? 'bg-slate-900 text-white' : 'bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200'} text-[11px] font-bold cursor-pointer">
-                  ${isFocused ? '← Semua' : 'Fokus →'}
-                </button>
-              </div>
-            `;
-          }).join('');
-        }
-      }
-    }
-
     function renderTicketTablePage() {
       const tbody = document.getElementById('ticketTableBody');
       if (!tbody) return;
 
-      const total = filteredTickets.length;
+      applyOperationalTableFilters();
+      const total = operationalFilteredTickets.length;
       const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
       if (currentPage > totalPages) currentPage = totalPages;
 
       const start = (currentPage - 1) * PAGE_SIZE;
-      const slice = filteredTickets.slice(start, start + PAGE_SIZE);
+      const slice = operationalFilteredTickets.slice(start, start + PAGE_SIZE);
+
+      const statusLabelMap = {
+        OPEN_PENDING: 'OPEN & PENDING (Default)',
+        OPEN: 'OPEN',
+        PENDING: 'PENDING',
+        PROSES: 'PROSES',
+        SELESAI: 'SELESAI',
+        ALL: 'Semua Status'
+      };
 
       setTextById('pageIndicator', `Hal ${currentPage} / ${totalPages}`);
-      setTextById('ticketTableSubtitle', `Menampilkan ${slice.length} dari ${fmtNum(total)} tiket terfilter.`);
+      setTextById('opTicketCountInfo', `${fmtNum(total)} tiket (${statusLabelMap[opStatusFilter] || opStatusFilter})`);
+      setTextById('ticketTableSubtitle', `Menampilkan ${slice.length} dari ${fmtNum(total)} tiket pada filter ${statusLabelMap[opStatusFilter] || opStatusFilter}.`);
 
       if (!slice.length) {
-        tbody.innerHTML = '<tr><td colspan="9" class="py-8 text-center text-slate-400 text-xs">Tidak ada tiket yang sesuai dengan filter saat ini.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="py-8 text-center text-slate-400 text-xs">Tidak ada tiket yang sesuai dengan filter operasional saat ini.</td></tr>';
         return;
       }
 
@@ -1681,6 +1427,10 @@
             ? 'bg-sky-100 text-sky-800'
             : (t.status === 'PENDING' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'));
 
+        const verifiedBadge = t._isCableVerified
+          ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9px] font-extrabold" title="Tarikan kabel sudah terkonfirmasi valid">✓ Valid</span>'
+          : '';
+
         return `
           <tr class="hover:bg-slate-50/90 transition">
             <td class="py-2.5 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(t.id_tiket)}</td>
@@ -1694,7 +1444,7 @@
               <p class="text-slate-800 truncate">${escapeHtml(t.keluhan_pelanggan || '-')}</p>
               <p class="text-[11px] text-slate-500 truncate">RC: ${escapeHtml(t.root_cause || 'Kosong')}</p>
             </td>
-            <td class="py-2.5 px-3 text-right font-bold text-slate-800 whitespace-nowrap">${fmtNum(t.material_kabel_dc)} M</td>
+            <td class="py-2.5 px-3 text-right font-bold text-slate-800 whitespace-nowrap">${fmtNum(t.material_kabel_dc)} M${verifiedBadge}</td>
             <td class="py-2.5 px-3 text-[11px] font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(t.penugasan_kepada)}</td>
             <td class="py-2.5 px-3 whitespace-nowrap">
               <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${statusColor}">${escapeHtml(t.status)}</span>
@@ -1708,45 +1458,16 @@
         `;
       }).join('');
     }
-
-    function openAnomalyDetailPanel(mode) {
-      const panel = document.getElementById('anomalyDetailPanel');
-      const tbody = document.getElementById('anomalyDetailTableBody');
-      const titleEl = document.getElementById('anomalyDetailTitle');
-      const subEl = document.getElementById('anomalyDetailSubtitle');
-      if (!panel || !tbody) return;
-
-      const labelMap = {
-        PSB_ZERO_CABLE: 'PSB Selesai dengan Kabel 0 Meter',
-        CABLE_OUTLIER: `Kabel Dropcore > ${CABLE_OUTLIER_THRESHOLD} Meter (Potensi Typo)`,
-        INVALID_DATE: 'Format Waktu Lapor Tidak Valid / Kosong',
-        EMPTY_ROOT_CAUSE: 'Root Cause Belum Diisi',
-        REPEAT_OFFENDER: 'Pelanggan Gangguan Berulang (≥ 2x)'
-      };
-
-      const repeatSet = getRepeatOffenderSet(masterTickets);
-      const matches = masterTickets.filter(t => matchesAnomaly(t, mode, repeatSet));
-
-      if (titleEl) titleEl.textContent = `${labelMap[mode] || mode} (${fmtNum(matches.length)} Tiket)`;
-      if (subEl) subEl.textContent = 'Klik tombol Update Data pada baris tiket untuk langsung mengoreksi datanya.';
-
-      if (!matches.length) {
-        tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">Tidak ditemukan tiket pada kategori audit ini.</td></tr>';
-      } else {
-        tbody.innerHTML = matches.slice(0, 60).map(t => `
-          <tr class="hover:bg-amber-50/60">
-            <td class="py-2 px-3 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHtml(t.id_tiket)}</td>
-            <td class="py-2 px-3">
-              <p class="font-bold text-slate-900">${escapeHtml(t.nama_pelanggan)}</p>
-              <p class="text-[11px] text-slate-500">${escapeHtml(t.area)}</p>
-            </td>
-            <td class="py-2 px-3 text-[11px] text-amber-900 font-semibold">${escapeHtml(labelMap[mode] || mode)}</td>
-            <td class="py-2 px-3 text-right font-bold">${fmtNum(t.material_kabel_dc)} M</td>
             <td class="py-2 px-3 text-[11px]">
               <p>${escapeHtml(t.root_cause || 'Root Cause Kosong')}</p>
               <p class="text-slate-500">${escapeHtml(t.status)}</p>
             </td>
-            <td class="py-2 px-3 text-center">
+            <td class="py-2 px-3 text-center whitespace-nowrap space-x-1">
+              ${mode === 'CABLE_OUTLIER' ? `
+                <button type="button" data-verify-cable-id="${escapeHtml(t.id_tiket)}" class="min-h-[30px] px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold cursor-pointer">
+                  ✅ Konfirmasi Valid
+                </button>
+              ` : ''}
               <button type="button" data-edit-id="${escapeHtml(t.id_tiket)}" class="min-h-[30px] px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold cursor-pointer">
                 ✏️ Update Data
               </button>
@@ -1759,58 +1480,49 @@
       panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
-    function tryJsonpRequest(url) {
-      return new Promise((resolve, reject) => {
-        const cbName = '__rsk_gas_cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
-        const script = document.createElement('script');
-        const timeoutId = setTimeout(() => {
-          cleanup();
-          reject(new Error('Timeout menghubungi Google Apps Script (/exec). Pastikan akses "Anyone" dan Execute as "Me".'));
-        }, 18000);
+    async function confirmCableOutlierValid(ticketId) {
+      const idx = masterTickets.findIndex(t => t.id_tiket === ticketId);
+      if (idx === -1) return;
 
-        function cleanup() {
-          clearTimeout(timeoutId);
-          delete window[cbName];
-          if (script.parentNode) script.parentNode.removeChild(script);
-        }
+      const old = masterTickets[idx];
+      const baseKet = String(old.keterangan || '').trim();
+      const updatedKet = baseKet.toUpperCase().includes(CABLE_VERIFIED_TAG)
+        ? baseKet
+        : `${baseKet ? baseKet + ' ' : ''}${CABLE_VERIFIED_TAG}`;
 
-        window[cbName] = function (data) {
-          cleanup();
-          resolve(data);
-        };
+      setLocalVerifiedCable(ticketId, true);
+      const updatedRaw = {
+        ...old,
+        keterangan: updatedKet,
+        cable_verified: true
+      };
+      const updatedNorm = normalizeTicketRecord(updatedRaw, idx);
+      masterTickets[idx] = updatedNorm;
 
-        script.onerror = function () {
-          cleanup();
-          reject(new Error('Gagal memuat script Web App (/exec). Pastikan Execute as "Me" dan Who has access "Anyone".'));
-        };
-
-        const sep = url.includes('?') ? '&' : '?';
-        script.src = `${url}${sep}callback=${cbName}&_ts=${Date.now()}`;
-        document.body.appendChild(script);
-      });
-    }
-
-    async function pullFromGas(action = 'GET_ALL') {
-      const gasUrl = getGasUrl();
-      if (!gasUrl) throw new Error('URL Google Apps Script belum diisi.');
-      const sep = gasUrl.includes('?') ? '&' : '?';
-      const targetUrl = `${gasUrl}${sep}action=${encodeURIComponent(action)}`;
+      applyFiltersAndCompute();
+      if (activeAnomalyMode) openAnomalyDetailPanel(activeAnomalyMode);
 
       try {
-        const resp = await fetch(targetUrl, { method: 'GET', redirect: 'follow' });
-        const text = await resp.text();
-        if (text.trim().startsWith('<')) {
-          throw new Error('Respons mengarah ke halaman Login Google.');
+        const sb = getSupabaseClient();
+        if (sb) {
+          const { table } = getSupabaseConfig();
+          const schemaInfo = await getSupabaseTableSchemaInfo(sb, table);
+          const payload = buildSupabaseRowPayload(updatedNorm, schemaInfo);
+          const matchCol = schemaInfo.cols.has('id_tiket') ? 'id_tiket' : 'id';
+          await sb.from(table).update(payload).eq(matchCol, updatedNorm.id_tiket);
         }
-        const json = JSON.parse(text);
-        if (!json.ok) throw new Error(json.error || 'Respons GAS tidak valid.');
-        return json;
-      } catch (_fetchErr) {
-        const jsonpRes = await tryJsonpRequest(targetUrl);
-        if (!jsonpRes || !jsonpRes.ok) {
-          throw new Error((jsonpRes && jsonpRes.error) || 'Gagal membaca data dari Google Apps Script.');
+        const gasUrl = getGasUrl();
+        if (gasUrl) {
+          fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'UPDATE', ...updatedRaw })
+          }).catch(() => {});
         }
-        return jsonpRes;
+        showToast(`Kabel ${fmtNum(updatedNorm.material_kabel_dc)} M pada ${ticketId} dikonfirmasi valid & dikeluarkan dari daftar anomali.`, 'success');
+      } catch (_err) {
+        showToast(`Terkonfirmasi lokal untuk ${ticketId}.`, 'success');
       }
     }
 
@@ -2201,6 +1913,7 @@
       const tekInpEl = document.getElementById('editTeknisi');
       const rcEl = document.getElementById('editRootCause');
       const kabEl = document.getElementById('editKabel');
+      const verEl = document.getElementById('editCableVerified');
       const ketEl = document.getElementById('editKeterangan');
       const pinRow = document.getElementById('editPinRow');
 
@@ -2212,6 +1925,7 @@
       if (tekInpEl) tekInpEl.value = ticket.penugasan_kepada;
       if (rcEl) rcEl.value = ticket.root_cause || '';
       if (kabEl) kabEl.value = ticket.material_kabel_dc;
+      if (verEl) verEl.checked = Boolean(ticket._isCableVerified);
       if (ketEl) ketEl.value = ticket.keterangan || '';
       if (pinRow) pinRow.classList.toggle('hidden', !isPinRequired());
 
@@ -2247,7 +1961,17 @@
       const newTek = normalizeTextKey(newTekRaw, 'BELUM DITUGASKAN');
       const newRc = document.getElementById('editRootCause')?.value || '';
       const newKabel = Math.max(0, Number(document.getElementById('editKabel')?.value) || 0);
-      const newKet = (document.getElementById('editKeterangan')?.value || '').trim();
+      const isCableConfirmed = Boolean(document.getElementById('editCableVerified')?.checked);
+      let newKet = (document.getElementById('editKeterangan')?.value || '').trim();
+
+      setLocalVerifiedCable(editingTicketId, isCableConfirmed);
+      if (isCableConfirmed) {
+        if (!newKet.toUpperCase().includes(CABLE_VERIFIED_TAG)) {
+          newKet = `${newKet ? newKet + ' ' : ''}${CABLE_VERIFIED_TAG}`;
+        }
+      } else {
+        newKet = newKet.replace(/\[VERIFIED CABLE\]/gi, '').trim();
+      }
 
       const old = masterTickets[idx];
       const selesaiIso = newStatus === 'SELESAI'
@@ -2261,6 +1985,7 @@
         root_cause: newRc,
         material_kabel_dc: newKabel,
         keterangan: newKet,
+        cable_verified: isCableConfirmed,
         solusi: newStatus === 'SELESAI' ? (newKet || old.solusi || 'Selesai') : old.solusi,
         tanggal_selesai: selesaiIso
       };
@@ -2501,6 +2226,35 @@
         applyFiltersAndCompute();
       });
 
+      document.getElementById('tabBtnOverview')?.addEventListener('click', () => switchMainTab('OVERVIEW'));
+      document.getElementById('tabBtnTickets')?.addEventListener('click', () => switchMainTab('TICKETS'));
+      document.getElementById('btnBackToOverview')?.addEventListener('click', () => switchMainTab('OVERVIEW'));
+
+      document.querySelectorAll('.op-status-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          opStatusFilter = pill.getAttribute('data-op-status') || 'OPEN_PENDING';
+          document.querySelectorAll('.op-status-pill').forEach(btn => {
+            const active = btn === pill;
+            btn.className = active
+              ? 'op-status-pill min-h-[32px] px-3 py-1 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold shadow-sm cursor-pointer'
+              : 'op-status-pill min-h-[32px] px-3 py-1 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold cursor-pointer';
+          });
+          currentPage = 1;
+          renderTicketTablePage();
+        });
+      });
+
+      ['opFilterSegment', 'opFilterArea', 'opFilterTeknisi'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', () => {
+          currentPage = 1;
+          renderTicketTablePage();
+        });
+      });
+      document.getElementById('opSearchInput')?.addEventListener('input', () => {
+        currentPage = 1;
+        renderTicketTablePage();
+      });
+
       document.getElementById('btnPrevPage')?.addEventListener('click', () => {
         if (currentPage > 1) {
           currentPage -= 1;
@@ -2509,7 +2263,7 @@
       });
 
       document.getElementById('btnNextPage')?.addEventListener('click', () => {
-        const maxPage = Math.max(1, Math.ceil(filteredTickets.length / PAGE_SIZE));
+        const maxPage = Math.max(1, Math.ceil(operationalFilteredTickets.length / PAGE_SIZE));
         if (currentPage < maxPage) {
           currentPage += 1;
           renderTicketTablePage();
@@ -2517,6 +2271,11 @@
       });
 
       document.addEventListener('click', e => {
+        const verifyCableBtn = e.target.closest('[data-verify-cable-id]');
+        if (verifyCableBtn) {
+          confirmCableOutlierValid(verifyCableBtn.getAttribute('data-verify-cable-id'));
+          return;
+        }
         const editBtn = e.target.closest('[data-edit-id]');
         if (editBtn) {
           openEditModal(editBtn.getAttribute('data-edit-id'));
