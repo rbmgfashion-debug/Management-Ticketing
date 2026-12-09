@@ -99,11 +99,11 @@
 
       <!-- STATUS SYNC & ACTION BUTTONS -->
       <div class="flex flex-wrap items-center gap-2 no-print">
-        <div id="connectionStatusPill" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-[11px] flex items-center gap-2">
+        <button id="connectionStatusPill" type="button" title="Klik untuk melihat detail status koneksi" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700/80 border border-slate-700 text-[11px] flex items-center gap-2 transition">
           <span id="connectionDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
           <span id="connectionStatusText" class="font-semibold text-slate-200">Menghubungkan...</span>
           <span id="nextBackupBadge" class="hidden sm:inline text-[10px] text-slate-400 border-l border-slate-700 pl-2">Backup 30m: --:--</span>
-        </div>
+        </button>
 
         <button id="btnSyncNow" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-sky-300 flex items-center gap-1.5 transition">
           <span>🔄</span>
@@ -823,6 +823,7 @@
     let editingTicket = null;
     let activeAnomalyFilter = null;
     let isSyncInProgress = false;
+    let lastConnectionDiagnostic = 'Menunggu inisialisasi koneksi...';
     let dirtyTicketIds = new Set();
     let sheetBackupTimerId = null;
     let chartMonthlyInstance = null;
@@ -830,7 +831,6 @@
     let chartDayOfWeekInstance = null;
 
     const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-    const HARI_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
     function fmtNum(n) {
       return Number(n || 0).toLocaleString('id-ID');
@@ -865,7 +865,7 @@
       setTimeout(() => {
         toast.style.opacity = '0';
         setTimeout(() => toast.remove(), 300);
-      }, 4200);
+      }, 4500);
     }
 
     function getAdminPin() {
@@ -876,10 +876,13 @@
       return getAdminPin().length > 0;
     }
 
-    function updateConnectionStatusUI(state, labelText) {
+    function updateConnectionStatusUI(state, labelText, diagnosticDetail = '') {
       const dot = document.getElementById('connectionDot');
       const textEl = document.getElementById('connectionStatusText');
+      const pillEl = document.getElementById('connectionStatusPill');
+      if (diagnosticDetail) lastConnectionDiagnostic = diagnosticDetail;
       if (textEl) textEl.textContent = labelText;
+      if (pillEl && lastConnectionDiagnostic) pillEl.title = lastConnectionDiagnostic;
       if (!dot) return;
       dot.className = 'w-2 h-2 rounded-full ';
       if (state === 'online') dot.className += 'bg-emerald-400';
@@ -895,7 +898,6 @@
       const s = String(val).trim();
       if (!s || s === '-' || s.toUpperCase() === 'NULL' || s.toUpperCase() === 'INVALID DATE') return null;
 
-      // Format DD/MM/YYYY atau DD-MM-YYYY (opsional jam HH:mm)
       const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[\sT]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
       if (dmy) {
         const day = Number(dmy[1]);
@@ -1447,10 +1449,9 @@
     async function reconcileSupabaseAndSheet(isManual = false) {
       if (isSyncInProgress) return;
       isSyncInProgress = true;
-      updateConnectionStatusUI('syncing', 'Menyelaraskan data...');
+      updateConnectionStatusUI('syncing', 'Menyelaraskan data...', 'Sedang menyinkronkan Supabase & Google Sheet...');
 
       try {
-        // Muat cache lokal dulu agar UI instan
         if (!rawTickets.length) {
           try {
             const cached = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '[]');
@@ -1466,84 +1467,117 @@
         const hasGas = isGasConfigured();
 
         if (!hasSupa && !hasGas) {
-          updateConnectionStatusUI('warning', 'Mode Lokal (Isi Config)');
-          if (isManual) showToast('Isi SUPABASE_URL & GAS_WEBAPP_URL di baris 12–16 index.html.', 'warning');
+          const msg = 'SUPABASE_URL, SUPABASE_ANON_KEY, dan GAS_WEBAPP_URL di baris 12–16 index.html masih placeholder.';
+          updateConnectionStatusUI('warning', 'Mode Lokal (Isi Config)', msg);
+          if (isManual) showToast(`⚠️ ${msg}`, 'warning');
           return;
         }
 
         let supaTickets = [];
         let sheetTickets = [];
+        let supaErrMsg = '';
+        let sheetErrMsg = '';
 
         if (hasSupa) {
-          supaTickets = await fetchAllFromSupabase();
+          try {
+            supaTickets = await fetchAllFromSupabase();
+          } catch (sErr) {
+            supaErrMsg = sErr && sErr.message ? sErr.message : String(sErr);
+          }
         }
+
         if (hasGas) {
           try {
             sheetTickets = await fetchAllFromGoogleSheet();
-          } catch (sheetErr) {
-            if (isManual) showToast(`Peringatan Google Sheet: ${sheetErr.message}`, 'warning');
+          } catch (gErr) {
+            sheetErrMsg = gErr && gErr.message ? gErr.message : String(gErr);
           }
         }
+
+        if (supaErrMsg && sheetErrMsg) {
+          throw new Error(`Supabase: ${supaErrMsg} | Sheet: ${sheetErrMsg}`);
+        }
+        if (supaErrMsg && !hasGas) {
+          throw new Error(supaErrMsg);
+        }
+        if (sheetErrMsg && !hasSupa) {
+          throw new Error(sheetErrMsg);
+        }
+
+        const supaConnected = hasSupa && !supaErrMsg;
+        const sheetConnected = hasGas && !sheetErrMsg;
 
         const supaMap = new Map(supaTickets.map(t => [t.id_tiket.toUpperCase(), t]));
         const sheetMap = new Map(sheetTickets.map(t => [t.id_tiket.toUpperCase(), t]));
         const deletedSet = getDeletedIdsLocal();
 
-        // Tiket yang ada di Sheet tapi belum ada di Supabase -> Upsert ke Supabase
-        const missingInSupa = [];
-        sheetMap.forEach((sTicket, key) => {
-          if (!deletedSet.has(key) && !supaMap.has(key)) {
-            missingInSupa.push(sTicket);
-          }
-        });
+        if (supaConnected && sheetConnected) {
+          const missingInSupa = [];
+          sheetMap.forEach((sTicket, key) => {
+            if (!deletedSet.has(key) && !supaMap.has(key)) {
+              missingInSupa.push(sTicket);
+            }
+          });
 
-        if (hasSupa && missingInSupa.length) {
-          await upsertBatchToSupabase(missingInSupa);
-          missingInSupa.forEach(t => supaMap.set(t.id_tiket.toUpperCase(), t));
+          if (missingInSupa.length) {
+            await upsertBatchToSupabase(missingInSupa);
+            missingInSupa.forEach(t => supaMap.set(t.id_tiket.toUpperCase(), t));
+          }
+
+          supaMap.forEach((_, key) => {
+            if (!sheetMap.has(key)) {
+              dirtyTicketIds.add(key);
+            }
+          });
         }
 
-        // Tiket yang ada di Supabase tapi belum ada di Sheet -> Tandai untuk dikirim ke Sheet
-        supaMap.forEach((_, key) => {
-          if (hasGas && !sheetMap.has(key)) {
-            dirtyTicketIds.add(key);
-          }
-        });
-
-        // Gabungkan edit lokal yang tertunda
         const pendingLocal = getPendingEditsLocal();
         Object.keys(pendingLocal).forEach(k => {
           const item = normalizeTicketRecord(pendingLocal[k], 0);
           supaMap.set(k, item);
+          if (!supaConnected) sheetMap.set(k, item);
           dirtyTicketIds.add(k);
         });
 
-        const merged = hasSupa
+        const merged = supaConnected
           ? Array.from(supaMap.values())
           : Array.from(sheetMap.values());
 
         rawTickets = deduplicateTickets(merged);
         localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(rawTickets));
 
-        if (hasGas && dirtyTicketIds.size > 0) {
-          await backupSupabaseToGoogleSheet(false);
+        if (sheetConnected && dirtyTicketIds.size > 0) {
+          try {
+            await backupSupabaseToGoogleSheet(false);
+          } catch (bErr) {
+            sheetErrMsg = bErr && bErr.message ? bErr.message : String(bErr);
+          }
         }
 
         populateFilterOptions();
         applyFiltersAndCompute();
 
-        const statusLabel = hasSupa && hasGas
-          ? `Supabase + Sheet (${fmtNum(rawTickets.length)})`
-          : hasSupa
-            ? `Supabase (${fmtNum(rawTickets.length)})`
-            : `Google Sheet (${fmtNum(rawTickets.length)})`;
-        updateConnectionStatusUI('online', statusLabel);
-
-        if (isManual) {
-          showToast(`✅ Sinkronisasi selesai: ${fmtNum(rawTickets.length)} tiket termuat.`, 'success');
+        if (supaConnected && sheetConnected && !sheetErrMsg) {
+          const diag = `Terhubung ke Supabase & Google Sheet (${fmtNum(rawTickets.length)} tiket).`;
+          updateConnectionStatusUI('online', `Supabase + Sheet (${fmtNum(rawTickets.length)})`, diag);
+          if (isManual) showToast(`✅ ${diag}`, 'success');
+        } else if (supaConnected && hasGas) {
+          const diag = `Supabase aktif (${fmtNum(rawTickets.length)} tiket), tetapi Google Sheet terkendala: ${sheetErrMsg}`;
+          updateConnectionStatusUI('warning', `Supabase (${fmtNum(rawTickets.length)}) • Sheet Off`, diag);
+          if (isManual) showToast(`⚠️ ${diag}`, 'warning');
+        } else if (supaConnected) {
+          const diag = `Terhubung ke Supabase (${fmtNum(rawTickets.length)} tiket).`;
+          updateConnectionStatusUI('online', `Supabase (${fmtNum(rawTickets.length)})`, diag);
+          if (isManual) showToast(`✅ ${diag}`, 'success');
+        } else {
+          const diag = `Google Sheet aktif (${fmtNum(rawTickets.length)} tiket), Supabase terkendala: ${supaErrMsg}`;
+          updateConnectionStatusUI('warning', `Sheet (${fmtNum(rawTickets.length)}) • Supa Off`, diag);
+          if (isManual) showToast(`⚠️ ${diag}`, 'warning');
         }
       } catch (err) {
-        updateConnectionStatusUI('offline', 'Koneksi Terputus');
-        if (isManual) showToast(`❌ Gagal sinkronisasi: ${err.message || err}`, 'error');
+        const errDetail = err && err.message ? err.message : String(err);
+        updateConnectionStatusUI('offline', 'Koneksi Terputus', `Error Koneksi: ${errDetail}`);
+        if (isManual) showToast(`❌ Gagal sinkronisasi: ${errDetail}`, 'error');
       } finally {
         isSyncInProgress = false;
       }
@@ -1599,7 +1633,6 @@
         t.keterangan
       ]);
 
-      // Buat file Excel/HTML Table (.xls) berformat identik dengan template Google Sheet
       let tableHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table border="1">`;
       tableHtml += `<thead><tr style="background:#0f172a;color:#ffffff;font-weight:bold;">${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>`;
       rows.forEach(r => {
@@ -1781,7 +1814,6 @@
       setTextById('matMaintCable', `${fmtNum(cableMaint)} M`);
       setTextById('matMaintAvg', `Rata-rata ganti kabel: ${fmtNum(avgMaint)} M/gangguan`);
 
-      // Proyeksi kebutuhan 30 hari terakhir
       const cutoff30d = Date.now() - (30 * 24 * 3600 * 1000);
       const last30dTickets = rawTickets.filter(t => t.dtLapor && t.dtLapor.getTime() >= cutoff30d);
       const cable30d = last30dTickets.reduce((s, t) => s + t.material_kabel_dc, 0);
@@ -1853,7 +1885,6 @@
         }
       }
 
-      // Monthly Grouping
       const monthMap = new Map();
       list.forEach(t => {
         if (!t.hasValidDate) return;
@@ -1970,7 +2001,6 @@
         }).join('') : `<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada data teknisi</td></tr>`;
       }
 
-      // Area Health & Chronic 30d
       const chronicCust30d = new Map();
       last30dTickets.filter(t => t.jenis === 'GANGGUAN').forEach(t => {
         const k = getCustomerIdentityKey(t);
@@ -2022,7 +2052,6 @@
       const pad2 = n => String(n).padStart(2, '0');
       setTextById('peakHourBadge', `Puncak: ${pad2(peakHour)}:00–${pad2((peakHour + 1) % 24)}:00`);
 
-      // SLA per Prioritas
       const prioContainer = document.getElementById('prioritySlaContainer');
       if (prioContainer) {
         const prios = ['HIGH', 'MEDIUM', 'LOW'];
@@ -2045,7 +2074,6 @@
         }).join('');
       }
 
-      // Aktivitas Admin/CS
       const adminContainer = document.getElementById('adminActivityContainer');
       if (adminContainer) {
         const adminMap = new Map();
@@ -2066,7 +2094,6 @@
     }
 
     function renderCharts(sortedMonths, list, dowCounts) {
-      // 1. Chart Monthly Trend
       const ctxMonthly = document.getElementById('chartMonthlyTrend');
       if (ctxMonthly && window.Chart) {
         if (chartMonthlyInstance) chartMonthlyInstance.destroy();
@@ -2089,7 +2116,6 @@
         });
       }
 
-      // 2. Chart Root Cause Top 6
       const rcMap = new Map();
       list.forEach(t => {
         const rc = t.root_cause || 'BELUM DIISI';
@@ -2116,7 +2142,6 @@
         });
       }
 
-      // 3. Chart Day of Week
       const ctxDow = document.getElementById('chartDayOfWeek');
       if (ctxDow && window.Chart) {
         if (chartDayOfWeekInstance) chartDayOfWeekInstance.destroy();
@@ -2143,7 +2168,7 @@
       }
     }
 
-    // ==================== ANOMALY AUDIT PANEL (INCLUDING REPEAT OFFENDER) ====================
+    // ==================== ANOMALY AUDIT PANEL ====================
     function toggleAnomalyCard(type) {
       const panel = document.getElementById('anomalyDetailPanel');
       if (!panel) return;
@@ -2662,6 +2687,9 @@
         if (el) el.addEventListener(evt, fn);
       };
 
+      on('connectionStatusPill', 'click', () => {
+        showToast(lastConnectionDiagnostic, 'info');
+      });
       on('btnSyncNow', 'click', () => reconcileSupabaseAndSheet(true));
       on('btnExportSheet', 'click', exportToGoogleSheetTemplate);
       on('tabBtnOverview', 'click', () => switchMainTab('overview'));
