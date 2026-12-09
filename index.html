@@ -22,9 +22,18 @@
       // 4. JADWAL BACKUP OTOMATIS KE GOOGLE SHEET (30 MENIT)
       SHEET_BACKUP_INTERVAL_MS: 30 * 60 * 1000,
 
-      // 5. MASTER DATA DROPDOWN ANTI-GIGO
-      MASTER_TEKNISI: [
-        'ANDI', 'BUDI', 'DEDI', 'EKO', 'FAJAR', 'GILANG', 'HENDRA', 'IRFAN', 'JOKO', 'RIKI'
+      // 5. DEFAULT MASTER DATA (Dapat ditambah/diubah langsung melalui Tab Master Data di web)
+      MASTER_TEKNISI_DEFAULT: [
+        { nama: 'ANDI', phone: '' },
+        { nama: 'BUDI', phone: '' },
+        { nama: 'DEDI', phone: '' },
+        { nama: 'EKO', phone: '' },
+        { nama: 'FAJAR', phone: '' },
+        { nama: 'GILANG', phone: '' },
+        { nama: 'HENDRA', phone: '' },
+        { nama: 'IRFAN', phone: '' },
+        { nama: 'JOKO', phone: '' },
+        { nama: 'RIKI', phone: '' }
       ],
       MASTER_AREA: [
         'CIBODAS', 'CIPANAS', 'PACET', 'SUKANAGALIH', 'SINDANGLAYA', 'GADOG', 'CIMACAN', 'PALASARI'
@@ -62,7 +71,28 @@
         'DISMANTLE - BERHENTI BERLANGGANAN',
         'DISMANTLE - CABUT PERANGKAT ONT',
         'DISMANTLE - TUNGGAKAN PEMBAYARAN'
-      ]
+      ],
+
+      // 6. DEFAULT KONFIGURASI WA BLAST
+      WA_BLAST_DEFAULT: {
+        enabled: true,
+        provider: 'STARSENDER', // STARSENDER | FONNTE | WABLAS | CUSTOM_WEBHOOK | WA_ME
+        endpointUrl: 'https://api.starsender.online/api/send',
+        apiKey: '',
+        deviceKey: '',
+        template:
+`*[PENUGASAN TIKET - RAJASA NETWORK]*
+No. Tiket : {id_tiket}
+Jenis : {jenis}
+Pelanggan : {nama_pelanggan} ({id_pelanggan})
+Area : {area}
+Indikator : {root_cause}
+Keluhan : {keluhan}
+Catatan : {keterangan}
+Waktu Lapor : {waktu_lapor}
+
+Mohon segera ditindaklanjuti. Terima kasih.`
+      }
     };
   </script>
   <style>
@@ -93,7 +123,7 @@
               NOC &amp; FTTH Intelligence
             </span>
           </div>
-          <p class="text-[11px] text-slate-400">Supabase Realtime + Sinkronisasi Google Sheet per 30 Menit</p>
+          <p class="text-[11px] text-slate-400">Supabase Realtime + Sinkronisasi Google Sheet + Auto WA Blast Teknisi</p>
         </div>
       </div>
 
@@ -126,7 +156,7 @@
     <div class="bg-slate-800/90 border-t border-slate-700/80 no-print">
       <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <!-- TABS -->
-        <div class="flex items-center gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-slate-700">
+        <div class="flex flex-wrap items-center gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-slate-700">
           <button id="tabBtnOverview" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-600 text-white shadow-sm transition">
             📈 Ringkasan Eksekutif
           </button>
@@ -134,10 +164,13 @@
             <span>📋 Daftar Tiket Operasional</span>
             <span id="badgeActiveQueueCount" class="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">0</span>
           </button>
+          <button id="tabBtnMasterData" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition flex items-center gap-1.5">
+            <span>⚙️ Master Data &amp; WA Blast</span>
+          </button>
         </div>
 
         <!-- GLOBAL FILTERS -->
-        <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div id="globalFilterBar" class="flex flex-wrap items-center gap-2 text-xs">
           <select id="filterPeriode" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
             <option value="ALL">Semua Periode</option>
           </select>
@@ -537,7 +570,7 @@
             </span>
             <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Daftar Tiket Operasional</h3>
           </div>
-          <p id="ticketTableSubtitle" class="text-xs text-slate-500 mt-1">Menampilkan 9 tiket per halaman • Default status OPEN &amp; PENDING.</p>
+          <p id="ticketTableSubtitle" class="text-xs text-slate-500 mt-1">Tampilan kartu 4 tiket per baris (12 tiket/halaman) • Default status OPEN &amp; PENDING.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 no-print">
@@ -572,12 +605,12 @@
           </select>
         </div>
         <div id="tablePaginationInfo" class="text-xs font-semibold text-slate-500">
-          Menampilkan 0 dari 0 tiket (9/halaman)
+          Menampilkan 0 dari 0 tiket (12/halaman)
         </div>
       </div>
 
-      <!-- CARD GRID VIEW (3x3 = 9 CARDS PER PAGE) -->
-      <div id="operationalTicketsCardGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      <!-- CARD GRID VIEW (4 CARDS PER ROW x 3 ROWS = 12 CARDS PER PAGE) -->
+      <div id="operationalTicketsCardGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
 
       <!-- LIST / TABLE VIEW -->
       <div id="operationalTicketsListWrapper" class="hidden overflow-x-auto border border-slate-200 rounded-xl custom-scrollbar">
@@ -615,6 +648,153 @@
       </div>
     </section>
 
+    <!-- ==================== VIEW 3: MASTER DATA KATEGORI, TEKNISI & WA BLAST ==================== -->
+    <section id="viewMasterData" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">⚙️ Pengaturan Master Data &amp; Integrasi WA Blast Teknisi</h2>
+          <p class="text-xs text-slate-500">Kelola data teknisi beserta nomor WhatsApp, master kategori indikator/area/hotspot, dan gateway WA Blast.</p>
+        </div>
+        <button id="btnBackFromMasterToOverview" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+          ← Kembali ke Ringkasan Eksekutif
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- LEFT COLUMN: MASTER TEKNISI & NOMOR WHATSAPP -->
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">👷 Master Data Teknisi &amp; Nomor WhatsApp</h3>
+              <p class="text-xs text-slate-500">Nomor HP otomatis diformat ke kode negara `62` untuk pengiriman WA Blast</p>
+            </div>
+            <span id="masterTeknisiCountBadge" class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold">0 Teknisi</span>
+          </div>
+
+          <form id="formAddOrUpdateTeknisi" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="sm:col-span-5">
+              <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Nama Teknisi *</label>
+              <input id="inputMasterTekNama" type="text" required placeholder="Contoh: RIKI" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold uppercase" />
+            </div>
+            <div class="sm:col-span-5">
+              <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">No. WhatsApp *</label>
+              <input id="inputMasterTekPhone" type="text" placeholder="081234567890 / 62812..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs" />
+            </div>
+            <div class="sm:col-span-2 flex items-end">
+              <button type="submit" class="w-full py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold shadow-xs transition">
+                Simpan
+              </button>
+            </div>
+          </form>
+
+          <div class="overflow-x-auto max-h-96 custom-scrollbar border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-900 text-white text-[10px] uppercase">
+                  <th class="p-2.5">Nama Teknisi</th>
+                  <th class="p-2.5">Nomor WhatsApp</th>
+                  <th class="p-2.5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="masterTeknisiTbody" class="divide-y divide-slate-200 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: KONFIGURASI WA BLAST -->
+        <div class="lg:col-span-6 bg-white rounded-2xl border border-emerald-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-emerald-900">📲 Konfigurasi WA Blast Otomatis Teknisi</h3>
+              <p class="text-xs text-slate-500">Mendukung Solo WhatsApp Blast, StarSender, Fonnte, Wablas &amp; WA Web</p>
+            </div>
+            <label class="inline-flex items-center gap-2 cursor-pointer">
+              <input id="cfgWaEnabled" type="checkbox" class="w-4 h-4 rounded text-emerald-600" />
+              <span class="text-xs font-extrabold text-emerald-800">Aktifkan</span>
+            </label>
+          </div>
+
+          <form id="formWaBlastConfig" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Provider Gateway WA Blast</label>
+                <select id="cfgWaProvider" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-extrabold text-slate-800 bg-white">
+                  <option value="STARSENDER">StarSender API</option>
+                  <option value="SOLO_WA_BLAST">Solo WhatsApp Blast / Custom API</option>
+                  <option value="FONNTE">Fonnte API</option>
+                  <option value="WABLAS">Wablas API</option>
+                  <option value="WA_ME">Direct WhatsApp Web / App (wa.me - Tanpa API)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Endpoint URL API</label>
+                <input id="cfgWaEndpoint" type="url" placeholder="https://api.starsender.online/api/send" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">API Key / Authorization Token</label>
+                <input id="cfgWaApiKey" type="password" placeholder="Masukkan API Key gateway..." class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Device Key / Session ID (Opsional)</label>
+                <input id="cfgWaDeviceKey" type="text" placeholder="Nomor pengirim / Device ID" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs" />
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-[11px] font-bold text-slate-700">Template Pesan Penugasan Tiket</label>
+                <span class="text-[10px] text-slate-400">Variabel: `{id_tiket}`, `{jenis}`, `{nama_pelanggan}`, `{area}`, `{root_cause}`, `{keluhan}`</span>
+              </div>
+              <textarea id="cfgWaTemplate" rows="5" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+              <div class="flex items-center gap-1.5">
+                <input id="testWaPhoneInput" type="text" placeholder="No. WA Uji Coba (0812...)" class="px-3 py-1.5 rounded-xl border border-slate-300 font-mono text-xs w-44" />
+                <button id="btnTestWaBlast" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition">
+                  🧪 Tes Kirim
+                </button>
+              </div>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm transition">
+                💾 Simpan Konfigurasi WA
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- MASTER DATA KATEGORI INDIKATOR, AREA & HOTSPOT -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">🗂️ Master Data Kategori Indikator, Area &amp; Titik Sebaran Hotspot</h3>
+            <p class="text-xs text-slate-500">Daftar kategori di bawah ini langsung muncul pada dropdown saat membuat atau mengedit tiket</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="masterCategoryGroupSelect" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-extrabold text-slate-800 bg-slate-50">
+              <option value="GANGGUAN">Indikator Gangguan / Maintenance</option>
+              <option value="PSB">Indikator Pekerjaan PSB</option>
+              <option value="DISMANTLE">Indikator Dismantle / Cabut</option>
+              <option value="AREA">Master Area / Segmen</option>
+              <option value="HOTSPOT">Master Titik Sebaran Hotspot</option>
+            </select>
+          </div>
+        </div>
+
+        <form id="formAddMasterCategoryItem" class="flex flex-wrap items-center gap-2">
+          <input id="inputNewMasterCategoryItem" type="text" required placeholder="Ketik nama kategori / indikator / area baru..." class="flex-1 min-w-[240px] px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold uppercase" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold shadow-xs transition">
+            ➕ Tambah ke Daftar
+          </button>
+        </form>
+
+        <div id="masterCategoryItemsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5"></div>
+      </div>
+    </section>
+
   </main>
 
   <!-- ==================== MODAL: CREATE NEW TICKET ==================== -->
@@ -623,7 +803,7 @@
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <div>
           <h3 class="text-base font-extrabold text-slate-900">➕ Input Tiket Baru (PSB / Gangguan / Dismantle)</h3>
-          <p class="text-xs text-slate-500">Tersimpan langsung ke Supabase dan diselaraskan ke Google Sheet</p>
+          <p class="text-xs text-slate-500">Tersimpan langsung ke Supabase, diselaraskan ke Google Sheet &amp; siap kirim WA Teknisi</p>
         </div>
         <button id="btnCloseCreateModal" type="button" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
       </div>
@@ -676,6 +856,7 @@
             <label class="block text-[11px] font-bold text-slate-700 mb-1">Teknisi Penugasan</label>
             <select id="createTeknisiSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"></select>
             <input id="createTeknisiCustom" type="text" placeholder="Ketik nama Teknisi baru..." class="hidden mt-1.5 w-full px-3 py-1.5 rounded-xl border border-sky-400 text-xs uppercase" />
+            <p id="createTeknisiPhoneHint" class="mt-1 text-[10px] font-semibold text-emerald-700"></p>
           </div>
         </div>
 
@@ -717,6 +898,15 @@
           <textarea id="createKeterangan" rows="2" placeholder="Catatan tindakan teknis, redaman dBm, koordinat, dll." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
         </div>
 
+        <!-- AUTO SEND WA BLAST CHECKBOX -->
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="createSendWaCheck" type="checkbox" checked class="w-4 h-4 rounded text-emerald-600" />
+            <span class="text-xs font-extrabold text-emerald-900">📲 Langsung Kirim Notifikasi WhatsApp ke Teknisi Ditugaskan</span>
+          </label>
+          <span class="text-[10px] font-bold text-emerald-700">Auto WA Blast</span>
+        </div>
+
         <div id="createPinContainer" class="hidden">
           <label class="block text-[11px] font-bold text-rose-700 mb-1">PIN Admin *</label>
           <input id="createAdminPin" type="password" placeholder="Masukkan PIN Admin" class="w-full px-3 py-2 rounded-xl border border-rose-300 text-xs" />
@@ -724,7 +914,7 @@
 
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
           <button id="btnCancelCreateModal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Batal</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-extrabold text-white shadow-sm">💾 Simpan Tiket Baru</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-extrabold text-white shadow-sm">💾 Simpan &amp; Proses Tiket</button>
         </div>
       </form>
     </div>
@@ -779,6 +969,7 @@
             <label class="block text-[11px] font-bold text-slate-700 mb-1">Teknisi Penugasan</label>
             <select id="editTeknisiSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"></select>
             <input id="editTeknisiCustom" type="text" placeholder="Ketik nama Teknisi baru..." class="hidden mt-1.5 w-full px-3 py-1.5 rounded-xl border border-sky-400 text-xs uppercase" />
+            <p id="editTeknisiPhoneHint" class="mt-1 text-[10px] font-semibold text-emerald-700"></p>
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-1">Area / Segmen</label>
@@ -810,6 +1001,14 @@
           <textarea id="editKeterangan" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
         </div>
 
+        <!-- OPTIONAL SEND WA ON UPDATE -->
+        <div class="p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200 flex items-center justify-between gap-2">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="editSendWaCheck" type="checkbox" class="w-4 h-4 rounded text-emerald-600" />
+            <span class="text-xs font-bold text-emerald-900">📲 Kirim Update Penugasan via WhatsApp ke Teknisi</span>
+          </label>
+        </div>
+
         <div id="editPinContainer" class="hidden">
           <label class="block text-[11px] font-bold text-rose-700 mb-1">PIN Admin *</label>
           <input id="editAdminPin" type="password" placeholder="Masukkan PIN Admin" class="w-full px-3 py-2 rounded-xl border border-rose-300 text-xs" />
@@ -835,7 +1034,10 @@
     const LOCAL_CACHE_KEY = 'rajasa_tickets_cache_v3';
     const LOCAL_PENDING_EDITS_KEY = 'rajasa_pending_edits_v3';
     const LOCAL_DELETED_IDS_KEY = 'rajasa_deleted_ids_v3';
-    const PAGE_SIZE = 9;
+    const LOCAL_MASTER_TEKNISI_KEY = 'rajasa_master_teknisi_v1';
+    const LOCAL_MASTER_CATEGORIES_KEY = 'rajasa_master_categories_v1';
+    const LOCAL_WA_CONFIG_KEY = 'rajasa_wa_blast_cfg_v1';
+    const PAGE_SIZE = 12;
 
     let rawTickets = [];
     let filteredTickets = [];
@@ -931,10 +1133,322 @@
             .slice(0, 150)
             .map(mapNormalizedToSupabaseRow);
           localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(mini));
-        } catch (__) {
-          // Abaikan jika browser membatasi kuota storage (mis. Private/Incognito)
-        }
+        } catch (__) {}
       }
+    }
+
+    // ==================== MASTER DATA TEKNISI, KATEGORI & WA BLAST STORAGE ====================
+    function normalizeIndoPhone(rawPhone) {
+      let digits = String(rawPhone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+      else if (digits.startsWith('8')) digits = '62' + digits;
+      return digits;
+    }
+
+    function loadMasterTeknisiList() {
+      let stored = [];
+      try {
+        stored = JSON.parse(localStorage.getItem(LOCAL_MASTER_TEKNISI_KEY) || 'null');
+      } catch (_) { stored = null; }
+
+      const map = new Map();
+      const baseList = Array.isArray(stored) ? stored : (APP_CONFIG.MASTER_TEKNISI_DEFAULT || []);
+      baseList.forEach(item => {
+        const nama = String(item?.nama || item || '').trim().toUpperCase();
+        if (!nama || nama === 'BELUM DITUGASKAN') return;
+        map.set(nama, {
+          nama,
+          phone: normalizeIndoPhone(item?.phone || '')
+        });
+      });
+
+      rawTickets.forEach(t => {
+        const nama = String(t.penugasan_kepada || '').trim().toUpperCase();
+        if (nama && nama !== 'BELUM DITUGASKAN' && !map.has(nama)) {
+          map.set(nama, { nama, phone: '' });
+        }
+      });
+
+      return Array.from(map.values()).sort((a, b) => a.nama.localeCompare(b.nama));
+    }
+
+    function saveMasterTeknisiList(list) {
+      try {
+        localStorage.setItem(LOCAL_MASTER_TEKNISI_KEY, JSON.stringify(list));
+      } catch (_) {}
+    }
+
+    function getTeknisiPhoneByName(namaTeknisi) {
+      const target = String(namaTeknisi || '').trim().toUpperCase();
+      if (!target || target === 'BELUM DITUGASKAN') return '';
+      const list = loadMasterTeknisiList();
+      const found = list.find(t => t.nama === target);
+      return found ? found.phone : '';
+    }
+
+    function loadMasterCategories() {
+      let stored = null;
+      try {
+        stored = JSON.parse(localStorage.getItem(LOCAL_MASTER_CATEGORIES_KEY) || 'null');
+      } catch (_) { stored = null; }
+
+      return {
+        GANGGUAN: Array.isArray(stored?.GANGGUAN) ? stored.GANGGUAN : [...(APP_CONFIG.MASTER_ROOT_CAUSE_GANGGUAN || [])],
+        PSB: Array.isArray(stored?.PSB) ? stored.PSB : [...(APP_CONFIG.MASTER_INDIKATOR_PSB || [])],
+        DISMANTLE: Array.isArray(stored?.DISMANTLE) ? stored.DISMANTLE : [...(APP_CONFIG.MASTER_INDIKATOR_DISMANTLE || [])],
+        AREA: Array.isArray(stored?.AREA) ? stored.AREA : [...(APP_CONFIG.MASTER_AREA || [])],
+        HOTSPOT: Array.isArray(stored?.HOTSPOT) ? stored.HOTSPOT : [...(APP_CONFIG.MASTER_HOTSPOT_POINTS || [])]
+      };
+    }
+
+    function saveMasterCategories(catObj) {
+      try {
+        localStorage.setItem(LOCAL_MASTER_CATEGORIES_KEY, JSON.stringify(catObj));
+      } catch (_) {}
+    }
+
+    function loadWaBlastConfig() {
+      let stored = null;
+      try {
+        stored = JSON.parse(localStorage.getItem(LOCAL_WA_CONFIG_KEY) || 'null');
+      } catch (_) { stored = null; }
+      return {
+        ...APP_CONFIG.WA_BLAST_DEFAULT,
+        ...(stored || {})
+      };
+    }
+
+    function saveWaBlastConfig(cfg) {
+      try {
+        localStorage.setItem(LOCAL_WA_CONFIG_KEY, JSON.stringify(cfg));
+      } catch (_) {}
+    }
+
+    function formatTicketWaMessage(ticket, customTemplate = '') {
+      const cfg = loadWaBlastConfig();
+      const tpl = customTemplate || cfg.template || APP_CONFIG.WA_BLAST_DEFAULT.template;
+      const waktuStr = ticket.dtLapor ? formatDisplayDateTime(ticket.dtLapor) : (ticket.waktu_lapor || '-');
+      return tpl
+        .replace(/\{id_tiket\}/gi, ticket.id_tiket || '-')
+        .replace(/\{jenis\}/gi, ticket.jenis || 'GANGGUAN')
+        .replace(/\{nama_pelanggan\}/gi, ticket.nama_pelanggan || '-')
+        .replace(/\{id_pelanggan\}/gi, ticket.id_pelanggan || '-')
+        .replace(/\{area\}/gi, ticket.area || '-')
+        .replace(/\{root_cause\}/gi, ticket.root_cause || '-')
+        .replace(/\{keluhan\}/gi, ticket.keluhan_pelanggan || '-')
+        .replace(/\{keterangan\}/gi, ticket.keterangan || '-')
+        .replace(/\{teknisi\}/gi, ticket.penugasan_kepada || '-')
+        .replace(/\{status\}/gi, ticket.status || 'OPEN')
+        .replace(/\{waktu_lapor\}/gi, waktuStr);
+    }
+
+    async function sendWaBlastMessage(rawPhone, messageText, silentIfDisabled = false) {
+      const cfg = loadWaBlastConfig();
+      if (!cfg.enabled && silentIfDisabled) {
+        return { ok: false, skipped: true, reason: 'WA Blast dinonaktifkan di pengaturan.' };
+      }
+
+      const phone = normalizeIndoPhone(rawPhone);
+      if (!phone) {
+        return { ok: false, reason: 'Nomor WhatsApp teknisi belum diisi di Master Data Teknisi.' };
+      }
+
+      const provider = String(cfg.provider || 'WA_ME').toUpperCase();
+      const endpoint = String(cfg.endpointUrl || '').trim();
+      const apiKey = String(cfg.apiKey || '').trim();
+      const deviceKey = String(cfg.deviceKey || '').trim();
+
+      // Mode Direct WhatsApp Web/App (tanpa API Key)
+      if (provider === 'WA_ME' || !endpoint) {
+        const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(messageText)}`;
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+        return { ok: true, mode: 'WA_ME', phone };
+      }
+
+      try {
+        if (provider === 'STARSENDER') {
+          const url = new URL(endpoint);
+          const res = await fetch(url.toString(), {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(apiKey ? { apikey: apiKey, Authorization: apiKey } : {})
+            },
+            body: JSON.stringify({
+              tujuan: phone,
+              message: messageText,
+              ...(deviceKey ? { device_key: deviceKey } : {})
+            })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return { ok: true, mode: 'STARSENDER', phone };
+        }
+
+        if (provider === 'FONNTE') {
+          const formData = new FormData();
+          formData.append('target', phone);
+          formData.append('message', messageText);
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: apiKey ? { Authorization: apiKey } : {},
+            body: formData
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return { ok: true, mode: 'FONNTE', phone };
+        }
+
+        if (provider === 'WABLAS') {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(apiKey ? { Authorization: apiKey } : {})
+            },
+            body: JSON.stringify({
+              phone: phone,
+              message: messageText
+            })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return { ok: true, mode: 'WABLAS', phone };
+        }
+
+        // SOLO_WA_BLAST / CUSTOM_WEBHOOK
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(apiKey ? { Authorization: `Bearer ${apiKey}`, 'x-api-key': apiKey } : {})
+          },
+          body: JSON.stringify({
+            phone: phone,
+            to: phone,
+            number: phone,
+            message: messageText,
+            text: messageText,
+            device: deviceKey
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return { ok: true, mode: 'SOLO_WA_BLAST', phone };
+      } catch (err) {
+        // Fallback otomatis membuka wa.me jika browser terblokir CORS oleh gateway pihak ketiga
+        const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(messageText)}`;
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+        return {
+          ok: true,
+          mode: 'WA_ME_FALLBACK',
+          phone,
+          note: `API gateway diblokir CORS browser (${err.message}), dialihkan ke WhatsApp Web.`
+        };
+      }
+    }
+
+    async function sendWaToTicketTechnician(idTiket) {
+      const ticket = rawTickets.find(t => t.id_tiket === idTiket);
+      if (!ticket) return;
+      const tekName = ticket.penugasan_kepada;
+      if (!tekName || tekName === 'BELUM DITUGASKAN') {
+        showToast('Tiket ini belum memiliki teknisi penugasan.', 'warning');
+        return;
+      }
+      const phone = getTeknisiPhoneByName(tekName);
+      if (!phone) {
+        showToast(`Nomor WA teknisi ${tekName} belum diisi. Silakan lengkapi di tab Master Data & WA Blast.`, 'warning');
+        return;
+      }
+      const msg = formatTicketWaMessage(ticket);
+      const res = await sendWaBlastMessage(phone, msg, false);
+      if (res.ok) {
+        showToast(`📲 Pesan tiket ${ticket.id_tiket} dikirim ke WA ${tekName} (${phone})!`, 'success');
+      } else {
+        showToast(`⚠️ Gagal kirim WA: ${res.reason}`, 'error');
+      }
+    }
+
+    function renderMasterDataView() {
+      // 1. Render Master Teknisi Table
+      const tekList = loadMasterTeknisiList();
+      setTextById('masterTeknisiCountBadge', `${fmtNum(tekList.length)} Teknisi`);
+      const tekTbody = document.getElementById('masterTeknisiTbody');
+      if (tekTbody) {
+        tekTbody.innerHTML = tekList.length ? tekList.map(tk => `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-extrabold text-slate-900">${escapeHtml(tk.nama)}</td>
+            <td class="p-2.5 font-mono text-xs ${tk.phone ? 'text-emerald-700 font-bold' : 'text-rose-500 italic'}">
+              ${tk.phone ? `+${escapeHtml(tk.phone)}` : 'Belum ada nomor WA'}
+            </td>
+            <td class="p-2.5 text-right space-x-1">
+              <button type="button" onclick="editMasterTeknisiRow('${escapeHtml(tk.nama)}', '${escapeHtml(tk.phone)}')" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold text-[11px]">
+                Edit HP
+              </button>
+              <button type="button" onclick="deleteMasterTeknisiRow('${escapeHtml(tk.nama)}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">
+                Hapus
+              </button>
+            </td>
+          </tr>
+        `).join('') : `<tr><td colspan="3" class="p-4 text-center text-slate-400">Belum ada master teknisi</td></tr>`;
+      }
+
+      // 2. Render WA Blast Form Values
+      const waCfg = loadWaBlastConfig();
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      const enEl = document.getElementById('cfgWaEnabled');
+      if (enEl) enEl.checked = Boolean(waCfg.enabled);
+      setVal('cfgWaProvider', waCfg.provider || 'STARSENDER');
+      setVal('cfgWaEndpoint', waCfg.endpointUrl || '');
+      setVal('cfgWaApiKey', waCfg.apiKey || '');
+      setVal('cfgWaDeviceKey', waCfg.deviceKey || '');
+      setVal('cfgWaTemplate', waCfg.template || APP_CONFIG.WA_BLAST_DEFAULT.template);
+
+      // 3. Render Master Categories Grid
+      renderMasterCategoryItemsGrid();
+    }
+
+    function renderMasterCategoryItemsGrid() {
+      const group = document.getElementById('masterCategoryGroupSelect')?.value || 'GANGGUAN';
+      const cats = loadMasterCategories();
+      const items = cats[group] || [];
+      const grid = document.getElementById('masterCategoryItemsGrid');
+      if (!grid) return;
+
+      grid.innerHTML = items.length ? items.map((item, idx) => `
+        <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-slate-800 truncate" title="${escapeHtml(item)}">${escapeHtml(item)}</span>
+          <button type="button" onclick="deleteMasterCategoryItem('${escapeHtml(group)}', ${idx})" class="shrink-0 text-rose-600 hover:text-rose-800 font-black px-1.5" title="Hapus item">
+            ✕
+          </button>
+        </div>
+      `).join('') : `<div class="col-span-full text-center text-xs text-slate-400 py-4">Belum ada item di kategori ini.</div>`;
+    }
+
+    function editMasterTeknisiRow(nama, phone) {
+      const nInput = document.getElementById('inputMasterTekNama');
+      const pInput = document.getElementById('inputMasterTekPhone');
+      if (nInput) nInput.value = nama;
+      if (pInput) {
+        pInput.value = phone;
+        pInput.focus();
+      }
+      showToast(`Silakan perbarui nomor WA untuk ${nama} lalu klik Simpan.`, 'info');
+    }
+
+    function deleteMasterTeknisiRow(nama) {
+      if (!confirm(`Hapus teknisi ${nama} dari Master Data?`)) return;
+      const list = loadMasterTeknisiList().filter(t => t.nama !== nama);
+      saveMasterTeknisiList(list);
+      renderMasterDataView();
+      showToast(`Teknisi ${nama} dihapus dari Master Data.`, 'success');
+    }
+
+    function deleteMasterCategoryItem(group, index) {
+      const cats = loadMasterCategories();
+      if (!Array.isArray(cats[group])) return;
+      cats[group].splice(index, 1);
+      saveMasterCategories(cats);
+      renderMasterCategoryItemsGrid();
+      showToast('Item kategori berhasil dihapus.', 'success');
     }
 
     // ==================== DATE & NORMALIZATION HELPERS ====================
@@ -1144,12 +1658,15 @@
 
     // ==================== MASTER DROPDOWN HELPERS ====================
     function getMasterListsFromTickets() {
-      const areaSet = new Set(APP_CONFIG.MASTER_AREA || []);
-      const tekSet = new Set(APP_CONFIG.MASTER_TEKNISI || []);
-      const rcGangguanSet = new Set(APP_CONFIG.MASTER_ROOT_CAUSE_GANGGUAN || []);
-      const psbSet = new Set(APP_CONFIG.MASTER_INDIKATOR_PSB || []);
-      const dismantleSet = new Set(APP_CONFIG.MASTER_INDIKATOR_DISMANTLE || []);
-      const hotspotSet = new Set(APP_CONFIG.MASTER_HOTSPOT_POINTS || []);
+      const storedCats = loadMasterCategories();
+      const storedTeks = loadMasterTeknisiList();
+
+      const areaSet = new Set(storedCats.AREA || []);
+      const tekSet = new Set(storedTeks.map(t => t.nama));
+      const rcGangguanSet = new Set(storedCats.GANGGUAN || []);
+      const psbSet = new Set(storedCats.PSB || []);
+      const dismantleSet = new Set(storedCats.DISMANTLE || []);
+      const hotspotSet = new Set(storedCats.HOTSPOT || []);
 
       rawTickets.forEach(t => {
         if (t.area && t.area !== 'AREA BELUM DIISI') areaSet.add(t.area);
@@ -1173,7 +1690,7 @@
       };
     }
 
-    function populateMasterDropdown(selectEl, customInputEl, options, placeholderText, selectedValue = '') {
+    function populateMasterDropdown(selectEl, customInputEl, options, placeholderText, selectedValue = '', onChangeExtra = null) {
       if (!selectEl) return;
       const cleanSelected = String(selectedValue || '').trim().toUpperCase();
       selectEl.innerHTML = '';
@@ -1221,7 +1738,26 @@
             customInputEl.classList.add('hidden');
             customInputEl.value = '';
           }
+          if (typeof onChangeExtra === 'function') onChangeExtra(selectEl.value);
         };
+      }
+    }
+
+    function updateTeknisiPhoneHint(prefix, tekName) {
+      const hintEl = document.getElementById(`${prefix}TeknisiPhoneHint`);
+      if (!hintEl) return;
+      const clean = String(tekName || '').trim().toUpperCase();
+      if (!clean || clean === '__CUSTOM__' || clean === 'BELUM DITUGASKAN') {
+        hintEl.textContent = '';
+        return;
+      }
+      const phone = getTeknisiPhoneByName(clean);
+      if (phone) {
+        hintEl.className = 'mt-1 text-[10px] font-bold text-emerald-700';
+        hintEl.textContent = `📲 WA Teknisi: +${phone}`;
+      } else {
+        hintEl.className = 'mt-1 text-[10px] font-semibold text-amber-700';
+        hintEl.textContent = `⚠️ No. WA ${clean} belum diisi (atur di Tab Master Data)`;
       }
     }
 
@@ -1448,9 +1984,7 @@
             return JSON.parse(text);
           }
         }
-      } catch (_) {
-        // Fallback ke JSONP jika CORS fetch diblokir
-      }
+      } catch (_) {}
       return await requestGasJsonp(paramsObj);
     }
 
@@ -1841,7 +2375,7 @@
       setTextById('kpiAvgCablePsb', `${fmtNum(avgCablePsb)} M/PSB`);
       setTextById('kpiHasbelEst', `${hasbelTotal} Hasbel`);
 
-      // ==================== ROW 2: MATERIAL & PSB REGULER VS HOTSPOT ====================
+      // ROW 2: MATERIAL & PSB REGULER VS HOTSPOT
       const psbHotspot = psbList.filter(t => Boolean(extractHotspotPoint(t)));
       const psbReguler = psbList.filter(t => !extractHotspotPoint(t));
 
@@ -1876,7 +2410,7 @@
       setTextById('matHasbel30d', `${fmtNum(rolls30d)} Roll`);
       setTextById('stockForecastBadge', `Estimasi Kebutuhan 30 Hari: ${fmtNum(rolls30d)} Roll Hasbel (${fmtNum(cable30d)} M)`);
 
-      // ==================== ROW 3: ANTI-GIGO AUDIT COUNTS ====================
+      // ROW 3: ANTI-GIGO AUDIT COUNTS
       const psbZeroList = list.filter(t => t.jenis === 'PSB' && t.status === 'SELESAI' && t.material_kabel_dc === 0);
       const outlierCableList = list.filter(t => t.material_kabel_dc > 300);
       const incompleteList = list.filter(t => !t.hasValidDate || t.area === 'AREA BELUM DIISI' || !t.root_cause);
@@ -1910,7 +2444,7 @@
         renderAnomalyDetailPanel(activeAnomalyFilter);
       }
 
-      // ==================== ROW 5: AGING TICKETS & MONTHLY PSB GROWTH ====================
+      // ROW 5: AGING TICKETS & MONTHLY PSB GROWTH
       setTextById('badgeOverdueTotal', `${fmtNum(overdueTickets.length)} Overdue`);
       const agingTbody = document.getElementById('agingTicketsTbody');
       if (agingTbody) {
@@ -1980,7 +2514,7 @@
         }
       }
 
-      // ==================== ROW 6: TITIK SEBARAN HOTSPOT ====================
+      // ROW 6: TITIK SEBARAN HOTSPOT
       const hsMap = new Map();
       psbHotspot.forEach(t => {
         const pt = extractHotspotPoint(t) || 'TITIK SEBARAN HOTSPOT';
@@ -2011,7 +2545,7 @@
         }
       }
 
-      // ==================== ROW 7: TECHNICIAN SCORECARD & AREA HEALTH ====================
+      // ROW 7: TECHNICIAN SCORECARD & AREA HEALTH
       const tekMap = new Map();
       list.forEach(t => {
         const tk = t.penugasan_kepada;
@@ -2093,7 +2627,7 @@
         }).join('') : `<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada data area</td></tr>`;
       }
 
-      // ==================== ROW 8: PEAK HOURS, SLA PRIORITAS & ADMIN CS ====================
+      // ROW 8: PEAK HOURS, SLA PRIORITAS & ADMIN CS
       const hourCounts = new Array(24).fill(0);
       const dowCounts = new Array(7).fill(0);
       list.forEach(t => {
@@ -2307,28 +2841,40 @@
       `).join('');
     }
 
-    // ==================== OPERATIONAL TICKET CARD & LIST + NUMBERED PAGINATION ====================
+    // ==================== MAIN TAB NAVIGATION & OPERATIONAL TICKET CARD/LIST ====================
     function switchMainTab(tabName) {
       const viewOverview = document.getElementById('viewExecutiveOverview');
       const viewOp = document.getElementById('viewOperationalTickets');
+      const viewMaster = document.getElementById('viewMasterData');
+      const filterBar = document.getElementById('globalFilterBar');
+
       const btnOv = document.getElementById('tabBtnOverview');
       const btnOp = document.getElementById('tabBtnOperational');
+      const btnMs = document.getElementById('tabBtnMasterData');
+
+      [viewOverview, viewOp, viewMaster].forEach(v => v?.classList.add('hidden'));
+      [btnOv, btnOp, btnMs].forEach(b => {
+        b?.classList.remove('bg-sky-600', 'text-white', 'shadow-sm');
+        b?.classList.add('text-slate-300');
+      });
 
       if (tabName === 'operational') {
-        viewOverview?.classList.add('hidden');
         viewOp?.classList.remove('hidden');
-        btnOp?.classList.add('bg-sky-600', 'text-white');
+        filterBar?.classList.remove('hidden');
+        btnOp?.classList.add('bg-sky-600', 'text-white', 'shadow-sm');
         btnOp?.classList.remove('text-slate-300');
-        btnOv?.classList.remove('bg-sky-600', 'text-white');
-        btnOv?.classList.add('text-slate-300');
         renderTicketTablePage();
+      } else if (tabName === 'master') {
+        viewMaster?.classList.remove('hidden');
+        filterBar?.classList.add('hidden');
+        btnMs?.classList.add('bg-sky-600', 'text-white', 'shadow-sm');
+        btnMs?.classList.remove('text-slate-300');
+        renderMasterDataView();
       } else {
-        viewOp?.classList.add('hidden');
         viewOverview?.classList.remove('hidden');
-        btnOv?.classList.add('bg-sky-600', 'text-white');
+        filterBar?.classList.remove('hidden');
+        btnOv?.classList.add('bg-sky-600', 'text-white', 'shadow-sm');
         btnOv?.classList.remove('text-slate-300');
-        btnOp?.classList.remove('bg-sky-600', 'text-white');
-        btnOp?.classList.add('text-slate-300');
       }
     }
 
@@ -2416,7 +2962,7 @@
       const fromNum = tableFilteredTickets.length ? startIdx + 1 : 0;
       const toNum = startIdx + pageItems.length;
 
-      setTextById('tablePaginationInfo', `Menampilkan ${fmtNum(fromNum)}–${fmtNum(toNum)} dari ${fmtNum(tableFilteredTickets.length)} tiket (9/halaman)`);
+      setTextById('tablePaginationInfo', `Menampilkan ${fmtNum(fromNum)}–${fmtNum(toNum)} dari ${fmtNum(tableFilteredTickets.length)} tiket (${PAGE_SIZE}/halaman)`);
       setTextById('pageIndicatorText', `Halaman ${currentPage} dari ${totalPages}`);
       renderPaginationNumbers(totalPages);
 
@@ -2438,7 +2984,7 @@
         return;
       }
 
-      // 1. RENDER CARD GRID (9 CARDS = 3x3)
+      // 1. RENDER CARD GRID (4 CARDS PER ROW x 3 ROWS = 12 CARDS)
       if (cardGrid) {
         cardGrid.innerHTML = pageItems.map(t => {
           const statusBadge = t.status === 'SELESAI'
@@ -2460,42 +3006,47 @@
           const isOverdue = t.status !== 'SELESAI' && t.agingHours > 24;
 
           return `
-            <article class="rounded-2xl border ${cardBorder} bg-slate-50/60 hover:bg-white hover:shadow-md transition p-4 flex flex-col justify-between space-y-3">
+            <article class="rounded-2xl border ${cardBorder} bg-slate-50/60 hover:bg-white hover:shadow-md transition p-3.5 flex flex-col justify-between space-y-2.5">
               <div class="space-y-2">
-                <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start justify-between gap-1.5">
                   <div class="min-w-0">
-                    <div class="flex items-center gap-1.5 flex-wrap">
-                      <span class="font-mono text-xs font-extrabold text-slate-900">${escapeHtml(t.id_tiket)}</span>
-                      <span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${jenisBadge}">${escapeHtml(t.jenis)}</span>
+                    <div class="flex items-center gap-1 flex-wrap">
+                      <span class="font-mono text-[11px] font-extrabold text-slate-900 truncate">${escapeHtml(t.id_tiket)}</span>
+                      <span class="px-1.5 py-0.5 rounded-full border text-[9px] font-extrabold ${jenisBadge}">${escapeHtml(t.jenis)}</span>
                       ${isOverdue ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-black">OVERDUE ${Math.round(t.agingHours)}j</span>` : ''}
                     </div>
-                    <h4 class="text-sm font-extrabold text-slate-900 mt-1 truncate" title="${escapeHtml(t.nama_pelanggan)}">${escapeHtml(t.nama_pelanggan)}</h4>
-                    <p class="text-[11px] text-slate-500">${escapeHtml(t.id_pelanggan)} • <span class="font-bold text-slate-700">${escapeHtml(t.area)}</span></p>
+                    <h4 class="text-xs sm:text-sm font-extrabold text-slate-900 mt-1 truncate" title="${escapeHtml(t.nama_pelanggan)}">${escapeHtml(t.nama_pelanggan)}</h4>
+                    <p class="text-[11px] text-slate-500 truncate">${escapeHtml(t.id_pelanggan)} • <span class="font-bold text-slate-700">${escapeHtml(t.area)}</span></p>
                   </div>
-                  <span class="shrink-0 px-2.5 py-0.5 rounded-full border text-[10px] font-extrabold ${statusBadge}">${escapeHtml(t.status)}</span>
+                  <span class="shrink-0 px-2 py-0.5 rounded-full border text-[9px] font-extrabold ${statusBadge}">${escapeHtml(t.status)}</span>
                 </div>
 
-                <div class="p-2.5 rounded-xl bg-white border border-slate-200/80 space-y-1">
-                  <div class="text-[11px] font-extrabold text-slate-800">${escapeHtml(t.root_cause || 'Indikator belum diisi')}</div>
-                  ${hs ? `<div class="text-[10px] font-bold text-cyan-700">📡 ${escapeHtml(hs)}</div>` : ''}
-                  <p class="text-xs text-slate-600 line-clamp-2">${escapeHtml(t.keluhan_pelanggan || '-')}</p>
+                <div class="p-2 rounded-xl bg-white border border-slate-200/80 space-y-1">
+                  <div class="text-[11px] font-extrabold text-slate-800 line-clamp-1" title="${escapeHtml(t.root_cause || 'Indikator belum diisi')}">${escapeHtml(t.root_cause || 'Indikator belum diisi')}</div>
+                  ${hs ? `<div class="text-[10px] font-bold text-cyan-700 truncate">📡 ${escapeHtml(hs)}</div>` : ''}
+                  <p class="text-[11px] text-slate-600 line-clamp-2">${escapeHtml(t.keluhan_pelanggan || '-')}</p>
                   ${t.keterangan ? `<p class="text-[10px] text-slate-500 italic line-clamp-1">Catatan: ${escapeHtml(t.keterangan)}</p>` : ''}
                 </div>
               </div>
 
               <div class="pt-2 border-t border-slate-200/80 space-y-2">
-                <div class="flex items-center justify-between text-[11px]">
-                  <span class="font-bold text-slate-700">👷 ${escapeHtml(t.penugasan_kepada)}</span>
-                  <span class="font-extrabold text-sky-700">📏 ${fmtNum(t.material_kabel_dc)} M</span>
+                <div class="flex items-center justify-between text-[11px] gap-1">
+                  <span class="font-bold text-slate-700 truncate">👷 ${escapeHtml(t.penugasan_kepada)}</span>
+                  <span class="shrink-0 font-extrabold text-sky-700">📏 ${fmtNum(t.material_kabel_dc)} M</span>
                 </div>
-                <div class="flex items-center justify-between gap-2">
-                  <div class="text-[10px] text-slate-500">
-                    <div>🕒 ${t.dtLapor ? formatDisplayDateTime(t.dtLapor) : escapeHtml(t.waktu_lapor || '-')}</div>
-                    ${t.dtSelesai ? `<div class="text-emerald-700 font-semibold">✅ ${formatDisplayDateTime(t.dtSelesai)}</div>` : ''}
+                <div class="flex items-center justify-between gap-1">
+                  <div class="text-[10px] text-slate-500 min-w-0">
+                    <div class="truncate">🕒 ${t.dtLapor ? formatDisplayDateTime(t.dtLapor) : escapeHtml(t.waktu_lapor || '-')}</div>
+                    ${t.dtSelesai ? `<div class="text-emerald-700 font-semibold truncate">✅ ${formatDisplayDateTime(t.dtSelesai)}</div>` : ''}
                   </div>
-                  <button type="button" onclick="openEditModal('${escapeHtml(t.id_tiket)}')" class="shrink-0 px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold shadow-xs transition">
-                    Edit / Update
-                  </button>
+                  <div class="shrink-0 flex items-center gap-1">
+                    <button type="button" onclick="sendWaToTicketTechnician('${escapeHtml(t.id_tiket)}')" title="Kirim tugas ke WA Teknisi" class="px-2 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold shadow-xs transition">
+                      📲 WA
+                    </button>
+                    <button type="button" onclick="openEditModal('${escapeHtml(t.id_tiket)}')" class="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-extrabold shadow-xs transition">
+                      Edit
+                    </button>
+                  </div>
                 </div>
               </div>
             </article>
@@ -2545,9 +3096,12 @@
                 <span class="inline-block px-2.5 py-0.5 rounded-full border text-[10px] font-extrabold ${statusBadge}">${escapeHtml(t.status)}</span>
                 ${t.dtSelesai ? `<div class="text-[10px] text-emerald-700 mt-1">✅ ${formatDisplayDateTime(t.dtSelesai)}</div>` : ''}
               </td>
-              <td class="p-2.5 text-right no-print">
+              <td class="p-2.5 text-right no-print space-x-1">
+                <button type="button" onclick="sendWaToTicketTechnician('${escapeHtml(t.id_tiket)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition">
+                  📲 WA
+                </button>
                 <button type="button" onclick="openEditModal('${escapeHtml(t.id_tiket)}')" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-xs transition">
-                  Edit / Update
+                  Edit
                 </button>
               </td>
             </tr>
@@ -2572,11 +3126,18 @@
         document.getElementById('createTeknisiSelect'),
         document.getElementById('createTeknisiCustom'),
         masters.teknisi,
-        '-- Belum Ditugaskan --'
+        '-- Belum Ditugaskan --',
+        '',
+        (val) => updateTeknisiPhoneHint('create', val)
       );
+      updateTeknisiPhoneHint('create', '');
+
       const defaultJenis = document.getElementById('createJenisTiket')?.value || 'GANGGUAN';
       syncIndicatorDropdownForJenis('create', defaultJenis, '');
       syncHotspotVisibility('create', defaultJenis, '');
+
+      const sendWaChk = document.getElementById('createSendWaCheck');
+      if (sendWaChk) sendWaChk.checked = Boolean(loadWaBlastConfig().enabled);
 
       const now = new Date();
       const pad = (n) => String(n).padStart(2, '0');
@@ -2633,6 +3194,7 @@
       const isHotspotIndicator = jenis === 'PSB' && (rootCause.includes('HOTSPOT') || Boolean(hotspotPoint));
       const resolvedHotspot = hotspotPoint || (isHotspotIndicator ? (areaRaw || 'TITIK SEBARAN HOTSPOT') : '');
       const kabel = Math.max(0, Number(document.getElementById('createKabel')?.value) || 0);
+      const shouldSendWa = Boolean(document.getElementById('createSendWaCheck')?.checked);
       let keterangan = String(document.getElementById('createKeterangan')?.value || '').trim();
 
       if (resolvedHotspot) {
@@ -2698,6 +3260,19 @@
         savePendingEditLocal(newRecord);
         showToast(`⚠️ Tersimpan di Supabase, cek sync Google Sheet: ${err.message || err}`, 'warning');
       }
+
+      if (shouldSendWa && newRecord.penugasan_kepada && newRecord.penugasan_kepada !== 'BELUM DITUGASKAN') {
+        const phone = getTeknisiPhoneByName(newRecord.penugasan_kepada);
+        if (phone) {
+          const msg = formatTicketWaMessage(newRecord);
+          const waRes = await sendWaBlastMessage(phone, msg, false);
+          if (waRes.ok) {
+            showToast(`📲 Notifikasi WA dikirim ke ${newRecord.penugasan_kepada} (+${phone})!`, 'success');
+          }
+        } else {
+          showToast(`⚠️ Nomor WA teknisi ${newRecord.penugasan_kepada} belum diisi di Master Data.`, 'warning');
+        }
+      }
     }
 
     function openEditModal(idTiket) {
@@ -2714,8 +3289,11 @@
         document.getElementById('editTeknisiCustom'),
         masters.teknisi,
         '-- Belum Ditugaskan --',
-        target.penugasan_kepada
+        target.penugasan_kepada,
+        (val) => updateTeknisiPhoneHint('edit', val)
       );
+      updateTeknisiPhoneHint('edit', target.penugasan_kepada);
+
       populateMasterDropdown(
         document.getElementById('editAreaSelect'),
         document.getElementById('editAreaCustom'),
@@ -2736,6 +3314,9 @@
       setVal('editKabel', target.material_kabel_dc || 0);
       setVal('editKeterangan', target.keterangan || '');
       setVal('editAdminPin', '');
+
+      const editWaChk = document.getElementById('editSendWaCheck');
+      if (editWaChk) editWaChk.checked = false;
 
       const pinBox = document.getElementById('editPinContainer');
       const pinInput = document.getElementById('editAdminPin');
@@ -2780,6 +3361,7 @@
       const isEditHotspotIndicator = newJenis === 'PSB' && (newRootCause.includes('HOTSPOT') || Boolean(newHotspot));
       const resolvedEditHotspot = newHotspot || (isEditHotspotIndicator ? (newArea !== 'AREA BELUM DIISI' ? newArea : 'TITIK SEBARAN HOTSPOT') : '');
       const newKabel = Math.max(0, Number(document.getElementById('editKabel')?.value) || 0);
+      const shouldSendWa = Boolean(document.getElementById('editSendWaCheck')?.checked);
       let newKeterangan = String(document.getElementById('editKeterangan')?.value || '').trim();
 
       newKeterangan = newKeterangan.replace(/\[HOTSPOT:\s*[^\]]+\]/gi, '').trim();
@@ -2838,6 +3420,10 @@
         savePendingEditLocal(updated);
         showToast(`⚠️ Ter-update di Supabase, cek sync Google Sheet: ${err.message || err}`, 'warning');
       }
+
+      if (shouldSendWa && updated.penugasan_kepada && updated.penugasan_kepada !== 'BELUM DITUGASKAN') {
+        await sendWaToTicketTechnician(updated.id_tiket);
+      }
     }
 
     async function confirmDeleteTicket() {
@@ -2885,9 +3471,80 @@
       on('btnExportSheet', 'click', exportToGoogleSheetTemplate);
       on('tabBtnOverview', 'click', () => switchMainTab('overview'));
       on('tabBtnOperational', 'click', () => switchMainTab('operational'));
+      on('tabBtnMasterData', 'click', () => switchMainTab('master'));
       on('btnBackToOverview', 'click', () => switchMainTab('overview'));
+      on('btnBackFromMasterToOverview', 'click', () => switchMainTab('overview'));
       on('btnViewModeCard', 'click', () => setTicketViewMode('card'));
       on('btnViewModeList', 'click', () => setTicketViewMode('list'));
+
+      // Master Data Teknisi Form
+      on('formAddOrUpdateTeknisi', 'submit', (e) => {
+        e.preventDefault();
+        const nama = String(document.getElementById('inputMasterTekNama')?.value || '').trim().toUpperCase();
+        const phone = normalizeIndoPhone(document.getElementById('inputMasterTekPhone')?.value || '');
+        if (!nama) return;
+
+        const list = loadMasterTeknisiList();
+        const existingIdx = list.findIndex(t => t.nama === nama);
+        if (existingIdx !== -1) {
+          list[existingIdx].phone = phone;
+        } else {
+          list.push({ nama, phone });
+        }
+        saveMasterTeknisiList(list);
+        document.getElementById('formAddOrUpdateTeknisi')?.reset();
+        renderMasterDataView();
+        showToast(`✅ Data teknisi ${nama} (${phone ? '+' + phone : 'tanpa nomor'}) berhasil disimpan!`, 'success');
+      });
+
+      // WA Blast Config Form & Test Button
+      on('formWaBlastConfig', 'submit', (e) => {
+        e.preventDefault();
+        const cfg = {
+          enabled: Boolean(document.getElementById('cfgWaEnabled')?.checked),
+          provider: String(document.getElementById('cfgWaProvider')?.value || 'STARSENDER'),
+          endpointUrl: String(document.getElementById('cfgWaEndpoint')?.value || '').trim(),
+          apiKey: String(document.getElementById('cfgWaApiKey')?.value || '').trim(),
+          deviceKey: String(document.getElementById('cfgWaDeviceKey')?.value || '').trim(),
+          template: String(document.getElementById('cfgWaTemplate')?.value || APP_CONFIG.WA_BLAST_DEFAULT.template)
+        };
+        saveWaBlastConfig(cfg);
+        showToast('✅ Konfigurasi WA Blast berhasil disimpan!', 'success');
+      });
+
+      on('btnTestWaBlast', 'click', async () => {
+        const testPhone = normalizeIndoPhone(document.getElementById('testWaPhoneInput')?.value || '');
+        if (!testPhone) {
+          showToast('Masukkan nomor WhatsApp uji coba terlebih dahulu.', 'warning');
+          return;
+        }
+        const sampleMsg = '✅ *TES KONEKSI WA BLAST — RAJASA NETWORK*\nIntegrasi notifikasi penugasan tiket teknisi siap digunakan.';
+        const res = await sendWaBlastMessage(testPhone, sampleMsg, false);
+        if (res.ok) {
+          showToast(`📲 Pesan uji coba dikirim ke +${testPhone} (${res.mode})!`, 'success');
+        } else {
+          showToast(`❌ Gagal uji kirim WA: ${res.reason}`, 'error');
+        }
+      });
+
+      // Master Category Items Form
+      on('masterCategoryGroupSelect', 'change', renderMasterCategoryItemsGrid);
+      on('formAddMasterCategoryItem', 'submit', (e) => {
+        e.preventDefault();
+        const group = document.getElementById('masterCategoryGroupSelect')?.value || 'GANGGUAN';
+        const val = String(document.getElementById('inputNewMasterCategoryItem')?.value || '').trim().toUpperCase();
+        if (!val) return;
+        const cats = loadMasterCategories();
+        if (!Array.isArray(cats[group])) cats[group] = [];
+        if (!cats[group].includes(val)) {
+          cats[group].push(val);
+          saveMasterCategories(cats);
+        }
+        const inp = document.getElementById('inputNewMasterCategoryItem');
+        if (inp) inp.value = '';
+        renderMasterCategoryItemsGrid();
+        showToast(`✅ "${val}" ditambahkan ke Master Data!`, 'success');
+      });
 
       on('filterPeriode', 'change', () => { currentPage = 1; applyFiltersAndCompute(); });
       on('filterArea', 'change', () => { currentPage = 1; applyFiltersAndCompute(); });
