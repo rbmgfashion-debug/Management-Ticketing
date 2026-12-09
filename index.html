@@ -12,10 +12,10 @@
   <script>
     const APP_CONFIG = {
       // 1. KONFIGURASI SUPABASE (Wajib diisi untuk operasional lintas perangkat)
-      SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
+SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30',
       SUPABASE_TABLE: 'tickets',
-      SUPABASE_CUSTOMERS_TABLE: 'customers',
+SUPABASE_CUSTOMERS_TABLE: 'customers',
 
 
       // 2. KONFIGURASI GOOGLE APPS SCRIPT (/exec) UNTUK SINKRONISASI & BACKUP SHEET
@@ -117,43 +117,35 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
   </script>
   <style>
     :root {
-      --nebula-bg: #070514;
-      --nebula-card: rgba(20, 16, 48, 0.72);
-      --nebula-card-solid: #130f30;
-      --nebula-border: rgba(139, 92, 246, 0.24);
-      --nebula-border-hover: rgba(167, 139, 250, 0.55);
-      --nebula-glow: 0 18px 45px -12px rgba(88, 28, 135, 0.45), 0 4px 16px rgba(0, 0, 0, 0.45);
+      --nebula-bg: #090a0f;
+      --nebula-card: rgba(18, 20, 30, 0.86);
+      --nebula-card-elevated: rgba(25, 28, 42, 0.92);
+      --nebula-border: rgba(255, 255, 255, 0.09);
+      --nebula-border-hover: rgba(129, 140, 248, 0.42);
+      --nebula-glow: 0 12px 32px -12px rgba(0, 0, 0, 0.72);
+      --label-primary: #f8fafc;
+      --label-secondary: #cbd5e1;
+      --label-caption: #94a3b8;
+      --accent-primary: #6366f1;
     }
 
     body {
       font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      color: #f1f5f9 !important;
+      color: var(--label-primary) !important;
       background-color: var(--nebula-bg) !important;
       background-image:
-        radial-gradient(circle at 86% 18%, rgba(168, 85, 247, 0.34) 0%, rgba(79, 70, 229, 0.14) 26%, transparent 54%),
-        radial-gradient(circle at 14% 78%, rgba(56, 189, 248, 0.20) 0%, rgba(124, 58, 237, 0.12) 32%, transparent 60%),
-        radial-gradient(1.5px 1.5px at 8% 12%, rgba(255,255,255,0.85) 50%, transparent 100%),
-        radial-gradient(1px 1px at 18% 28%, rgba(196,181,253,0.75) 50%, transparent 100%),
-        radial-gradient(2px 2px at 29% 16%, rgba(125,211,252,0.85) 50%, transparent 100%),
-        radial-gradient(1px 1px at 42% 9%, rgba(255,255,255,0.7) 50%, transparent 100%),
-        radial-gradient(1.5px 1.5px at 57% 22%, rgba(233,213,255,0.85) 50%, transparent 100%),
-        radial-gradient(1px 1px at 69% 11%, rgba(255,255,255,0.75) 50%, transparent 100%),
-        radial-gradient(2px 2px at 81% 31%, rgba(165,243,252,0.8) 50%, transparent 100%),
-        radial-gradient(1px 1px at 93% 19%, rgba(255,255,255,0.8) 50%, transparent 100%),
-        radial-gradient(1.5px 1.5px at 12% 54%, rgba(255,255,255,0.65) 50%, transparent 100%),
-        radial-gradient(1px 1px at 36% 64%, rgba(196,181,253,0.65) 50%, transparent 100%),
-        radial-gradient(1.5px 1.5px at 64% 72%, rgba(125,211,252,0.65) 50%, transparent 100%),
-        radial-gradient(1px 1px at 88% 82%, rgba(255,255,255,0.7) 50%, transparent 100%),
-        linear-gradient(160deg, #060412 0%, #0d0926 48%, #150c36 100%) !important;
+        radial-gradient(ellipse 80% 50% at 50% -15%, rgba(99, 102, 241, 0.16), transparent 65%),
+        radial-gradient(circle at 88% 12%, rgba(139, 92, 246, 0.10), transparent 45%),
+        linear-gradient(180deg, #090a0f 0%, #0d0f17 100%) !important;
       background-attachment: fixed;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.011em;
     }
 
     .font-mono {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
     }
 
-    /* Cosmic Nebula Frosted Glass Cards & Surfaces */
+    /* Modern 2026 Crisp Surface Cards (Linear / Raycast Style) */
     main section,
     main > div > section,
     #viewExecutiveOverview > section > div,
@@ -161,57 +153,45 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
     #createTicketModal > div,
     #editTicketModal > div {
       background: var(--nebula-card) !important;
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       border-color: var(--nebula-border) !important;
       box-shadow: var(--nebula-glow);
-      color: #f1f5f9;
+      color: var(--label-primary);
     }
 
-    /* Adapt Light Utility Surfaces into Deep Nebula Glass */
+    /* Clean Nested Containers */
     .bg-white,
     .bg-white\/95 {
-      background-color: rgba(20, 16, 48, 0.78) !important;
-      backdrop-filter: blur(18px);
-      color: #f1f5f9 !important;
+      background-color: var(--nebula-card) !important;
+      backdrop-filter: blur(20px);
+      color: var(--label-primary) !important;
     }
     .bg-slate-50,
     .bg-slate-50\/60,
     .bg-slate-50\/70,
     .bg-slate-100,
-    .bg-slate-200\/80 {
-      background-color: rgba(30, 24, 68, 0.62) !important;
-      border-color: rgba(139, 92, 246, 0.22) !important;
-      color: #e2e8f0 !important;
-    }
+    .bg-slate-200\/80,
     .bg-emerald-50\/70,
     .bg-emerald-50\/80,
-    .bg-emerald-50 {
-      background-color: rgba(6, 78, 59, 0.34) !important;
-      border-color: rgba(52, 211, 153, 0.32) !important;
-    }
+    .bg-emerald-50,
     .bg-cyan-50\/70,
     .bg-cyan-50\/60,
     .bg-cyan-50\/80,
-    .bg-cyan-50\/50 {
-      background-color: rgba(14, 116, 144, 0.30) !important;
-      border-color: rgba(34, 211, 238, 0.32) !important;
-    }
+    .bg-cyan-50\/50,
     .bg-rose-50\/70,
     .bg-rose-50\/60,
-    .bg-rose-50 {
-      background-color: rgba(136, 19, 55, 0.32) !important;
-      border-color: rgba(251, 113, 133, 0.32) !important;
-    }
+    .bg-rose-50,
     .bg-amber-50\/60,
     .bg-orange-50\/60,
     .bg-purple-50\/60,
     .bg-indigo-50\/60 {
-      background-color: rgba(67, 56, 202, 0.28) !important;
-      border-color: rgba(167, 139, 250, 0.32) !important;
+      background-color: var(--nebula-card-elevated) !important;
+      border-color: rgba(255, 255, 255, 0.07) !important;
+      color: var(--label-primary) !important;
     }
 
-    /* High-Contrast Nebula Typography Overrides */
+    /* Refined Label & Caption Contrast Hierarchy (Dark Mode) */
     .text-slate-900,
     .text-slate-800 {
       color: #f8fafc !important;
@@ -224,31 +204,55 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
     .text-slate-400 {
       color: #94a3b8 !important;
     }
-    .text-emerald-900, .text-emerald-800, .text-emerald-700 { color: #6ee7b7 !important; }
-    .text-cyan-950, .text-cyan-900, .text-cyan-800, .text-cyan-700 { color: #67e8f9 !important; }
-    .text-rose-900, .text-rose-800, .text-rose-700 { color: #fda4af !important; }
-    .text-amber-900, .text-amber-800 { color: #fcd34d !important; }
-    .text-orange-900, .text-orange-800 { color: #fdba74 !important; }
-    .text-purple-900, .text-purple-800, .text-indigo-900, .text-indigo-800, .text-indigo-700 { color: #c4b5fd !important; }
+
+    /* Crisp Semantic Labels (High Readability, Zero Muddy Pastels) */
+    .text-emerald-900, .text-emerald-800, .text-emerald-700 { color: #34d399 !important; }
+    .text-cyan-950, .text-cyan-900, .text-cyan-800, .text-cyan-700 { color: #38bdf8 !important; }
+    .text-rose-900, .text-rose-800, .text-rose-700 { color: #fb7185 !important; }
+    .text-amber-900, .text-amber-800 { color: #fbbf24 !important; }
+    .text-orange-900, .text-orange-800 { color: #fb923c !important; }
+    .text-purple-900, .text-purple-800, .text-indigo-900, .text-indigo-800, .text-indigo-700 { color: #a5b4fc !important; }
     .text-sky-900, .text-sky-800, .text-sky-700 { color: #7dd3fc !important; }
 
-    /* Borders & Dividers */
+    /* High-Legibility Status & Counter Pills in Dark Mode */
+    .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.16) !important; border: 1px solid rgba(52, 211, 153, 0.30); }
+    .bg-rose-100, .bg-rose-200 { background-color: rgba(244, 63, 94, 0.16) !important; border: 1px solid rgba(251, 113, 133, 0.30); }
+    .bg-amber-100, .bg-amber-200 { background-color: rgba(245, 158, 11, 0.16) !important; border: 1px solid rgba(251, 191, 36, 0.30); }
+    .bg-orange-200 { background-color: rgba(249, 115, 22, 0.16) !important; border: 1px solid rgba(251, 146, 60, 0.30); }
+    .bg-purple-200, .bg-indigo-50 { background-color: rgba(99, 102, 241, 0.16) !important; border: 1px solid rgba(165, 180, 252, 0.30); }
+    .bg-cyan-100, .bg-sky-100, .bg-sky-50 { background-color: rgba(14, 165, 233, 0.16) !important; border: 1px solid rgba(56, 189, 248, 0.30); }
+
+    /* Form Labels & Micro-Captions */
+    form label {
+      color: #cbd5e1 !important;
+      letter-spacing: 0.01em;
+    }
+
+    /* Hairline Borders & Dividers */
     .border-slate-200,
     .border-slate-200\/80,
-    .border-slate-300 {
-      border-color: rgba(139, 92, 246, 0.24) !important;
+    .border-slate-300,
+    .border-emerald-200,
+    .border-cyan-200,
+    .border-rose-200,
+    .border-indigo-200,
+    .border-sky-200,
+    .border-amber-200,
+    .border-orange-200,
+    .border-purple-200 {
+      border-color: rgba(255, 255, 255, 0.09) !important;
     }
     .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
     .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
-      border-color: rgba(139, 92, 246, 0.16) !important;
+      border-color: rgba(255, 255, 255, 0.07) !important;
     }
 
-    /* Form Controls in Cosmic Dark */
+    /* Form Controls */
     input:not([type="checkbox"]):not([type="radio"]),
     select,
     textarea {
-      background-color: rgba(11, 8, 30, 0.85) !important;
-      border-color: rgba(139, 92, 246, 0.35) !important;
+      background-color: rgba(11, 13, 20, 0.92) !important;
+      border-color: rgba(255, 255, 255, 0.14) !important;
       color: #f8fafc !important;
       transition: all 0.18s ease;
     }
@@ -258,21 +262,20 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
     }
     input:focus, select:focus, textarea:focus {
       outline: none;
-      border-color: #a855f7 !important;
-      box-shadow: 0 0 0 3.5px rgba(168, 85, 247, 0.28) !important;
+      border-color: #6366f1 !important;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.24) !important;
     }
 
-    /* KPI Card Top Violet-Cyan Accent & Hover Lift */
+    /* KPI Cards — Clean Architectural Hairline Accent */
     #viewExecutiveOverview > section:first-child > div {
       position: relative;
       overflow: hidden;
-      border-radius: 1.25rem;
-      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+      border-radius: 1.1rem;
+      transition: transform 0.2s ease, border-color 0.2s ease;
     }
     #viewExecutiveOverview > section:first-child > div:hover {
-      transform: translateY(-3px);
+      transform: translateY(-2px);
       border-color: var(--nebula-border-hover) !important;
-      box-shadow: 0 16px 36px -8px rgba(139, 92, 246, 0.35);
     }
     #viewExecutiveOverview > section:first-child > div::before {
       content: '';
@@ -280,31 +283,47 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       top: 0;
       left: 0;
       right: 0;
-      height: 3px;
-      background: linear-gradient(90deg, #8b5cf6, #38bdf8);
+      height: 2px;
+      background: linear-gradient(90deg, #6366f1, rgba(99, 102, 241, 0.15));
     }
 
-    /* Nebula Gradient Primary Buttons */
+    /* Primary & Secondary Buttons */
     #btnOpenCreateTicket,
     #multiUserLoginForm button[type="submit"],
     #createTicketForm button[type="submit"],
     #editTicketForm button[type="submit"],
     #customerForm button[type="submit"] {
-      background: linear-gradient(90deg, #7c3aed 0%, #6366f1 55%, #0ea5e9 100%) !important;
-      border: 1px solid rgba(196, 181, 253, 0.35);
-      box-shadow: 0 8px 24px -4px rgba(124, 58, 237, 0.55);
+      background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%) !important;
+      border: 1px solid rgba(165, 180, 252, 0.28);
+      color: #ffffff !important;
+      box-shadow: 0 6px 18px -4px rgba(79, 70, 229, 0.48);
     }
     #btnOpenCreateTicket:hover,
     #multiUserLoginForm button[type="submit"]:hover {
-      filter: brightness(1.1);
+      filter: brightness(1.08);
+    }
+
+    #btnExportSheet {
+      background: rgba(25, 28, 42, 0.95) !important;
+      border: 1px solid rgba(255, 255, 255, 0.14) !important;
+      color: #f1f5f9 !important;
+      box-shadow: none !important;
+    }
+    #btnExportSheet:hover {
+      background: rgba(36, 40, 60, 0.98) !important;
     }
 
     /* Table Header & Hover */
     table thead tr {
-      background: linear-gradient(135deg, #17113b 0%, #24195c 100%) !important;
+      background: rgba(13, 15, 24, 0.98) !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    table thead tr th {
+      color: #94a3b8 !important;
+      font-weight: 700;
     }
     table tbody tr:hover {
-      background-color: rgba(139, 92, 246, 0.14) !important;
+      background-color: rgba(99, 102, 241, 0.08) !important;
     }
 
     button:active:not(:disabled) {
@@ -313,9 +332,180 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
 
     /* Custom Scrollbar */
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: rgba(15, 11, 40, 0.7); border-radius: 999px; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(139, 92, 246, 0.45); border-radius: 999px; }
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(167, 139, 250, 0.75); }
+    .custom-scrollbar::-webkit-scrollbar-track { background: rgba(12, 14, 22, 0.8); border-radius: 999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.26); border-radius: 999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(129, 140, 248, 0.5); }
+
+    /* ==================== MODERN DAYLIGHT (2026 CRISP ALABASTER & SLATE) ==================== */
+    html[data-theme="light"] {
+      --nebula-bg: #f6f7fb;
+      --nebula-card: rgba(255, 255, 255, 0.94);
+      --nebula-card-elevated: #f1f4f9;
+      --nebula-border: rgba(15, 23, 42, 0.09);
+      --nebula-border-hover: rgba(79, 70, 229, 0.35);
+      --nebula-glow: 0 8px 24px -8px rgba(15, 23, 42, 0.07);
+      --label-primary: #0f172a;
+      --label-secondary: #334155;
+      --label-caption: #64748b;
+    }
+
+    html[data-theme="light"] body {
+      color: var(--label-primary) !important;
+      background-color: var(--nebula-bg) !important;
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(99, 102, 241, 0.08), transparent 65%),
+        linear-gradient(180deg, #f8f9fc 0%, #f1f3f9 100%) !important;
+    }
+
+    html[data-theme="light"] header {
+      background-color: rgba(255, 255, 255, 0.90) !important;
+      color: #0f172a !important;
+      border-bottom-color: rgba(15, 23, 42, 0.09) !important;
+      box-shadow: 0 4px 20px -8px rgba(15, 23, 42, 0.08) !important;
+    }
+    html[data-theme="light"] header > div:last-child {
+      background-color: rgba(248, 250, 252, 0.92) !important;
+      border-top-color: rgba(15, 23, 42, 0.07) !important;
+    }
+    html[data-theme="light"] header h1 {
+      background: linear-gradient(90deg, #1e1b4b 0%, #4338ca 100%) !important;
+      -webkit-background-clip: text !important;
+      background-clip: text !important;
+      color: transparent !important;
+    }
+
+    html[data-theme="light"] #multiUserLoginModal {
+      background-color: rgba(241, 245, 249, 0.85) !important;
+    }
+    html[data-theme="light"] #multiUserLoginModal h2,
+    html[data-theme="light"] #multiUserLoginModal h3 {
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] #multiUserLoginModal > div > div:last-child {
+      background: rgba(255, 255, 255, 0.97) !important;
+      border-color: rgba(15, 23, 42, 0.12) !important;
+      box-shadow: 0 20px 45px -15px rgba(15, 23, 42, 0.14) !important;
+    }
+
+    html[data-theme="light"] main section,
+    html[data-theme="light"] main > div > section,
+    html[data-theme="light"] #viewExecutiveOverview > section > div,
+    html[data-theme="light"] #customerFormModal > div,
+    html[data-theme="light"] #createTicketModal > div,
+    html[data-theme="light"] #editTicketModal > div {
+      background: var(--nebula-card) !important;
+      border-color: var(--nebula-border) !important;
+      box-shadow: var(--nebula-glow) !important;
+      color: #0f172a !important;
+    }
+
+    html[data-theme="light"] .bg-white,
+    html[data-theme="light"] .bg-white\/95 {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] .bg-slate-50,
+    html[data-theme="light"] .bg-slate-50\/60,
+    html[data-theme="light"] .bg-slate-50\/70,
+    html[data-theme="light"] .bg-slate-100,
+    html[data-theme="light"] .bg-slate-200\/80,
+    html[data-theme="light"] .bg-emerald-50\/70,
+    html[data-theme="light"] .bg-emerald-50\/80,
+    html[data-theme="light"] .bg-emerald-50,
+    html[data-theme="light"] .bg-cyan-50\/70,
+    html[data-theme="light"] .bg-cyan-50\/60,
+    html[data-theme="light"] .bg-cyan-50\/80,
+    html[data-theme="light"] .bg-cyan-50\/50,
+    html[data-theme="light"] .bg-rose-50\/70,
+    html[data-theme="light"] .bg-rose-50\/60,
+    html[data-theme="light"] .bg-rose-50,
+    html[data-theme="light"] .bg-amber-50\/60,
+    html[data-theme="light"] .bg-orange-50\/60,
+    html[data-theme="light"] .bg-purple-50\/60,
+    html[data-theme="light"] .bg-indigo-50\/60 {
+      background-color: var(--nebula-card-elevated) !important;
+      border-color: rgba(15, 23, 42, 0.08) !important;
+      color: #0f172a !important;
+    }
+
+    html[data-theme="light"] .text-slate-900,
+    html[data-theme="light"] .text-slate-800,
+    html[data-theme="light"] .text-white {
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] #btnOpenCreateTicket,
+    html[data-theme="light"] #btnOpenCreateTicket span,
+    html[data-theme="light"] #multiUserLoginForm button[type="submit"],
+    html[data-theme="light"] #multiUserLoginForm button[type="submit"] span,
+    html[data-theme="light"] #createTicketForm button[type="submit"],
+    html[data-theme="light"] #editTicketForm button[type="submit"],
+    html[data-theme="light"] #customerForm button[type="submit"],
+    html[data-theme="light"] .bg-gradient-to-r.from-violet-600.to-indigo-600,
+    html[data-theme="light"] .bg-gradient-to-r.from-violet-600.to-indigo-600 span {
+      color: #ffffff !important;
+    }
+    html[data-theme="light"] .text-slate-700,
+    html[data-theme="light"] .text-slate-600,
+    html[data-theme="light"] .text-slate-300,
+    html[data-theme="light"] .text-slate-200,
+    html[data-theme="light"] .text-slate-100 {
+      color: #334155 !important;
+    }
+    html[data-theme="light"] .text-slate-500,
+    html[data-theme="light"] .text-slate-400 {
+      color: #64748b !important;
+    }
+    html[data-theme="light"] form label {
+      color: #334155 !important;
+    }
+
+    html[data-theme="light"] .text-emerald-900, html[data-theme="light"] .text-emerald-800, html[data-theme="light"] .text-emerald-700 { color: #047857 !important; }
+    html[data-theme="light"] .text-cyan-950, html[data-theme="light"] .text-cyan-900, html[data-theme="light"] .text-cyan-800, html[data-theme="light"] .text-cyan-700, html[data-theme="light"] .text-cyan-300 { color: #0369a1 !important; }
+    html[data-theme="light"] .text-rose-900, html[data-theme="light"] .text-rose-800, html[data-theme="light"] .text-rose-700, html[data-theme="light"] .text-rose-200 { color: #be123c !important; }
+    html[data-theme="light"] .text-amber-900, html[data-theme="light"] .text-amber-800, html[data-theme="light"] .text-amber-200 { color: #b45309 !important; }
+    html[data-theme="light"] .text-orange-900, html[data-theme="light"] .text-orange-800 { color: #c2410c !important; }
+    html[data-theme="light"] .text-purple-900, html[data-theme="light"] .text-purple-800, html[data-theme="light"] .text-indigo-900, html[data-theme="light"] .text-indigo-800, html[data-theme="light"] .text-indigo-700, html[data-theme="light"] .text-violet-300, html[data-theme="light"] .text-violet-200 { color: #4338ca !important; }
+    html[data-theme="light"] .text-sky-900, html[data-theme="light"] .text-sky-800, html[data-theme="light"] .text-sky-700 { color: #0369a1 !important; }
+
+    html[data-theme="light"] .bg-emerald-100 { background-color: #d1fae5 !important; border-color: #a7f3d0 !important; }
+    html[data-theme="light"] .bg-rose-100, html[data-theme="light"] .bg-rose-200 { background-color: #ffe4e6 !important; border-color: #fecdd3 !important; }
+    html[data-theme="light"] .bg-amber-100, html[data-theme="light"] .bg-amber-200 { background-color: #fef3c7 !important; border-color: #fde68a !important; }
+    html[data-theme="light"] .bg-orange-200 { background-color: #ffedd5 !important; border-color: #fed7aa !important; }
+    html[data-theme="light"] .bg-purple-200, html[data-theme="light"] .bg-indigo-50 { background-color: #e0e7ff !important; border-color: #c7d2fe !important; }
+    html[data-theme="light"] .bg-cyan-100, html[data-theme="light"] .bg-sky-100, html[data-theme="light"] .bg-sky-50 { background-color: #e0f2fe !important; border-color: #bae6fd !important; }
+
+    html[data-theme="light"] input:not([type="checkbox"]):not([type="radio"]),
+    html[data-theme="light"] select,
+    html[data-theme="light"] textarea {
+      background-color: #ffffff !important;
+      border-color: rgba(15, 23, 42, 0.16) !important;
+      color: #0f172a !important;
+    }
+
+    html[data-theme="light"] #connectionStatusPill,
+    html[data-theme="light"] #btnSyncNow,
+    html[data-theme="light"] #btnExportSheet,
+    html[data-theme="light"] #btnThemeToggle,
+    html[data-theme="light"] #btnLoginThemeToggle {
+      background: #ffffff !important;
+      border-color: rgba(15, 23, 42, 0.12) !important;
+      color: #1e293b !important;
+    }
+
+    html[data-theme="light"] table thead tr {
+      background: #f1f5f9 !important;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.10);
+    }
+    html[data-theme="light"] table thead tr th {
+      color: #475569 !important;
+    }
+    html[data-theme="light"] table tbody tr:hover {
+      background-color: rgba(79, 70, 229, 0.05) !important;
+    }
+
+    html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+    html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.30); }
+
     @media print {
       .no-print { display: none !important; }
       body { background: #fff !important; color: #000 !important; }
@@ -326,7 +516,13 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
 
   <!-- ==================== MULTI-USER LOGIN GATE MODAL (NEBULA COSMIC STYLE) ==================== -->
   <div id="multiUserLoginModal" class="fixed inset-0 z-50 bg-[#05030f]/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-    <div class="max-w-lg w-full my-auto space-y-5">
+    <div class="max-w-lg w-full my-auto space-y-5 relative">
+      <div class="flex justify-end">
+        <button id="btnLoginThemeToggle" type="button" class="px-3 py-1.5 rounded-xl bg-[#130f30]/90 hover:bg-[#1c1645] border border-violet-500/30 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition">
+          <span class="theme-toggle-icon">☀️</span>
+          <span class="theme-toggle-label">Light Mode</span>
+        </button>
+      </div>
       <!-- Cosmic Brand Header -->
       <div class="text-center space-y-2">
         <div class="inline-flex items-center gap-3.5 justify-center">
@@ -422,6 +618,11 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         <button id="btnExportSheet" type="button" class="admin-only-control px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:brightness-110 text-xs font-bold text-white flex items-center gap-1.5 shadow-md shadow-emerald-950/50 transition" title="Export sesuai template 17 kolom Google Sheet">
           <span>📊</span>
           <span>Export Sheet</span>
+        </button>
+
+        <button id="btnThemeToggle" type="button" class="px-3 py-1.5 rounded-xl bg-[#16113a] hover:bg-[#221a56] border border-violet-500/30 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition" title="Ganti Tema Nebula Dark / Light">
+          <span class="theme-toggle-icon">☀️</span>
+          <span class="theme-toggle-label hidden sm:inline">Light</span>
         </button>
 
         <button id="btnOpenCreateTicket" type="button" class="admin-only-control px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-white flex items-center gap-1.5 transition">
@@ -1579,8 +1780,33 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
     const LOCAL_MASTER_CATEGORIES_KEY = 'rajasa_master_categories_v1';
     const LOCAL_WA_CONFIG_KEY = 'rajasa_wa_blast_cfg_v1';
     const SESSION_USER_KEY = 'rajasa_active_session_v1';
+    const THEME_STORAGE_KEY = 'rajasa_nebula_theme_v1';
     const PAGE_SIZE = 12;
     const CUSTOMER_PAGE_SIZE = 20;
+
+    function applyNebulaTheme(themeName) {
+      const theme = themeName === 'light' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', theme);
+      try { localStorage.setItem(THEME_STORAGE_KEY, theme); } catch (_) {}
+      document.querySelectorAll('.theme-toggle-icon').forEach(el => {
+        el.textContent = theme === 'dark' ? '☀️' : '🌙';
+      });
+      document.querySelectorAll('.theme-toggle-label').forEach(el => {
+        el.textContent = theme === 'dark' ? 'Light' : 'Dark';
+      });
+      if (window.Chart) {
+        Chart.defaults.color = theme === 'dark' ? '#94a3b8' : '#475569';
+        Chart.defaults.borderColor = theme === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)';
+      }
+      if (rawTickets && rawTickets.length && currentSession?.role === 'ADMIN') {
+        computeAndRenderExecutiveInsights();
+      }
+    }
+
+    function toggleNebulaTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+      applyNebulaTheme(cur === 'dark' ? 'light' : 'dark');
+    }
 
     let currentSession = null;
     let selectedLoginRole = 'TEKNISI';
@@ -2299,7 +2525,8 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         PSB: Array.isArray(stored?.PSB) ? stored.PSB : [...(APP_CONFIG.MASTER_INDIKATOR_PSB || [])],
         DISMANTLE: Array.isArray(stored?.DISMANTLE) ? stored.DISMANTLE : [...(APP_CONFIG.MASTER_INDIKATOR_DISMANTLE || [])],
         AREA: Array.isArray(stored?.AREA) ? stored.AREA : [...(APP_CONFIG.MASTER_AREA || [])],
-        HOTSPOT: Array.isArray(stored?.HOTSPOT) ? stored.HOTSPOT : [...(APP_CONFIG.MASTER_HOTSPOT_POINTS || [])]
+        HOTSPOT: Array.isArray(stored?.HOTSPOT) ? stored.HOTSPOT : [...(APP_CONFIG.MASTER_HOTSPOT_POINTS || [])],
+        PAKET: Array.isArray(stored?.PAKET) ? stored.PAKET : [...(APP_CONFIG.MASTER_PAKET_INTERNET || [])]
       };
     }
 
@@ -2352,10 +2579,11 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         .replace(/\{waktu_lapor\}/gi, waktuStr);
     }
 
-    async function sendWaBlastMessage(rawPhone, messageText, silentIfDisabled = false) {
+    async function sendWaBlastMessage(rawPhone, messageText, silentOnDisabled = false) {
       const cfg = loadWaBlastConfig();
-      if (!cfg.enabled && silentIfDisabled) {
-        return { ok: false, skipped: true, reason: 'WA Blast dinonaktifkan di pengaturan.' };
+      if (!cfg.enabled) {
+        if (!silentOnDisabled) showToast('Fitur WA Blast sedang dinonaktifkan di pengaturan.', 'warning');
+        return { ok: false, reason: 'WA Blast dinonaktifkan.' };
       }
 
       const phone = normalizeIndoPhone(rawPhone);
@@ -3672,18 +3900,23 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       const hsGrid = document.getElementById('hotspotDistributionGrid');
       if (hsGrid) {
         if (!hsArr.length) {
-          hsGrid.innerHTML = `<div class="col-span-full p-4 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-xs text-slate-500">Belum ada tiket PSB dengan indikator atau titik sebaran hotspot pada filter ini.</div>`;
+          hsGrid.innerHTML = `<div class="col-span-full p-4 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-xs text-slate-500">Belum ada tiket PSB dengan Titik Sebaran Hotspot pada filter ini. Pilih jenis <strong>PSB</strong> lalu pilih indikator/titik hotspot saat input tiket.</div>`;
         } else {
-          hsGrid.innerHTML = hsArr.map(h => `
-            <div class="p-3.5 rounded-xl bg-cyan-50/60 border border-cyan-200 flex flex-col justify-between">
-              <div class="text-xs font-extrabold text-cyan-950 truncate" title="${escapeHtml(h.name)}">📡 ${escapeHtml(h.name)}</div>
-              <div class="mt-2 flex items-baseline justify-between">
-                <span class="text-lg font-black text-cyan-800">${fmtNum(h.count)} PSB</span>
-                <span class="text-[11px] font-bold text-slate-600">${fmtNum(h.cable)} M</span>
+          hsGrid.innerHTML = hsArr.map(h => {
+            const avgC = h.count ? Math.round(h.cable / h.count) : 0;
+            return `
+              <div class="p-3.5 rounded-xl bg-cyan-50/60 border border-cyan-200 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-cyan-950 truncate" title="${escapeHtml(h.name)}">📡 ${escapeHtml(h.name)}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-cyan-200 text-cyan-950 text-[10px] font-black">${fmtNum(h.count)} PSB</span>
+                </div>
+                <div class="flex items-center justify-between text-[11px] text-slate-700">
+                  <span>Selesai: <strong>${fmtNum(h.selesai)}</strong></span>
+                  <span>Kabel: <strong>${fmtNum(h.cable)} M</strong> (${fmtNum(avgC)} M/titik)</span>
+                </div>
               </div>
-              <div class="mt-1 text-[10px] text-cyan-800">Selesai: ${fmtNum(h.selesai)} • Avg: ${h.count ? Math.round(h.cable / h.count) : 0} M/titik</div>
-            </div>
-          `).join('');
+            `;
+          }).join('');
         }
       }
 
@@ -3769,26 +4002,31 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         }).join('') : `<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada data area</td></tr>`;
       }
 
-      // ROW 8: FAIR PEAK HOURS, SLA PRIORITAS & ADMIN CS
-      renderFairPeakTimePattern();
+      // ROW 8: PRIORITY SLA & ADMIN ACTIVITY
+      const prioMap = new Map();
+      ['HIGH', 'MEDIUM', 'LOW'].forEach(p => prioMap.set(p, { prio: p, total: 0, selesai: 0, onTime: 0, slaCnt: 0 }));
+      list.forEach(t => {
+        const pKey = ['HIGH', 'MEDIUM', 'LOW'].includes(t.prioritas) ? t.prioritas : 'MEDIUM';
+        const pObj = prioMap.get(pKey);
+        pObj.total++;
+        if (t.status === 'SELESAI') pObj.selesai++;
+        if (t.resolutionHours !== null) {
+          pObj.slaCnt++;
+          if (t.resolutionHours <= 24) pObj.onTime++;
+        }
+      });
 
       const prioContainer = document.getElementById('prioritySlaContainer');
       if (prioContainer) {
-        const prioOrder = ['HIGH', 'URGENT', 'MEDIUM', 'LOW'];
-        const prioStats = prioOrder.map(p => {
-          const subset = list.filter(t => t.prioritas.includes(p));
-          const selesai = subset.filter(t => t.status === 'SELESAI');
-          const withHrs = subset.filter(t => t.resolutionHours !== null);
-          const avgH = withHrs.length ? (withHrs.reduce((s, t) => s + t.resolutionHours, 0) / withHrs.length).toFixed(1) : '-';
-          const pct = subset.length ? Math.round((selesai.length / subset.length) * 100) : 0;
-          return { name: p, total: subset.length, selesai: selesai.length, pct, avgH };
-        }).filter(x => x.total > 0);
-
-        prioContainer.innerHTML = prioStats.length ? prioStats.map(p => `
-          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+        const pArr = Array.from(prioMap.values()).map(p => ({
+          ...p,
+          pct: p.slaCnt ? Math.round((p.onTime / p.slaCnt) * 100) : 100
+        }));
+        prioContainer.innerHTML = pArr.length ? pArr.map(p => `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-extrabold text-slate-800">${escapeHtml(p.name)}</span>
-              <span class="font-bold text-indigo-700">${p.selesai}/${p.total} (${p.pct}%) • Avg: ${p.avgH === '-' ? '-' : p.avgH + 'j'}</span>
+              <span class="font-extrabold text-slate-800">${escapeHtml(p.prio)} <span class="text-[10px] font-semibold text-slate-500">(${fmtNum(p.selesai)}/${fmtNum(p.total)} selesai)</span></span>
+              <span class="font-extrabold text-indigo-700">${p.pct}% SLA</span>
             </div>
             <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
               <div class="h-full bg-indigo-600 rounded-full" style="width:${p.pct}%"></div>
@@ -4488,6 +4726,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
 
       const statusSel = document.getElementById('editStatus');
       const jenisSel = document.getElementById('editJenisTiket');
+      const prioSel = document.getElementById('editPrioritas');
       const laporEl = document.getElementById('editWaktuLapor');
       const selesaiEl = document.getElementById('editTanggalSelesai');
       const kabelEl = document.getElementById('editKabel');
@@ -4495,6 +4734,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
 
       if (statusSel) statusSel.value = ticket.status;
       if (jenisSel) jenisSel.value = ticket.jenis;
+      if (prioSel) prioSel.value = ['HIGH', 'MEDIUM', 'LOW'].includes(ticket.prioritas) ? ticket.prioritas : 'MEDIUM';
       if (laporEl) laporEl.value = toDatetimeLocalString(ticket.dtLapor || new Date());
       if (selesaiEl) selesaiEl.value = ticket.dtSelesai ? toDatetimeLocalString(ticket.dtSelesai) : '';
       if (kabelEl) kabelEl.value = ticket.material_kabel_dc;
@@ -4548,6 +4788,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       const nama = String(document.getElementById('createNamaPelanggan')?.value || '').trim().toUpperCase();
       const idPel = String(document.getElementById('createIdPelanggan')?.value || '-').trim().toUpperCase();
       const status = String(document.getElementById('createStatus')?.value || 'OPEN').toUpperCase();
+      const prioritas = String(document.getElementById('createPrioritas')?.value || 'MEDIUM').toUpperCase();
       const kabel = Math.max(0, Number(document.getElementById('createKabel')?.value) || 0);
       const keluhan = String(document.getElementById('createKeluhan')?.value || '').trim();
       let keterangan = String(document.getElementById('createKeterangan')?.value || '').trim();
@@ -4585,7 +4826,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         root_cause: rootCause,
         solusi: status === 'SELESAI' ? keterangan : '',
         material_kabel_dc: kabel,
-        prioritas: 'MEDIUM',
+        prioritas: prioritas,
         penugasan_kepada: teknisi,
         status: status,
         tanggal_selesai: tanggalSelesaiIso,
@@ -4643,6 +4884,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
 
       const status = String(document.getElementById('editStatus')?.value || 'OPEN').toUpperCase();
       const jenis = String(document.getElementById('editJenisTiket')?.value || editingTicket.jenis).toUpperCase();
+      const prioritas = String(document.getElementById('editPrioritas')?.value || editingTicket.prioritas || 'MEDIUM').toUpperCase();
       const kabel = Math.max(0, Number(document.getElementById('editKabel')?.value) || 0);
       let keterangan = String(document.getElementById('editKeterangan')?.value || '').trim();
 
@@ -4676,6 +4918,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         ...editingTicket,
         status: status,
         jenis: jenis,
+        prioritas: prioritas,
         waktu_lapor: waktuLaporIso,
         tanggal_selesai: tanggalSelesaiIso,
         penugasan_kepada: teknisi,
@@ -4799,6 +5042,8 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       });
 
       // Top Navigation & Sync
+      on('btnThemeToggle', 'click', toggleNebulaTheme);
+      on('btnLoginThemeToggle', 'click', toggleNebulaTheme);
       on('connectionStatusPill', 'click', () => {
         showToast(lastConnectionDiagnostic, 'info');
       });
@@ -5050,6 +5295,10 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       });
 
       // Boot Sequence
+      let savedTheme = 'dark';
+      try { savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'dark'; } catch (_) {}
+      applyNebulaTheme(savedTheme);
+
       currentSession = loadSavedSession();
       populateLoginTeknisiDropdown();
       mergeCustomersFromTicketsAndDb([]);
