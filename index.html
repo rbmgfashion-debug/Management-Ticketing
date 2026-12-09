@@ -1847,7 +1847,7 @@
           settled = true;
           clearTimeout(timer);
           cleanup();
-          reject(new Error('Gagal memuat script Web App (/exec). Pastikan Execute as = "Me" dan Who has access = "Anyone".'));
+          reject(new Error('Gagal memuat script Web App (/exec). Cek izin akses atau jaringan perangkat.'));
         };
 
         const sep = url.includes('?') ? '&' : '?';
@@ -1856,11 +1856,46 @@
       });
     }
 
+    async function requestGasEndpoint(targetUrl, timeoutMs = 16000) {
+      const sep = targetUrl.includes('?') ? '&' : '?';
+      const fetchUrl = `${targetUrl}${sep}_t=${Date.now()}`;
+
+      // 1. Coba fetch() standar terlebih dahulu (tahan terhadap blokir <script> lintas-domain / multi-akun Google)
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        const resp = await fetch(fetchUrl, {
+          method: 'GET',
+          mode: 'cors',
+          redirect: 'follow',
+          credentials: 'omit',
+          signal: controller.signal
+        });
+        clearTimeout(timer);
+
+        const text = await resp.text();
+        const trimmed = text.trim();
+        if (trimmed.startsWith('{')) {
+          return JSON.parse(trimmed);
+        }
+        if (trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html') || trimmed.includes('accounts.google.com')) {
+          throw new Error('Google mengembalikan halaman login. Pastikan deployment aktif (bukan URL lama) sudah di-set Who has access = "Anyone".');
+        }
+      } catch (fetchErr) {
+        if (fetchErr && fetchErr.message && fetchErr.message.includes('halaman login')) {
+          throw fetchErr;
+        }
+      }
+
+      // 2. Fallback ke JSONP jika browser memblokir CORS redirect
+      return await tryJsonpRequest(targetUrl, timeoutMs);
+    }
+
     async function pullFromGas(gasUrl) {
       if (!gasUrl) return null;
       const sep = gasUrl.includes('?') ? '&' : '?';
       const targetUrl = `${gasUrl}${sep}action=GET_ALL`;
-      const data = await tryJsonpRequest(targetUrl, 16000);
+      const data = await requestGasEndpoint(targetUrl, 16000);
       if (!data || data.ok === false) {
         throw new Error((data && data.error) || 'Respon Google Apps Script tidak valid.');
       }
@@ -1877,10 +1912,10 @@
       const body = { action, ...payloadObj };
       const encodedPayload = encodeURIComponent(JSON.stringify(body));
       const sep = gasUrl.includes('?') ? '&' : '?';
-      const jsonpWriteUrl = `${gasUrl}${sep}action=${encodeURIComponent(action)}&payload=${encodedPayload}`;
+      const writeUrl = `${gasUrl}${sep}action=${encodeURIComponent(action)}&payload=${encodedPayload}`;
 
       try {
-        const res = await tryJsonpRequest(jsonpWriteUrl, 15000);
+        const res = await requestGasEndpoint(writeUrl, 15000);
         if (res && res.ok) {
           if (payloadObj.id_tiket && action !== 'DELETE') {
             clearPendingEditLocal(payloadObj.id_tiket);
@@ -1891,7 +1926,7 @@
         showToast(`⚠️ Google Sheet menolak update: ${errMsg}`, 'error');
         return null;
       } catch (err) {
-        showToast(`❌ Gagal update ke Google Sheet: ${err.message}. Pastikan Code.gs sudah di-deploy ulang (New version).`, 'error');
+        showToast(`❌ Gagal update ke Google Sheet: ${err.message}`, 'error');
         return null;
       }
     }
