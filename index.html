@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Executive Dashboard — Rajasa Network |  SLA Analytics</title>
+  <title>Executive Dashboard — Rajasa Network | Anti-GIGO & SLA Analytics</title>
 
   <script>
     // =========================================================================
@@ -51,6 +51,7 @@
       ],
       // Indikator Kategori / Pekerjaan khusus PSB (Pemasangan Baru)
       MASTER_INDIKATOR_PSB: [
+        'TITIK SEBARAN HOTSPOT',
         'INSTALASI PSB BARU (REGULER)',
         'PSB PAKET PROMO / MIGRASI',
         'TARIK JALUR DROPCORE BARU > 150M',
@@ -1057,10 +1058,14 @@
       const ket = String(t.keterangan || '');
       const m = ket.match(/\[HOTSPOT:\s*([^\]]+)\]/i);
       if (m && m[1]) return m[1].trim().toUpperCase();
+      const rc = String(t.root_cause || '').trim().toUpperCase();
       const area = String(t.area || '').trim().toUpperCase();
+      if (rc.includes('TITIK SEBARAN HOTSPOT') || rc.includes('HOTSPOT')) {
+        return (area && area !== 'AREA BELUM DIISI') ? area : 'TITIK SEBARAN HOTSPOT';
+      }
       if (area.includes('HOTSPOT')) return area;
       const kel = String(t.keluhan_pelanggan || '').trim().toUpperCase();
-      if (kel.includes('HOTSPOT')) return area || 'HOTSPOT UMUM';
+      if (kel.includes('HOTSPOT')) return (area && area !== 'AREA BELUM DIISI') ? area : 'TITIK SEBARAN HOTSPOT';
       return '';
     }
 
@@ -1075,7 +1080,7 @@
           document.getElementById(`${prefix}HotspotSelect`),
           document.getElementById(`${prefix}HotspotCustom`),
           masters.hotspots,
-          '-- Bukan PSB Hotspot (Reguler Rumah) --',
+          '-- Pilih Nama / Lokasi Titik Sebaran Hotspot --',
           selectedHotspot
         );
       } else {
@@ -2266,11 +2271,13 @@
       const teknisiRaw = readMasterDropdownValue('createTeknisiSelect', 'createTeknisiCustom');
       const rootCause = readMasterDropdownValue('createRootCauseSelect', 'createRootCauseCustom');
       const hotspotPoint = jenis === 'PSB' ? readMasterDropdownValue('createHotspotSelect', 'createHotspotCustom') : '';
+      const isHotspotIndicator = jenis === 'PSB' && (rootCause.includes('HOTSPOT') || Boolean(hotspotPoint));
+      const resolvedHotspot = hotspotPoint || (isHotspotIndicator ? (areaRaw || 'TITIK SEBARAN HOTSPOT') : '');
       const kabel = Math.max(0, Number(document.getElementById('createKabel')?.value) || 0);
       let keterangan = String(document.getElementById('createKeterangan')?.value || '').trim();
 
-      if (hotspotPoint) {
-        const hsTag = `[HOTSPOT: ${hotspotPoint}]`;
+      if (resolvedHotspot) {
+        const hsTag = `[HOTSPOT: ${resolvedHotspot}]`;
         if (!keterangan.toUpperCase().includes('[HOTSPOT:')) {
           keterangan = keterangan ? `${keterangan} ${hsTag}` : hsTag;
         }
@@ -2283,8 +2290,8 @@
 
       const nowIso = new Date().toISOString();
       const areaFinal = hotspotPoint ? `${areaRaw || 'AREA HOTSPOT'} (${hotspotPoint})` : areaRaw;
-      const keluhanFinal = keluhan || (hotspotPoint
-        ? `PSB HOTSPOT - ${hotspotPoint}`
+      const keluhanFinal = keluhan || (resolvedHotspot
+        ? `PSB HOTSPOT - ${resolvedHotspot}`
         : (jenis === 'PSB' ? 'PSB / Pemasangan Baru' : (jenis === 'DISMANTLE' ? 'Dismantle / Putus Langganan' : 'Gangguan Jaringan')));
 
       const newRecord = normalizeTicketRecord({
@@ -2402,12 +2409,14 @@
       const newRootCause = readMasterDropdownValue('editRootCauseSelect', 'editRootCauseCustom');
       const newArea = canonicalArea(readMasterDropdownValue('editAreaSelect', 'editAreaCustom') || editingTicket.area);
       const newHotspot = newJenis === 'PSB' ? readMasterDropdownValue('editHotspotSelect', 'editHotspotCustom') : '';
+      const isEditHotspotIndicator = newJenis === 'PSB' && (newRootCause.includes('HOTSPOT') || Boolean(newHotspot));
+      const resolvedEditHotspot = newHotspot || (isEditHotspotIndicator ? (newArea !== 'AREA BELUM DIISI' ? newArea : 'TITIK SEBARAN HOTSPOT') : '');
       const newKabel = Math.max(0, Number(document.getElementById('editKabel')?.value) || 0);
       let newKeterangan = String(document.getElementById('editKeterangan')?.value || '').trim();
 
       newKeterangan = newKeterangan.replace(/\[HOTSPOT:\s*[^\]]+\]/gi, '').trim();
-      if (newHotspot) {
-        const hsTag = `[HOTSPOT: ${newHotspot}]`;
+      if (resolvedEditHotspot) {
+        const hsTag = `[HOTSPOT: ${resolvedEditHotspot}]`;
         newKeterangan = newKeterangan ? `${newKeterangan} ${hsTag}` : hsTag;
       }
 
@@ -2415,8 +2424,8 @@
       if (idx === -1) return;
 
       let updatedKeluhan = rawTickets[idx].keluhan_pelanggan;
-      if (newJenis === 'PSB' && newHotspot && !updatedKeluhan.toUpperCase().includes('HOTSPOT')) {
-        updatedKeluhan = `PSB HOTSPOT (${newHotspot}) - ${updatedKeluhan || 'Pemasangan Hotspot'}`;
+      if (newJenis === 'PSB' && resolvedEditHotspot && !updatedKeluhan.toUpperCase().includes('HOTSPOT')) {
+        updatedKeluhan = `PSB HOTSPOT (${resolvedEditHotspot}) - ${updatedKeluhan || 'Pemasangan Hotspot'}`;
       } else if (newJenis === 'PSB' && !updatedKeluhan.toUpperCase().includes('PSB')) {
         updatedKeluhan = `PSB - ${updatedKeluhan || 'Pemasangan Baru'}`;
       } else if (newJenis === 'DISMANTLE' && !updatedKeluhan.toUpperCase().includes('DISMANTLE')) {
@@ -2611,6 +2620,16 @@
       on('editJenisTiket', 'change', (e) => {
         syncIndicatorDropdownForJenis('edit', e.target.value, '');
         syncHotspotVisibility('edit', e.target.value, '');
+      });
+      on('createRootCauseSelect', 'change', (e) => {
+        if (String(e.target.value || '').toUpperCase().includes('HOTSPOT')) {
+          syncHotspotVisibility('create', 'PSB', readMasterDropdownValue('createHotspotSelect', 'createHotspotCustom'));
+        }
+      });
+      on('editRootCauseSelect', 'change', (e) => {
+        if (String(e.target.value || '').toUpperCase().includes('HOTSPOT')) {
+          syncHotspotVisibility('edit', 'PSB', readMasterDropdownValue('editHotspotSelect', 'editHotspotCustom'));
+        }
       });
 
       bindMasterDropdownToggle('createAreaSelect', 'createAreaCustom');
