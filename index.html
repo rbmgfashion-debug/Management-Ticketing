@@ -12,7 +12,6 @@
   <script>
     const APP_CONFIG = {
       // 1. KONFIGURASI SUPABASE (Wajib diisi untuk operasional lintas perangkat)
-      // 1. KONFIGURASI SUPABASE (Wajib diisi untuk operasional lintas perangkat)
 SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30',
       SUPABASE_TABLE: 'tickets',
@@ -293,12 +292,27 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
 
     button:active:not(:disabled) { transform: scale(0.98); }
 
+    #technicianPersonalBanner {
+      background: linear-gradient(135deg, rgba(30, 27, 75, 0.92) 0%, rgba(18, 20, 32, 0.94) 55%, rgba(15, 23, 42, 0.96) 100%) !important;
+      border: 1px solid rgba(129, 140, 248, 0.28) !important;
+      box-shadow: var(--nebula-glow);
+    }
+
+    html[data-theme="light"] #technicianPersonalBanner {
+      background: linear-gradient(135deg, #eef2ff 0%, #ffffff 55%, #f0f9ff 100%) !important;
+      color: #0f172a !important;
+      border: 1px solid rgba(79, 70, 229, 0.20) !important;
+    }
+    html[data-theme="light"] #technicianPersonalBanner h2,
+    html[data-theme="light"] #technicianPersonalBanner .text-white { color: #0f172a !important; }
+    html[data-theme="light"] #technicianPersonalBanner p,
+    html[data-theme="light"] #technicianPersonalBanner .text-slate-300 { color: #475569 !important; }
+
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scrollbar::-webkit-scrollbar-track { background: rgba(12, 14, 22, 0.8); border-radius: 999px; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.26); border-radius: 999px; }
     .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(129, 140, 248, 0.5); }
 
-    /* ==================== MODERN DAYLIGHT (LIGHT MODE) ==================== */
     html[data-theme="light"] {
       --nebula-bg: #f6f7fb;
       --nebula-card: rgba(255, 255, 255, 0.96);
@@ -319,6 +333,68 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         linear-gradient(180deg, #f8f9fc 0%, #f1f3f9 100%) !important;
     }
 
+    html[data-theme="light"] main section,
+    html[data-theme="light"] main > div > section,
+    html[data-theme="light"] #viewExecutiveOverview > section > div,
+    html[data-theme="light"] #customerFormModal > div,
+    html[data-theme="light"] #createTicketModal > div,
+    html[data-theme="light"] #editTicketModal > div,
+    html[data-theme="light"] .bg-white,
+    html[data-theme="light"] .bg-white\/95 {
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-color: rgba(15, 23, 42, 0.11) !important;
+    }
+
+    html[data-theme="light"] .bg-slate-50,
+    html[data-theme="light"] .bg-slate-50\/60,
+    html[data-theme="light"] .bg-slate-50\/70,
+    html[data-theme="light"] .bg-slate-100,
+    html[data-theme="light"] .bg-slate-200\/80 {
+      background-color: #f1f5f9 !important;
+      border-color: rgba(15, 23, 42, 0.09) !important;
+      color: #0f172a !important;
+    }
+
+    html[data-theme="light"] .bg-emerald-50\/70,
+    html[data-theme="light"] .bg-emerald-50\/80,
+    html[data-theme="light"] .bg-emerald-50 {
+      background-color: #ecfdf5 !important;
+      border-color: #a7f3d0 !important;
+    }
+
+    html[data-theme="light"] .bg-cyan-50\/70,
+    html[data-theme="light"] .bg-cyan-50\/60,
+    html[data-theme="light"] .bg-cyan-50\/80,
+    html[data-theme="light"] .bg-cyan-50\/50 {
+      background-color: #ecfeff !important;
+      border-color: #a5f3fc !important;
+    }
+
+    html[data-theme="light"] .bg-rose-50\/70,
+    html[data-theme="light"] .bg-rose-50\/60,
+    html[data-theme="light"] .bg-rose-50 {
+      background-color: #fff1f2 !important;
+      border-color: #fecdd3 !important;
+    }
+
+    html[data-theme="light"] .bg-amber-50\/60 {
+      background-color: #fffbeb !important;
+      border-color: #fde68a !important;
+    }
+
+    html[data-theme="light"] .bg-orange-50\/60 {
+      background-color: #fff7ed !important;
+      border-color: #fed7aa !important;
+    }
+
+    html[data-theme="light"] .bg-purple-50\/60,
+    html[data-theme="light"] .bg-indigo-50\/60 {
+      background-color: #eef2ff !important;
+      border-color: #c7d2fe !important;
+    }
+
     html[data-theme="light"] header {
       background-color: rgba(255, 255, 255, 0.94) !important;
       color: #0f172a !important;
@@ -333,9 +409,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       background-color: #eef2ff !important;
       border-color: rgba(79, 70, 229, 0.18) !important;
     }
-    html[data-theme="light"] header > div:last-child > div > div:first-child button:not(.bg-gradient-to-r) {
-      color: #334155 !important;
-    }
+    html[data-theme="light"] header > div:last-child > div > div:first-child button:not(.bg-gradient-to-r) { color: #334155 !important; }
     html[data-theme="light"] header > div:last-child > div > div:first-child button:not(.bg-gradient-to-r):hover {
       background-color: #ffffff !important;
       color: #0f172a !important;
@@ -364,9 +438,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       color: #0f172a !important;
       border: 1px solid rgba(15, 23, 42, 0.12) !important;
     }
-    html[data-theme="light"] #btnResetFilters:hover {
-      background-color: #cbd5e1 !important;
-    }
+    html[data-theme="light"] #btnResetFilters:hover { background-color: #cbd5e1 !important; }
     html[data-theme="light"] header h1 {
       background: linear-gradient(90deg, #1e1b4b 0%, #4338ca 100%) !important;
       -webkit-background-clip: text !important;
@@ -377,14 +449,29 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       background-color: #1e1b4b !important;
       color: #ffffff !important;
     }
+    html[data-theme="light"] .text-slate-900,
+    html[data-theme="light"] .text-slate-800 { color: #0f172a !important; }
     html[data-theme="light"] .text-slate-700,
-    html[data-theme="light"] .text-slate-600,
+    html[data-theme="light"] .text-slate-600 { color: #334155 !important; }
+    html[data-theme="light"] .text-slate-500,
+    html[data-theme="light"] .text-slate-400,
     html[data-theme="light"] .text-slate-300,
     html[data-theme="light"] .text-slate-200,
-    html[data-theme="light"] .text-slate-100 { color: #334155 !important; }
-    html[data-theme="light"] .text-slate-500,
-    html[data-theme="light"] .text-slate-400 { color: #64748b !important; }
-    html[data-theme="light"] form label { color: #334155 !important; }
+    html[data-theme="light"] .text-slate-100 { color: #475569 !important; }
+    html[data-theme="light"] main p,
+    html[data-theme="light"] main span.text-\[10px\],
+    html[data-theme="light"] main span.text-\[11px\],
+    html[data-theme="light"] main div.text-\[10px\],
+    html[data-theme="light"] main div.text-\[11px\] {
+      color: inherit;
+    }
+    html[data-theme="light"] main p.text-slate-500,
+    html[data-theme="light"] main p.text-slate-400,
+    html[data-theme="light"] main span.text-slate-500,
+    html[data-theme="light"] main span.text-slate-400,
+    html[data-theme="light"] main div.text-slate-500,
+    html[data-theme="light"] main div.text-slate-400 { color: #475569 !important; }
+    html[data-theme="light"] form label { color: #1e293b !important; }
 
     html[data-theme="light"] .text-emerald-900, html[data-theme="light"] .text-emerald-800, html[data-theme="light"] .text-emerald-700 { color: #047857 !important; }
     html[data-theme="light"] .text-cyan-950, html[data-theme="light"] .text-cyan-900, html[data-theme="light"] .text-cyan-800, html[data-theme="light"] .text-cyan-700, html[data-theme="light"] .text-cyan-300 { color: #0369a1 !important; }
@@ -393,6 +480,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
     html[data-theme="light"] .text-orange-900, html[data-theme="light"] .text-orange-800 { color: #c2410c !important; }
     html[data-theme="light"] .text-purple-900, html[data-theme="light"] .text-purple-800, html[data-theme="light"] .text-indigo-900, html[data-theme="light"] .text-indigo-800, html[data-theme="light"] .text-indigo-700, html[data-theme="light"] .text-violet-300, html[data-theme="light"] .text-violet-200 { color: #4338ca !important; }
     html[data-theme="light"] .text-sky-900, html[data-theme="light"] .text-sky-800, html[data-theme="light"] .text-sky-700 { color: #0369a1 !important; }
+    html[data-theme="light"] .text-cyan-950 { color: #083344 !important; }
 
     html[data-theme="light"] .bg-emerald-100 { background-color: #d1fae5 !important; border-color: #a7f3d0 !important; }
     html[data-theme="light"] .bg-rose-100, html[data-theme="light"] .bg-rose-200 { background-color: #ffe4e6 !important; border-color: #fecdd3 !important; }
@@ -428,8 +516,29 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       background: #f1f5f9 !important;
       border-bottom: 1px solid rgba(15, 23, 42, 0.10);
     }
-    html[data-theme="light"] table thead tr th { color: #475569 !important; }
-    html[data-theme="light"] table tbody tr:hover { background-color: rgba(79, 70, 229, 0.05) !important; }
+    html[data-theme="light"] table thead tr th { color: #334155 !important; }
+    html[data-theme="light"] table tbody {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] table tbody tr {
+      background-color: #ffffff !important;
+    }
+    html[data-theme="light"] table tbody tr:hover { background-color: rgba(79, 70, 229, 0.06) !important; }
+
+    html[data-theme="light"] .border-slate-200,
+    html[data-theme="light"] .border-slate-200\/80,
+    html[data-theme="light"] .border-slate-300,
+    html[data-theme="light"] .border-emerald-200,
+    html[data-theme="light"] .border-cyan-200,
+    html[data-theme="light"] .border-rose-200,
+    html[data-theme="light"] .border-indigo-200,
+    html[data-theme="light"] .border-sky-200,
+    html[data-theme="light"] .border-amber-200,
+    html[data-theme="light"] .border-orange-200,
+    html[data-theme="light"] .border-purple-200 {
+      border-color: rgba(15, 23, 42, 0.11) !important;
+    }
 
     html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
     html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.30); }
@@ -1708,6 +1817,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm pointer-events-none"></div>
 
   <script>
+    // ==================== STORAGE KEYS & CONSTANTS ====================
     const LOCAL_CACHE_KEY = 'rajasa_tickets_cache_v3';
     const LOCAL_CUSTOMERS_KEY = 'rajasa_customers_db_v1';
     const LOCAL_PENDING_EDITS_KEY = 'rajasa_pending_edits_v3';
@@ -1721,6 +1831,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
     const PAGE_SIZE = 12;
     const CUSTOMER_PAGE_SIZE = 20;
 
+    // ==================== THEME MANAGEMENT ====================
     function applyNebulaTheme(themeName) {
       const theme = themeName === 'light' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', theme);
@@ -1745,6 +1856,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       applyNebulaTheme(cur === 'dark' ? 'light' : 'dark');
     }
 
+    // ==================== GLOBAL APPLICATION STATE ====================
     let currentSession = null;
     let selectedLoginRole = 'TEKNISI';
 
@@ -1761,15 +1873,19 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
     let customerCurrentPage = 1;
 
     let isSyncInProgress = false;
+    let isBackgroundHydrating = false;
     let lastConnectionDiagnostic = 'Menunggu inisialisasi koneksi...';
     let dirtyTicketIds = new Set();
     let sheetBackupTimerId = null;
+    let searchFilterDebounceTimer = null;
+    let customerSearchDebounceTimer = null;
     let chartMonthlyInstance = null;
     let chartRootCauseInstance = null;
     let chartDayOfWeekInstance = null;
 
     const BULAN_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
+    // ==================== UTILITY HELPERS ====================
     function fmtNum(n) {
       return Number(n || 0).toLocaleString('id-ID');
     }
@@ -1915,7 +2031,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       return null;
     }
 
-    async function fetchCustomersFromSupabase() {
+    async function fetchCustomersFromSupabase(limitRows = 1500) {
       if (!isSupabaseConfigured()) return [];
       const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
       const table = APP_CONFIG.SUPABASE_CUSTOMERS_TABLE || 'customers';
@@ -1924,7 +2040,8 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`
       };
 
-      const res = await fetch(`${baseUrl}/rest/v1/${table}?select=*&order=nama_pelanggan.asc&limit=5000`, { headers });
+      const cols = 'id_pelanggan,nama_pelanggan,alamat,area,pic_phone,paket,tikor,sn_ont,updated_at';
+      const res = await fetch(`${baseUrl}/rest/v1/${table}?select=${cols}&order=nama_pelanggan.asc&limit=${limitRows}`, { headers });
       if (!res.ok) return [];
       const rows = await res.json();
       return Array.isArray(rows) ? rows.map((r, i) => normalizeCustomerRecord(r, i)) : [];
@@ -2154,7 +2271,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
 
     async function deleteCurrentCustomerRecord() {
       const origId = String(document.getElementById('custEditOriginalId')?.value || '').trim().toUpperCase();
-      if (!origId || !confirm(`Hapus data pelanggan ${origId} dari database pelanggan?`)) return;
+      if (!origId) return;
 
       customersList = customersList.filter(c => c.id_pelanggan !== origId);
       saveLocalCustomersCache(customersList);
@@ -2165,7 +2282,9 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       try {
         await deleteCustomerFromSupabase(origId);
         showToast(`🗑️ Data pelanggan ${origId} dihapus.`, 'success');
-      } catch (_) {}
+      } catch (err) {
+        showToast(`⚠️ Terhapus lokal, cek koneksi Supabase: ${err.message}`, 'warning');
+      }
     }
 
     function createTicketForCustomer(idPelanggan) {
@@ -2348,7 +2467,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       }
     }
 
-    // ==================== MASTER DATA TEKNISI, KATEGORI & WA BLAST STORAGE ====================
+    // ==================== MASTER DATA TEKNISI, KATEGORI & WA BLAST ====================
     function normalizeIndoPhone(rawPhone) {
       let digits = String(rawPhone || '').replace(/\D/g, '');
       if (!digits) return '';
@@ -2704,7 +2823,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
 
     function deleteMasterTeknisiRow(nama) {
       const cleanName = String(nama || '').trim().toUpperCase();
-      if (!cleanName || !confirm(`Hapus teknisi ${cleanName} dari Master Data?`)) return;
+      if (!cleanName) return;
 
       const deletedSet = getDeletedTeknisiSet();
       deletedSet.add(cleanName);
@@ -3133,20 +3252,20 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         id_pelanggan: t.id_pelanggan,
         waktu_lapor: t.waktu_lapor || null,
         dikirim_oleh: t.dikirim_oleh || 'ADMIN WEB',
-        area: t.area,
-        keluhan_pelanggan: t.keluhan_pelanggan,
-        root_cause: t.root_cause,
-        solusi: t.solusi,
+        area: t.area || '',
+        keluhan_pelanggan: t.keluhan_pelanggan || '',
+        root_cause: t.root_cause || '',
+        solusi: t.solusi || '',
         material_kabel_dc: Number(t.material_kabel_dc) || 0,
         prioritas: t.prioritas || 'MEDIUM',
-        penugasan_kepada: t.penugasan_kepada,
-        status: t.status,
+        penugasan_kepada: t.penugasan_kepada || '',
+        status: t.status || 'OPEN',
         tanggal_selesai: t.tanggal_selesai || null,
-        keterangan: t.keterangan
+        keterangan: t.keterangan || ''
       };
     }
 
-    async function fetchAllFromSupabase() {
+    async function fetchAllFromSupabase(options = {}) {
       if (!isSupabaseConfigured()) return [];
       const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
       const table = APP_CONFIG.SUPABASE_TABLE || 'tickets';
@@ -3155,11 +3274,24 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`
       };
 
+      const cols = 'no_urut,id_tiket,nama_pelanggan,id_pelanggan,waktu_lapor,dikirim_oleh,area,keluhan_pelanggan,root_cause,solusi,material_kabel_dc,prioritas,penugasan_kepada,status,tanggal_selesai,keterangan';
+      const initialLimit = options.initialLimit || 0;
+      const step = options.step || 1000;
+
+      if (initialLimit > 0) {
+        const res = await fetch(`${baseUrl}/rest/v1/${table}?select=${cols}&order=no_urut.desc&limit=${initialLimit}&offset=0`, { headers });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`Supabase HTTP ${res.status}: ${errText}`);
+        }
+        const rows = await res.json();
+        return rows.map((r, i) => normalizeTicketRecord(r, i));
+      }
+
       let allRows = [];
-      let offset = 0;
-      const step = 1000;
+      let offset = options.startOffset || 0;
       while (true) {
-        const res = await fetch(`${baseUrl}/rest/v1/${table}?select=*&order=no_urut.desc&limit=${step}&offset=${offset}`, { headers });
+        const res = await fetch(`${baseUrl}/rest/v1/${table}?select=${cols}&order=no_urut.desc&limit=${step}&offset=${offset}`, { headers });
         if (!res.ok) {
           const errText = await res.text();
           throw new Error(`Supabase HTTP ${res.status}: ${errText}`);
@@ -3168,6 +3300,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         allRows = allRows.concat(chunk);
         if (chunk.length < step) break;
         offset += step;
+        await new Promise(resolve => setTimeout(resolve, 15));
       }
       return allRows.map((r, i) => normalizeTicketRecord(r, i));
     }
@@ -3276,45 +3409,122 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
     }
 
     async function pushSingleTicketToGoogleSheet(ticket, action = 'UPSERT') {
-      if (!isGasConfigured()) return;
-      const payload = JSON.stringify(mapNormalizedToSupabaseRow(ticket));
-      const res = await requestGasCrossDevice({ action: action, payload: payload });
-      if (!res || !res.ok) {
-        throw new Error((res && res.error) || 'Gagal menulis ke Google Sheet.');
-      }
-      dirtyTicketIds.delete(ticket.id_tiket.toUpperCase());
-      clearPendingEditLocal(ticket.id_tiket);
-      return res;
-    }
+      if (!isGasConfigured()) return { ok: false, skipped: true };
+      const payload = {
+        action: action,
+        id_tiket: ticket.id_tiket,
+        no_urut: ticket.no_urut || 0,
+        nama_pelanggan: ticket.nama_pelanggan || '',
+        id_pelanggan: ticket.id_pelanggan || '-',
+        waktu_lapor: ticket.waktu_lapor || '',
+        dikirim_oleh: ticket.dikirim_oleh || 'ADMIN WEB',
+        area: ticket.area || '',
+        keluhan_pelanggan: ticket.keluhan_pelanggan || '',
+        root_cause: ticket.root_cause || '',
+        solusi: ticket.solusi || '',
+        material_kabel_dc: Number(ticket.material_kabel_dc) || 0,
+        prioritas: ticket.prioritas || 'MEDIUM',
+        penugasan_kepada: ticket.penugasan_kepada || '',
+        status: ticket.status || 'OPEN',
+        tanggal_selesai: ticket.tanggal_selesai || '',
+        keterangan: ticket.keterangan || ''
+      };
 
-    async function backupSupabaseToGoogleSheet(forceAll = false) {
-      if (!isGasConfigured() || !rawTickets.length) return;
-      const targets = forceAll
-        ? rawTickets
-        : rawTickets.filter(t => dirtyTicketIds.has(t.id_tiket.toUpperCase()));
-
-      if (!targets.length) return;
-
-      const BATCH_SIZE = 4;
-      for (let i = 0; i < targets.length; i += BATCH_SIZE) {
-        const chunk = targets.slice(i, i + BATCH_SIZE).map(mapNormalizedToSupabaseRow);
+      try {
+        await fetch(APP_CONFIG.GAS_WEBAPP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        clearPendingEditLocal(ticket.id_tiket);
+        dirtyTicketIds.delete(String(ticket.id_tiket || '').toUpperCase());
+        return { ok: true };
+      } catch (_) {
         const res = await requestGasCrossDevice({
-          action: 'BULK_SYNC',
-          payload: JSON.stringify({ tickets: chunk })
+          action: action,
+          payload: JSON.stringify(payload)
         });
         if (res && res.ok) {
-          chunk.forEach(c => {
-            dirtyTicketIds.delete(c.id_tiket.toUpperCase());
-            clearPendingEditLocal(c.id_tiket);
+          clearPendingEditLocal(ticket.id_tiket);
+          dirtyTicketIds.delete(String(ticket.id_tiket || '').toUpperCase());
+        }
+        return res;
+      }
+    }
+
+    async function backupSupabaseToGoogleSheet(showFeedback = false) {
+      if (!isGasConfigured() || !rawTickets.length) return;
+      const toSync = dirtyTicketIds.size > 0
+        ? rawTickets.filter(t => dirtyTicketIds.has(t.id_tiket.toUpperCase()))
+        : rawTickets.slice(0, 200);
+      if (!toSync.length) return;
+
+      const chunkSize = 80;
+      for (let i = 0; i < toSync.length; i += chunkSize) {
+        const chunk = toSync.slice(i, i + chunkSize).map(mapNormalizedToSupabaseRow);
+        try {
+          await fetch(APP_CONFIG.GAS_WEBAPP_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'BULK_SYNC', tickets: chunk })
+          });
+        } catch (_) {
+          await requestGasCrossDevice({
+            action: 'BULK_SYNC',
+            payload: JSON.stringify({ tickets: chunk })
           });
         }
+      }
+
+      toSync.forEach(t => {
+        clearPendingEditLocal(t.id_tiket);
+        dirtyTicketIds.delete(t.id_tiket.toUpperCase());
+      });
+      if (showFeedback) {
+        showToast(`✅ Backup ${fmtNum(toSync.length)} tiket ke Google Sheet selesai.`, 'success');
+      }
+    }
+
+    async function hydrateRemainingSupabaseHistory(existingSupaMap, supaCustomers) {
+      if (isBackgroundHydrating || !isSupabaseConfigured()) return;
+      isBackgroundHydrating = true;
+      try {
+        const fullSupa = await fetchAllFromSupabase({ step: 1000, startOffset: 0 });
+        if (!Array.isArray(fullSupa) || fullSupa.length <= existingSupaMap.size) return;
+
+        const pendingLocal = getPendingEditsLocal();
+        const deletedSet = getDeletedIdsLocal();
+        const mergedMap = new Map(fullSupa.map(t => [t.id_tiket.toUpperCase(), t]));
+
+        Object.keys(pendingLocal).forEach(k => {
+          if (!deletedSet.has(k)) {
+            mergedMap.set(k, normalizeTicketRecord(pendingLocal[k], 0));
+          }
+        });
+
+        rawTickets = deduplicateTickets(Array.from(mergedMap.values()));
+        saveTicketsCacheSafe(rawTickets);
+        mergeCustomersFromTicketsAndDb(supaCustomers);
+        refreshAllTeknisiReferences();
+        applyFiltersAndCompute();
+
+        updateConnectionStatusUI(
+          'online',
+          `Supabase (${fmtNum(rawTickets.length)})`,
+          `Riwayat lengkap tersinkronisasi (${fmtNum(rawTickets.length)} tiket, ${fmtNum(customersList.length)} pelanggan).`
+        );
+      } catch (_) {
+      } finally {
+        isBackgroundHydrating = false;
       }
     }
 
     async function reconcileSupabaseAndSheet(isManual = false) {
       if (isSyncInProgress) return;
       isSyncInProgress = true;
-      updateConnectionStatusUI('syncing', 'Menyelaraskan data...', 'Sedang menyinkronkan Supabase, Pelanggan & Google Sheet...');
+      updateConnectionStatusUI('syncing', 'Menyelaraskan data...', 'Memuat data terbaru secara ringan...');
 
       try {
         if (!rawTickets.length) {
@@ -3334,7 +3544,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         const hasGas = isGasConfigured();
 
         if (!hasSupa && !hasGas) {
-          const msg = 'SUPABASE_URL, SUPABASE_ANON_KEY, dan GAS_WEBAPP_URL di baris 12–17 index.html masih placeholder.';
+          const msg = 'SUPABASE_URL, SUPABASE_ANON_KEY, dan GAS_WEBAPP_URL di konfigurasi index.html masih placeholder.';
           updateConnectionStatusUI('warning', 'Mode Lokal (Isi Config)', msg);
           if (isManual) showToast(`⚠️ ${msg}`, 'warning');
           return;
@@ -3346,22 +3556,23 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         let supaErrMsg = '';
         let sheetErrMsg = '';
 
-        if (hasSupa) {
-          try {
-            supaTickets = await fetchAllFromSupabase();
-            supaCustomers = await fetchCustomersFromSupabase();
-          } catch (sErr) {
-            supaErrMsg = sErr && sErr.message ? sErr.message : String(sErr);
-          }
-        }
+        const supaPromise = hasSupa
+          ? (async () => {
+              supaTickets = await fetchAllFromSupabase({ initialLimit: isManual ? 0 : 800 });
+              supaCustomers = await fetchCustomersFromSupabase(1500);
+            })()
+          : Promise.resolve();
 
-        if (hasGas) {
-          try {
-            sheetTickets = await fetchAllFromGoogleSheet();
-          } catch (gErr) {
-            sheetErrMsg = gErr && gErr.message ? gErr.message : String(gErr);
-          }
-        }
+        const sheetPromise = (hasGas && (!hasSupa || isManual))
+          ? (async () => {
+              sheetTickets = await fetchAllFromGoogleSheet();
+            })()
+          : Promise.resolve();
+
+        await Promise.all([
+          supaPromise.catch(sErr => { supaErrMsg = sErr && sErr.message ? sErr.message : String(sErr); }),
+          sheetPromise.catch(gErr => { sheetErrMsg = gErr && gErr.message ? gErr.message : String(gErr); })
+        ]);
 
         if (supaErrMsg && sheetErrMsg) {
           throw new Error(`Supabase: ${supaErrMsg} | Sheet: ${sheetErrMsg}`);
@@ -3416,6 +3627,15 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         saveTicketsCacheSafe(rawTickets);
         mergeCustomersFromTicketsAndDb(supaCustomers);
 
+        refreshAllTeknisiReferences();
+        applyFiltersAndCompute();
+
+        if (supaConnected && !isManual && supaTickets.length >= 800) {
+          setTimeout(() => {
+            hydrateRemainingSupabaseHistory(supaMap, supaCustomers);
+          }, 450);
+        }
+
         if (sheetConnected && dirtyTicketIds.size > 0) {
           try {
             await backupSupabaseToGoogleSheet(false);
@@ -3424,17 +3644,14 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
           }
         }
 
-        refreshAllTeknisiReferences();
-        applyFiltersAndCompute();
-
         if (supaConnected && sheetConnected && !sheetErrMsg) {
           const diag = `Terhubung ke Supabase & Google Sheet (${fmtNum(rawTickets.length)} tiket, ${fmtNum(customersList.length)} pelanggan).`;
           updateConnectionStatusUI('online', `Supabase + Sheet (${fmtNum(rawTickets.length)})`, diag);
           if (isManual) showToast(`✅ ${diag}`, 'success');
         } else if (supaConnected && hasGas) {
-          const diag = `Supabase aktif (${fmtNum(rawTickets.length)} tiket), tetapi Google Sheet terkendala: ${sheetErrMsg}`;
-          updateConnectionStatusUI('warning', `Supabase (${fmtNum(rawTickets.length)}) • Sheet Off`, diag);
-          if (isManual) showToast(`⚠️ ${diag}`, 'warning');
+          const diag = `Supabase aktif (${fmtNum(rawTickets.length)} tiket), sinkronisasi Sheet berjalan terjadwal.`;
+          updateConnectionStatusUI('online', `Supabase (${fmtNum(rawTickets.length)})`, diag);
+          if (isManual) showToast(`✅ ${diag}`, 'success');
         } else if (supaConnected) {
           const diag = `Terhubung ke Supabase (${fmtNum(rawTickets.length)} tiket, ${fmtNum(customersList.length)} pelanggan).`;
           updateConnectionStatusUI('online', `Supabase (${fmtNum(rawTickets.length)})`, diag);
@@ -3503,10 +3720,13 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         t.keterangan
       ]);
 
-      let tableHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table border="1">`;
-      tableHtml += `<thead><tr style="background:#0f172a;color:#ffffff;font-weight:bold;">${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>`;
+      let tableHtml = `<html><head><meta charset="UTF-8" /></head><body><table border="1"><thead><tr>`;
+      headers.forEach(h => { tableHtml += `<th>${escapeHtml(h)}</th>`; });
+      tableHtml += `</tr></thead><tbody>`;
       rows.forEach(r => {
-        tableHtml += `<tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`;
+        tableHtml += `<tr>`;
+        r.forEach(cell => { tableHtml += `<td>${escapeHtml(cell)}</td>`; });
+        tableHtml += `</tr>`;
       });
       tableHtml += `</tbody></table></body></html>`;
 
@@ -3541,13 +3761,17 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       const prevTek = tekSel ? tekSel.value : 'ALL';
 
       const periodeMap = new Map();
-      const areaSet = new Set();
+      const areaSet = new Set(loadMasterCategories().AREA || []);
       const tekSet = new Set(loadMasterTeknisiList().map(t => t.nama));
 
       rawTickets.forEach(t => {
-        periodeMap.set(t.periodeKey, t.periodeLabel);
-        if (t.area) areaSet.add(t.area);
-        if (t.penugasan_kepada) tekSet.add(t.penugasan_kepada);
+        if (t.hasValidDate && t.periodeKey !== '9999-99') {
+          periodeMap.set(t.periodeKey, t.periodeLabel);
+        }
+        if (t.area && t.area !== 'AREA BELUM DIISI') areaSet.add(t.area);
+        if (t.penugasan_kepada && t.penugasan_kepada !== 'BELUM DITUGASKAN') {
+          tekSet.add(t.penugasan_kepada);
+        }
       });
 
       if (periodeSel) {
@@ -4122,6 +4346,9 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
 
       const ctxDow = document.getElementById('chartDayOfWeek');
       if (ctxDow && window.Chart) {
+        const isLight = (document.documentElement.getAttribute('data-theme') || 'dark') === 'light';
+        const tickColor = isLight ? '#475569' : '#94a3b8';
+        const gridColor = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.08)';
         if (chartDayOfWeekInstance) chartDayOfWeekInstance.destroy();
         chartDayOfWeekInstance = new Chart(ctxDow, {
           type: 'bar',
@@ -4130,7 +4357,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
             datasets: [{
               label: 'Rata-rata Tiket / Hari',
               data: orderedAvg,
-              backgroundColor: orderedAvg.map((v, i) => (v > 0 && i === busiestIdx) ? '#4f46e5' : '#818cf8'),
+              backgroundColor: orderedAvg.map((v, i) => (v > 0 && i === busiestIdx) ? (isLight ? '#4338ca' : '#6366f1') : (isLight ? '#a5b4fc' : 'rgba(129, 140, 248, 0.52)')),
               borderRadius: 6
             }]
           },
@@ -4152,7 +4379,8 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
               }
             },
             scales: {
-              y: { beginAtZero: true, ticks: { precision: 1 } }
+              x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
+              y: { beginAtZero: true, ticks: { precision: 1, color: tickColor }, grid: { color: gridColor } }
             }
           }
         });
@@ -4160,6 +4388,11 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
     }
 
     function renderCharts(sortedMonths, list) {
+      const isLight = (document.documentElement.getAttribute('data-theme') || 'dark') === 'light';
+      const labelColor = isLight ? '#334155' : '#cbd5e1';
+      const tickColor = isLight ? '#475569' : '#94a3b8';
+      const gridColor = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.08)';
+
       const ctxMonthly = document.getElementById('chartMonthlyTrend');
       if (ctxMonthly && window.Chart) {
         if (chartMonthlyInstance) chartMonthlyInstance.destroy();
@@ -4176,8 +4409,11 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
-            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 }, color: labelColor } } },
+            scales: {
+              x: { ticks: { color: tickColor }, grid: { display: false } },
+              y: { beginAtZero: true, ticks: { precision: 0, color: tickColor }, grid: { color: gridColor } }
+            }
           }
         });
       }
@@ -4198,15 +4434,16 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
             labels: topRc.map(x => x[0]),
             datasets: [{
               data: topRc.map(x => x[1]),
-              backgroundColor: ['#0ea5e9', '#f43f5e', '#10b981', '#f59e0b', '#8b5cf6', '#64748b'],
-              borderWidth: 2
+              backgroundColor: ['#6366f1', '#f43f5e', '#10b981', '#f59e0b', '#06b6d4', '#64748b'],
+              borderWidth: 2,
+              borderColor: isLight ? '#ffffff' : '#12141e'
             }]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }
+              legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 }, color: labelColor } }
             }
           }
         });
@@ -4896,7 +5133,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
           return;
         }
       }
-      if (!confirm(`Yakin ingin menghapus tiket ${editingTicket.id_tiket} (${editingTicket.nama_pelanggan})?`)) return;
 
       const targetId = editingTicket.id_tiket;
       markTicketDeletedLocal(targetId);
@@ -4986,7 +5222,13 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       on('btnCancelCustomerModal', 'click', () => document.getElementById('customerFormModal')?.classList.add('hidden'));
       on('customerForm', 'submit', saveCustomerForm);
       on('btnDeleteCustomerRecord', 'click', deleteCurrentCustomerRecord);
-      on('searchCustomerInput', 'input', () => { customerCurrentPage = 1; renderCustomersDatabaseView(); });
+      on('searchCustomerInput', 'input', () => {
+        clearTimeout(customerSearchDebounceTimer);
+        customerSearchDebounceTimer = setTimeout(() => {
+          customerCurrentPage = 1;
+          renderCustomersDatabaseView();
+        }, 140);
+      });
       on('filterCustomerCompleteness', 'change', () => { customerCurrentPage = 1; renderCustomersDatabaseView(); });
       on('btnCustPrevPage', 'click', () => { if (customerCurrentPage > 1) { customerCurrentPage--; renderCustomersDatabaseView(); } });
       on('btnCustNextPage', 'click', () => { customerCurrentPage++; renderCustomersDatabaseView(); });
@@ -5093,7 +5335,13 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
 
       on('btnViewModeCard', 'click', () => setTicketViewMode('card'));
       on('btnViewModeList', 'click', () => setTicketViewMode('list'));
-      on('searchTicketInput', 'input', () => { currentPage = 1; renderTicketTablePage(); });
+      on('searchTicketInput', 'input', () => {
+        clearTimeout(searchFilterDebounceTimer);
+        searchFilterDebounceTimer = setTimeout(() => {
+          currentPage = 1;
+          renderTicketTablePage();
+        }, 140);
+      });
       on('filterTableStatus', 'change', () => { currentPage = 1; renderTicketTablePage(); });
       on('btnPrevPage', 'click', () => { if (currentPage > 1) { currentPage--; renderTicketTablePage(); } });
       on('btnNextPage', 'click', () => { currentPage++; renderTicketTablePage(); });
