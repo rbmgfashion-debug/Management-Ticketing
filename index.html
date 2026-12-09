@@ -11,6 +11,8 @@
     // =========================================================================
     const APP_CONFIG = {
       GAS_WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxrYG60JMj2Nkq40YReWelc5j25m4qhTonLi3ILVNH-hsiHtoxYLg28O0_S01qU0Ano/exec',
+      SPREADSHEET_ID: '', // Opsional: Isi ID Spreadsheet jika ingin cadangan baca langsung saat /exec diblokir
+      SHEET_NAME: 'TICKETING',
       ADMIN_PIN: '180490',
       REQUIRE_PIN: true,
       AUTO_SYNC_ENABLED: true,
@@ -826,8 +828,8 @@
       return url;
     }
 
-    function getAdminPin() {
-      return String(APP_CONFIG.ADMIN_PIN || '1234').trim();
+    function getSpreadsheetId() {
+      return String(APP_CONFIG.SPREADSHEET_ID || '').trim();
     }
 
     function isPinRequired() {
@@ -1909,11 +1911,48 @@
       return Array.isArray(data.tickets) ? data.tickets : [];
     }
 
+    async function pullFromPublicSheetGviz(sheetId, sheetName) {
+      if (!sheetId) return null;
+      const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheetName || 'TICKETING')}&_t=${Date.now()}`;
+      const resp = await fetch(url, { mode: 'cors', credentials: 'omit', cache: 'no-store' });
+      const text = await resp.text();
+      const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\);?/);
+      if (!match) throw new Error('Sheet belum di-share "Anyone with the link (Viewer)".');
+      const parsed = JSON.parse(match[1]);
+      const rows = (parsed && parsed.table && parsed.table.rows) || [];
+      return rows.map((r, idx) => {
+        const c = (r.c || []).map(cell => (cell ? (cell.f || cell.v || '') : ''));
+        const offset = String(c[0] || '').trim() ? 0 : 1;
+        return {
+          no_urut: Number(c[0 + offset]) || (idx + 1),
+          id_tiket: String(c[1 + offset] || '').trim(),
+          nama_pelanggan: String(c[2 + offset] || '').trim(),
+          id_pelanggan: String(c[3 + offset] || '').trim(),
+          waktu_lapor: String(c[4 + offset] || '').trim(),
+          dikirim_oleh: String(c[5 + offset] || '').trim(),
+          area: String(c[6 + offset] || '').trim(),
+          keluhan_pelanggan: String(c[7 + offset] || '').trim(),
+          root_cause: String(c[8 + offset] || '').trim(),
+          solusi: String(c[9 + offset] || '').trim(),
+          material_kabel_dc: Number(c[10 + offset]) || 0,
+          prioritas: String(c[11 + offset] || 'MEDIUM').trim(),
+          penugasan_kepada: String(c[12 + offset] || '').trim(),
+          status: String(c[13 + offset] || 'OPEN').trim(),
+          tanggal_selesai: String(c[14 + offset] || '').trim(),
+          keterangan: String(c[15 + offset] || '').trim()
+        };
+      }).filter(t => t.id_tiket && t.id_tiket.toUpperCase() !== 'ID TIKET');
+    }
+
+    function getAdminPin() {
+      return String(APP_CONFIG.ADMIN_PIN || '1234').trim();
+    }
+
     async function pushTicketToGas(action, payloadObj) {
       const gasUrl = getGasUrl();
       if (!gasUrl) {
-        showToast('URL Google Apps Script belum diisi di APP_CONFIG (index.html).', 'warning');
-        return false;
+        showToast('URL Google Apps Script belum diisi di APP_CONFIG. Perubahan hanya tersimpan lokal.', 'warning');
+        return null;
       }
 
       const body = { action, ...payloadObj };
@@ -1922,18 +1961,17 @@
       const writeUrl = `${gasUrl}${sep}action=${encodeURIComponent(action)}&payload=${encodedPayload}`;
 
       try {
-        const res = await requestGasCrossDevice(writeUrl, 18000);
-        if (res && res.ok) {
-          if (payloadObj.id_tiket && action !== 'DELETE') {
-            clearPendingEditLocal(payloadObj.id_tiket);
-          }
-          return res;
+        const res = await requestGasCrossDevice(writeUrl, 20000);
+        if (!res || res.ok === false) {
+          throw new Error((res && res.error) || 'Gagal menulis data ke Google Sheet.');
         }
-        const errMsg = (res && res.error) || 'GAS mengembalikan status gagal.';
-        showToast(`⚠️ Google Sheet menolak update: ${errMsg}`, 'error');
-        return null;
+        if (payloadObj && payloadObj.id_tiket) {
+          clearPendingEditLocal(payloadObj.id_tiket);
+        }
+        return res;
       } catch (err) {
-        showToast(`❌ Gagal update ke Google Sheet: ${err.message}`, 'error');
+        const msg = err && err.message ? err.message : String(err);
+        showToast(`⚠️ Perubahan tersimpan lokal, namun gagal sync ke Google Sheet: ${msg}`, 'warning');
         return null;
       }
     }
@@ -1941,23 +1979,32 @@
     async function syncAllSources(silent = false) {
       if (isSyncInProgress) return;
       const gasUrl = getGasUrl();
+      const fallbackSheetId = getSpreadsheetId();
 
-      if (!gasUrl) {
-        lastSyncErrorDetail = 'GAS_WEBAPP_URL di APP_CONFIG (index.html) masih kosong / placeholder.';
+      if (!gasUrl && !fallbackSheetId) {
         updateConnectionStatusUI({ gasConnected: false, syncState: 'ERROR' });
         if (!silent) {
-          showToast(lastSyncErrorDetail, 'warning');
+          showToast('Silakan isi GAS_WEBAPP_URL pada APP_CONFIG di bagian atas index.html.', 'warning');
         }
         return;
       }
 
       isSyncInProgress = true;
-      updateConnectionStatusUI({ syncState: 'SYNCING' });
       const syncBtn = document.getElementById('btnSyncNow');
       if (syncBtn) syncBtn.disabled = true;
+      updateConnectionStatusUI({ syncState: 'SYNCING' });
 
       try {
-        const sheetRows = await pullFromGas(gasUrl);
+        let sheetRows = null;
+        try {
+          sheetRows = await pullFromGas(gasUrl);
+        } catch (gasErr) {
+          if (fallbackSheetId) {
+            sheetRows = await pullFromPublicSheetGviz(fallbackSheetId, APP_CONFIG.SHEET_NAME);
+          } else {
+            throw gasErr;
+          }
+        }
         const normalized = (sheetRows || []).map((r, idx) => normalizeTicketRecord(r, idx));
 
         const pendingMap = getPendingEditsMap();
