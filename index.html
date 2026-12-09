@@ -3,36 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Executive Operations &amp; Network Intelligence — Rajasa Network</title>
+  <title>Executive Operations &amp; Field Technician Portal — Rajasa Network</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script>
     const APP_CONFIG = {
       // 1. KONFIGURASI SUPABASE (Wajib diisi untuk operasional lintas perangkat)
-      SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
+SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30',
       SUPABASE_TABLE: 'tickets',
 
       // 2. KONFIGURASI GOOGLE APPS SCRIPT (/exec) UNTUK SINKRONISASI & BACKUP SHEET
       GAS_WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxrYG60JMj2Nkq40YReWelc5j25m4qhTonLi3ILVNH-hsiHtoxYLg28O0_S01qU0Ano/exec',
-      // 3. OPSIONAL: PIN ADMIN UNTUK CREATE / EDIT / DELETE TIKET (Kosongkan '' jika tanpa PIN)
-      ADMIN_PIN: '',
+
+      // 3. PIN LOGIN MULTI-USER (Admin NOC & PIN Default Teknisi)
+      ADMIN_LOGIN_PIN: '1234', // Ubah sesuai PIN Admin/NOC Anda
+      DEFAULT_TEKNISI_PIN: '1111', // PIN default jika teknisi belum diset PIN khusus
+      ADMIN_PIN: '', // Opsional: PIN tambahan saat simpan/hapus tiket di mode Admin
 
       // 4. JADWAL BACKUP OTOMATIS KE GOOGLE SHEET (30 MENIT)
       SHEET_BACKUP_INTERVAL_MS: 30 * 60 * 1000,
 
       // 5. DEFAULT MASTER DATA (Dapat ditambah/diubah langsung melalui Tab Master Data di web)
       MASTER_TEKNISI_DEFAULT: [
-        { nama: 'ANDI', phone: '' },
-        { nama: 'BUDI', phone: '' },
-        { nama: 'DEDI', phone: '' },
-        { nama: 'EKO', phone: '' },
-        { nama: 'FAJAR', phone: '' },
-        { nama: 'GILANG', phone: '' },
-        { nama: 'HENDRA', phone: '' },
-        { nama: 'IRFAN', phone: '' },
-        { nama: 'JOKO', phone: '' },
-        { nama: 'RIKI', phone: '' }
+        { nama: 'ANDI', phone: '', pin: '1111' },
+        { nama: 'BUDI', phone: '', pin: '1111' },
+        { nama: 'DEDI', phone: '', pin: '1111' },
+        { nama: 'EKO', phone: '', pin: '1111' },
+        { nama: 'FAJAR', phone: '', pin: '1111' },
+        { nama: 'GILANG', phone: '', pin: '1111' },
+        { nama: 'HENDRA', phone: '', pin: '1111' },
+        { nama: 'IRFAN', phone: '', pin: '1111' },
+        { nama: 'JOKO', phone: '', pin: '1111' },
+        { nama: 'RIKI', phone: '', pin: '1111' }
       ],
       MASTER_AREA: [
         'CIBODAS', 'CIPANAS', 'PACET', 'SUKANAGALIH', 'SINDANGLAYA', 'GADOG', 'CIMACAN', 'PALASARI'
@@ -75,7 +78,7 @@
       // 6. DEFAULT KONFIGURASI WA BLAST
       WA_BLAST_DEFAULT: {
         enabled: true,
-        provider: 'STARSENDER', // STARSENDER | FONNTE | WABLAS | CUSTOM_WEBHOOK | WA_ME
+        provider: 'STARSENDER',
         endpointUrl: 'https://api.starsender.online/api/send',
         apiKey: '',
         deviceKey: '',
@@ -90,7 +93,7 @@ Keluhan : {keluhan}
 Catatan : {keterangan}
 Waktu Lapor : {waktu_lapor}
 
-Mohon segera ditindaklanjuti. Terima kasih.`
+Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       }
     };
   </script>
@@ -108,6 +111,49 @@ Mohon segera ditindaklanjuti. Terima kasih.`
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
 
+  <!-- ==================== MULTI-USER LOGIN GATE MODAL ==================== -->
+  <div id="multiUserLoginModal" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-5">
+      <div class="flex items-center gap-3 border-b border-slate-200 pb-4">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-black text-xl text-white shadow-md">
+          RN
+        </div>
+        <div>
+          <h2 class="text-base font-black text-slate-900">RAJASA NETWORK</h2>
+          <p class="text-xs text-slate-500">Pilih Mode Akses Multi-User (Admin / Teknisi Lapangan)</p>
+        </div>
+      </div>
+
+      <!-- ROLE SELECTOR TABS -->
+      <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+        <button id="loginRoleBtnTeknisi" type="button" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-sky-600 text-white shadow-sm transition">
+          👷 Login Teknisi
+        </button>
+        <button id="loginRoleBtnAdmin" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+          🛡️ Admin / NOC
+        </button>
+      </div>
+
+      <form id="multiUserLoginForm" class="space-y-4">
+        <div id="loginTeknisiSelectGroup">
+          <label class="block text-xs font-extrabold text-slate-700 mb-1.5">Pilih Nama Teknisi *</label>
+          <select id="loginTeknisiNameSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-extrabold text-slate-900 bg-white focus:ring-2 focus:ring-sky-500">
+          </select>
+        </div>
+
+        <div>
+          <label id="loginPinLabel" class="block text-xs font-extrabold text-slate-700 mb-1.5">PIN Akses Teknisi *</label>
+          <input id="loginPinInput" type="password" inputmode="numeric" required placeholder="Masukkan PIN Anda..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-sm font-bold tracking-widest focus:ring-2 focus:ring-sky-500" />
+          <p id="loginPinHint" class="mt-1 text-[11px] text-slate-500">Default PIN teknisi baru: <span class="font-mono font-bold text-slate-700">1111</span> (dapat diubah Admin di Master Data).</p>
+        </div>
+
+        <button type="submit" class="w-full py-3 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold uppercase tracking-wider shadow-md transition">
+          🔓 Masuk ke Dashboard
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- TOP NAVIGATION BAR -->
   <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -118,11 +164,11 @@ Mohon segera ditindaklanjuti. Terima kasih.`
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">RAJASA NETWORK</h1>
-            <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">
-              NOC &amp; FTTH Intelligence
+            <span id="activeUserRoleBadge" class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">
+              ADMIN / NOC
             </span>
           </div>
-          <p class="text-[11px] text-slate-400">Supabase Realtime + Sinkronisasi Google Sheet + Auto WA Blast Teknisi</p>
+          <p id="headerSubtitleText" class="text-[11px] text-slate-400">Supabase Realtime + Sinkronisasi Google Sheet + Auto WA Blast Teknisi</p>
         </div>
       </div>
 
@@ -139,14 +185,19 @@ Mohon segera ditindaklanjuti. Terima kasih.`
           <span>Sync</span>
         </button>
 
-        <button id="btnExportSheet" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white flex items-center gap-1.5 shadow-sm transition" title="Export sesuai template 17 kolom Google Sheet">
+        <button id="btnExportSheet" type="button" class="admin-only-control px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white flex items-center gap-1.5 shadow-sm transition" title="Export sesuai template 17 kolom Google Sheet">
           <span>📊</span>
           <span>Export Sheet</span>
         </button>
 
-        <button id="btnOpenCreateTicket" type="button" class="px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-extrabold text-white flex items-center gap-1.5 shadow-sm transition">
+        <button id="btnOpenCreateTicket" type="button" class="admin-only-control px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-extrabold text-white flex items-center gap-1.5 shadow-sm transition">
           <span>➕</span>
           <span>Tiket Baru</span>
+        </button>
+
+        <button id="btnSwitchUserLogout" type="button" class="px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-xs font-extrabold text-rose-200 flex items-center gap-1.5 transition" title="Ganti Akun / Keluar">
+          <span>👤</span>
+          <span id="btnCurrentUserLabel">Ganti User</span>
         </button>
       </div>
     </div>
@@ -156,14 +207,14 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <!-- TABS -->
         <div class="flex flex-wrap items-center gap-1.5 bg-slate-900/80 p-1 rounded-xl border border-slate-700">
-          <button id="tabBtnOverview" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-600 text-white shadow-sm transition">
+          <button id="tabBtnOverview" type="button" class="admin-only-control px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-600 text-white shadow-sm transition">
             📈 Ringkasan Eksekutif
           </button>
           <button id="tabBtnOperational" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition flex items-center gap-1.5">
-            <span>📋 Daftar Tiket Operasional</span>
+            <span id="tabOperationalLabel">📋 Daftar Tiket Operasional</span>
             <span id="badgeActiveQueueCount" class="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">0</span>
           </button>
-          <button id="tabBtnMasterData" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition flex items-center gap-1.5">
+          <button id="tabBtnMasterData" type="button" class="admin-only-control px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white transition flex items-center gap-1.5">
             <span>⚙️ Master Data &amp; WA Blast</span>
           </button>
         </div>
@@ -176,7 +227,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
           <select id="filterArea" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
             <option value="ALL">Semua Area</option>
           </select>
-          <select id="filterTeknisi" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
+          <select id="filterTeknisi" class="admin-only-control px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
             <option value="ALL">Semua Teknisi</option>
           </select>
           <select id="filterJenis" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
@@ -196,7 +247,51 @@ Mohon segera ditindaklanjuti. Terima kasih.`
   <!-- MAIN CONTENT -->
   <main class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 flex-1 space-y-5">
 
-    <!-- ==================== VIEW 1: EXECUTIVE OVERVIEW ==================== -->
+    <!-- ==================== TECHNICIAN PERSONAL SUMMARY BANNER (ONLY VISIBLE WHEN LOGGED IN AS TEKNISI) ==================== -->
+    <section id="technicianPersonalBanner" class="hidden bg-gradient-to-r from-slate-900 via-slate-800 to-sky-950 text-white rounded-2xl border border-sky-700/50 shadow-md p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 text-[10px] font-extrabold uppercase tracking-wider">
+            👷 Portal Tugas Teknisi Lapangan
+          </span>
+          <h2 id="techBannerWelcomeTitle" class="text-base sm:text-lg font-black mt-1">Halo, Teknisi!</h2>
+          <p class="text-xs text-slate-300">Berikut daftar tugas &amp; tiket yang ditugaskan kepada Anda. Klik <strong>Update / Selesaikan</strong> setelah pekerjaan di lapangan selesai.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="quickFilterTechStatus('ACTIVE_ONLY')" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-xs transition">
+            🔥 Lihat Belum Selesai (<span id="techQuickOpenBtnCount">0</span>)
+          </button>
+          <button type="button" onclick="quickFilterTechStatus('SELESAI')" class="px-3 py-2 rounded-xl bg-emerald-600/30 hover:bg-emerald-600/40 border border-emerald-400/40 text-emerald-200 text-xs font-bold transition">
+            ✅ Riwayat Selesai
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="p-3.5 rounded-xl bg-rose-500/15 border border-rose-400/30">
+          <div class="text-[11px] font-bold text-rose-200 uppercase">Tiket OPEN (Baru)</div>
+          <div id="techStatOpen" class="text-2xl font-black text-white mt-1">0</div>
+          <div class="text-[10px] text-rose-200/80">Menunggu penanganan</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-amber-500/15 border border-amber-400/30">
+          <div class="text-[11px] font-bold text-amber-200 uppercase">Tiket PENDING</div>
+          <div id="techStatPending" class="text-2xl font-black text-white mt-1">0</div>
+          <div class="text-[10px] text-amber-200/80">Dalam proses / tertunda</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30">
+          <div class="text-[11px] font-bold text-emerald-200 uppercase">Total Selesai</div>
+          <div id="techStatDone" class="text-2xl font-black text-white mt-1">0</div>
+          <div class="text-[10px] text-emerald-200/80">Tiket tuntas dikerjakan</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-sky-500/15 border border-sky-400/30">
+          <div class="text-[11px] font-bold text-sky-200 uppercase">Kabel Terpakai</div>
+          <div id="techStatCable" class="text-2xl font-black text-white mt-1">0 M</div>
+          <div class="text-[10px] text-sky-200/80">Akumulasi dropcore Anda</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1: EXECUTIVE OVERVIEW (ADMIN ONLY) ==================== -->
     <div id="viewExecutiveOverview" class="space-y-5">
 
       <!-- ROW 1: PRIMARY KPI CARDS -->
@@ -317,7 +412,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-extrabold text-slate-900">🛡️ Audit Kualitas Data &amp; Deteksi Anomali Operasional</h2>
+            <h2 class="text-sm font-extrabold text-slate-900">🛡️ Audit Kualitas Data (Anti-GIGO) &amp; Deteksi Anomali Operasional</h2>
             <p class="text-xs text-slate-500">Klik kartu di bawah untuk menampilkan dan memperbaiki daftar tiket anomali secara langsung</p>
           </div>
           <span id="dataHealthScoreBadge" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">
@@ -567,7 +662,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
               📋 Antrean Operasional Lapangan
             </span>
-            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Daftar Tiket Operasional</h3>
+            <h3 id="operationalSectionTitle" class="text-sm sm:text-base font-extrabold text-slate-900">Daftar Tiket Operasional</h3>
           </div>
           <p id="ticketTableSubtitle" class="text-xs text-slate-500 mt-1">Tampilan kartu 4 tiket per baris (12 tiket/halaman) • Default status OPEN &amp; PENDING.</p>
         </div>
@@ -585,7 +680,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
             </button>
           </div>
 
-          <button id="btnBackToOverview" type="button" class="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+          <button id="btnBackToOverview" type="button" class="admin-only-control min-h-[36px] px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
             ← Kembali ke Ringkasan Eksekutif
           </button>
         </div>
@@ -594,9 +689,9 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       <!-- SEARCH & STATUS FILTER -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
-          <input id="searchTicketInput" type="text" placeholder="Cari ID Tiket, Nama Pelanggan, Area, Keluhan, Teknisi..." class="w-full sm:w-80 px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <input id="searchTicketInput" type="text" placeholder="Cari ID Tiket, Nama Pelanggan, Area, Keluhan..." class="w-full sm:w-80 px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500" />
           <select id="filterTableStatus" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 bg-white">
-            <option value="ACTIVE_ONLY">Status: OPEN &amp; PENDING (Aktif)</option>
+            <option value="ACTIVE_ONLY">Status: OPEN &amp; PENDING (Belum Selesai)</option>
             <option value="ALL">Status: Semua Status</option>
             <option value="OPEN">OPEN</option>
             <option value="PENDING">PENDING</option>
@@ -651,8 +746,8 @@ Mohon segera ditindaklanjuti. Terima kasih.`
     <section id="viewMasterData" class="hidden space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-base font-extrabold text-slate-900">⚙️ Pengaturan Master Data &amp; Integrasi WA Blast Teknisi</h2>
-          <p class="text-xs text-slate-500">Kelola data teknisi beserta nomor WhatsApp, master kategori indikator/area/hotspot, dan gateway WA Blast.</p>
+          <h2 class="text-base font-extrabold text-slate-900">⚙️ Pengaturan Master Data, PIN Login Teknisi &amp; WA Blast</h2>
+          <p class="text-xs text-slate-500">Kelola data teknisi beserta nomor WhatsApp &amp; PIN login masing-masing teknisi, kategori, dan gateway WA Blast.</p>
         </div>
         <button id="btnBackFromMasterToOverview" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
           ← Kembali ke Ringkasan Eksekutif
@@ -660,24 +755,28 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <!-- LEFT COLUMN: MASTER TEKNISI & NOMOR WHATSAPP -->
+        <!-- LEFT COLUMN: MASTER TEKNISI, NOMOR WHATSAPP & PIN LOGIN -->
         <div class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
           <div class="flex items-center justify-between border-b border-slate-200 pb-3">
             <div>
-              <h3 class="text-sm font-extrabold text-slate-900">👷 Master Data Teknisi &amp; Nomor WhatsApp</h3>
-              <p class="text-xs text-slate-500">Nomor HP otomatis diformat ke kode negara `62` untuk pengiriman WA Blast</p>
+              <h3 class="text-sm font-extrabold text-slate-900">👷 Master Teknisi, No. WhatsApp &amp; PIN Login</h3>
+              <p class="text-xs text-slate-500">Setiap teknisi login menggunakan nama &amp; PIN di bawah ini</p>
             </div>
             <span id="masterTeknisiCountBadge" class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold">0 Teknisi</span>
           </div>
 
-          <form id="formAddOrUpdateTeknisi" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
-            <div class="sm:col-span-5">
+          <form id="formAddOrUpdateTeknisi" class="grid grid-cols-1 sm:grid-cols-12 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="sm:col-span-4">
               <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Nama Teknisi *</label>
               <input id="inputMasterTekNama" type="text" required placeholder="Contoh: RIKI" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold uppercase" />
             </div>
-            <div class="sm:col-span-5">
-              <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">No. WhatsApp *</label>
-              <input id="inputMasterTekPhone" type="text" placeholder="081234567890 / 62812..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs" />
+            <div class="sm:col-span-4">
+              <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">No. WhatsApp</label>
+              <input id="inputMasterTekPhone" type="text" placeholder="081234567890" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">PIN Login</label>
+              <input id="inputMasterTekPin" type="text" maxlength="10" placeholder="1111" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs font-bold" />
             </div>
             <div class="sm:col-span-2 flex items-end">
               <button type="submit" class="w-full py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold shadow-xs transition">
@@ -692,6 +791,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
                 <tr class="bg-slate-900 text-white text-[10px] uppercase">
                   <th class="p-2.5">Nama Teknisi</th>
                   <th class="p-2.5">Nomor WhatsApp</th>
+                  <th class="p-2.5">PIN</th>
                   <th class="p-2.5 text-right">Aksi</th>
                 </tr>
               </thead>
@@ -897,7 +997,6 @@ Mohon segera ditindaklanjuti. Terima kasih.`
           <textarea id="createKeterangan" rows="2" placeholder="Catatan tindakan teknis, redaman dBm, koordinat, dll." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
         </div>
 
-        <!-- AUTO SEND WA BLAST CHECKBOX -->
         <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
           <label class="inline-flex items-center gap-2 cursor-pointer">
             <input id="createSendWaCheck" type="checkbox" checked class="w-4 h-4 rounded text-emerald-600" />
@@ -924,7 +1023,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-5 space-y-4 my-auto">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <div>
-          <h3 class="text-base font-extrabold text-slate-900">✏️ Edit &amp; Update Tiket</h3>
+          <h3 class="text-base font-extrabold text-slate-900">✏️ Edit &amp; Update Penyelesaian Tiket</h3>
           <p id="editModalSubtitle" class="text-xs font-semibold text-sky-700">-</p>
         </div>
         <button id="btnCloseEditModal" type="button" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
@@ -1000,8 +1099,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
           <textarea id="editKeterangan" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
         </div>
 
-        <!-- OPTIONAL SEND WA ON UPDATE -->
-        <div class="p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200 flex items-center justify-between gap-2">
+        <div class="admin-only-control p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200 flex items-center justify-between gap-2">
           <label class="inline-flex items-center gap-2 cursor-pointer">
             <input id="editSendWaCheck" type="checkbox" class="w-4 h-4 rounded text-emerald-600" />
             <span class="text-xs font-bold text-emerald-900">📲 Kirim Update Penugasan via WhatsApp ke Teknisi</span>
@@ -1014,10 +1112,10 @@ Mohon segera ditindaklanjuti. Terima kasih.`
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
-          <button id="btnDeleteTicket" type="button" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">
+          <button id="btnDeleteTicket" type="button" class="admin-only-control px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">
             🗑️ Hapus Tiket
           </button>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 ml-auto">
             <button id="btnCancelEditModal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Batal</button>
             <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-extrabold text-white shadow-sm">💾 Simpan Perubahan</button>
           </div>
@@ -1037,7 +1135,11 @@ Mohon segera ditindaklanjuti. Terima kasih.`
     const LOCAL_DELETED_TEKNISI_KEY = 'rajasa_deleted_teknisi_v1';
     const LOCAL_MASTER_CATEGORIES_KEY = 'rajasa_master_categories_v1';
     const LOCAL_WA_CONFIG_KEY = 'rajasa_wa_blast_cfg_v1';
+    const SESSION_USER_KEY = 'rajasa_active_session_v1';
     const PAGE_SIZE = 12;
+
+    let currentSession = null; // { role: 'ADMIN' | 'TEKNISI', name: string }
+    let selectedLoginRole = 'TEKNISI';
 
     let rawTickets = [];
     let filteredTickets = [];
@@ -1097,7 +1199,141 @@ Mohon segera ditindaklanjuti. Terima kasih.`
     }
 
     function isPinRequired() {
-      return getAdminPin().length > 0;
+      return currentSession && currentSession.role === 'ADMIN' && getAdminPin().length > 0;
+    }
+
+    // ==================== MULTI-USER AUTHENTICATION & ROLE UI ====================
+    function loadSavedSession() {
+      try {
+        const raw = sessionStorage.getItem(SESSION_USER_KEY) || localStorage.getItem(SESSION_USER_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && (parsed.role === 'ADMIN' || parsed.role === 'TEKNISI') && parsed.name) {
+          return parsed;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function saveActiveSession(sessionObj) {
+      currentSession = sessionObj;
+      try {
+        localStorage.setItem(SESSION_USER_KEY, JSON.stringify(sessionObj));
+      } catch (_) {}
+    }
+
+    function populateLoginTeknisiDropdown() {
+      const sel = document.getElementById('loginTeknisiNameSelect');
+      if (!sel) return;
+      const prev = sel.value;
+      const tekList = loadMasterTeknisiList();
+      sel.innerHTML = tekList.map(t => `<option value="${escapeHtml(t.nama)}">${escapeHtml(t.nama)}</option>`).join('');
+      if (prev && tekList.some(t => t.nama === prev)) sel.value = prev;
+    }
+
+    function setLoginRoleTab(role) {
+      selectedLoginRole = role === 'ADMIN' ? 'ADMIN' : 'TEKNISI';
+      const btnTek = document.getElementById('loginRoleBtnTeknisi');
+      const btnAdm = document.getElementById('loginRoleBtnAdmin');
+      const tekGroup = document.getElementById('loginTeknisiSelectGroup');
+      const pinLabel = document.getElementById('loginPinLabel');
+      const pinHint = document.getElementById('loginPinHint');
+      const pinInput = document.getElementById('loginPinInput');
+
+      if (selectedLoginRole === 'TEKNISI') {
+        btnTek?.classList.add('bg-sky-600', 'text-white', 'shadow-sm');
+        btnTek?.classList.remove('text-slate-600');
+        btnAdm?.classList.remove('bg-sky-600', 'text-white', 'shadow-sm');
+        btnAdm?.classList.add('text-slate-600');
+        tekGroup?.classList.remove('hidden');
+        if (pinLabel) pinLabel.textContent = 'PIN Akses Teknisi *';
+        if (pinHint) pinHint.innerHTML = `Default PIN teknisi baru: <span class="font-mono font-bold text-slate-700">${escapeHtml(APP_CONFIG.DEFAULT_TEKNISI_PIN || '1111')}</span> (diatur Admin di Master Data).`;
+      } else {
+        btnAdm?.classList.add('bg-sky-600', 'text-white', 'shadow-sm');
+        btnAdm?.classList.remove('text-slate-600');
+        btnTek?.classList.remove('bg-sky-600', 'text-white', 'shadow-sm');
+        btnTek?.classList.add('text-slate-600');
+        tekGroup?.classList.add('hidden');
+        if (pinLabel) pinLabel.textContent = 'PIN Admin / NOC *';
+        if (pinHint) pinHint.innerHTML = `Masukkan PIN Admin NOC (default konfigurasi: <span class="font-mono font-bold text-slate-700">${escapeHtml(APP_CONFIG.ADMIN_LOGIN_PIN || '1234')}</span>).`;
+      }
+      if (pinInput) {
+        pinInput.value = '';
+        pinInput.focus();
+      }
+    }
+
+    function openMultiUserLoginModal() {
+      populateLoginTeknisiDropdown();
+      setLoginRoleTab(currentSession?.role || 'TEKNISI');
+      if (currentSession?.role === 'TEKNISI') {
+        const sel = document.getElementById('loginTeknisiNameSelect');
+        if (sel) sel.value = currentSession.name;
+      }
+      document.getElementById('multiUserLoginModal')?.classList.remove('hidden');
+    }
+
+    function applyUserRolePermissions() {
+      const modal = document.getElementById('multiUserLoginModal');
+      if (!currentSession) {
+        openMultiUserLoginModal();
+        return;
+      }
+      modal?.classList.add('hidden');
+
+      const isTech = currentSession.role === 'TEKNISI';
+      const roleBadge = document.getElementById('activeUserRoleBadge');
+      const userBtnLabel = document.getElementById('btnCurrentUserLabel');
+      const techBanner = document.getElementById('technicianPersonalBanner');
+      const filterTek = document.getElementById('filterTeknisi');
+
+      document.querySelectorAll('.admin-only-control').forEach(el => {
+        if (isTech) el.classList.add('hidden');
+        else el.classList.remove('hidden');
+      });
+
+      if (isTech) {
+        if (roleBadge) {
+          roleBadge.textContent = `👷 TEKNISI: ${currentSession.name}`;
+          roleBadge.className = 'px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+        }
+        if (userBtnLabel) userBtnLabel.textContent = `${currentSession.name} (Keluar)`;
+        setTextById('headerSubtitleText', `Portal Tugas Lapangan • Login sebagai Teknisi ${currentSession.name}`);
+        setTextById('tabOperationalLabel', `📋 Tugas Saya (${currentSession.name})`);
+        setTextById('operationalSectionTitle', `Daftar Tugas & Tiket — ${currentSession.name}`);
+        setTextById('techBannerWelcomeTitle', `Halo, ${currentSession.name}!`);
+
+        techBanner?.classList.remove('hidden');
+        if (filterTek) filterTek.value = currentSession.name;
+
+        const statusFilter = document.getElementById('filterTableStatus');
+        if (statusFilter) statusFilter.value = 'ACTIVE_ONLY';
+
+        switchMainTab('operational');
+      } else {
+        if (roleBadge) {
+          roleBadge.textContent = '🛡️ ADMIN / NOC';
+          roleBadge.className = 'px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30';
+        }
+        if (userBtnLabel) userBtnLabel.textContent = 'Admin (Ganti)';
+        setTextById('headerSubtitleText', 'Supabase Realtime + Sinkronisasi Google Sheet + Auto WA Blast Teknisi');
+        setTextById('tabOperationalLabel', '📋 Daftar Tiket Operasional');
+        setTextById('operationalSectionTitle', 'Daftar Tiket Operasional');
+
+        techBanner?.classList.add('hidden');
+        if (filterTek) filterTek.value = 'ALL';
+        switchMainTab('overview');
+      }
+
+      applyFiltersAndCompute();
+    }
+
+    function quickFilterTechStatus(statusVal) {
+      const statusSel = document.getElementById('filterTableStatus');
+      if (statusSel) statusSel.value = statusVal;
+      currentPage = 1;
+      renderTicketTablePage();
+      document.getElementById('viewOperationalTickets')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function updateConnectionStatusUI(state, labelText, diagnosticDetail = '') {
@@ -1165,6 +1401,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       } catch (_) { stored = null; }
 
       const deletedSet = getDeletedTeknisiSet();
+      const defaultPin = String(APP_CONFIG.DEFAULT_TEKNISI_PIN || '1111').trim();
       const map = new Map();
       const baseList = Array.isArray(stored) ? stored : (APP_CONFIG.MASTER_TEKNISI_DEFAULT || []);
       baseList.forEach(item => {
@@ -1172,14 +1409,15 @@ Mohon segera ditindaklanjuti. Terima kasih.`
         if (!nama || nama === 'BELUM DITUGASKAN' || deletedSet.has(nama)) return;
         map.set(nama, {
           nama,
-          phone: normalizeIndoPhone(item?.phone || '')
+          phone: normalizeIndoPhone(item?.phone || ''),
+          pin: String(item?.pin || defaultPin).trim() || defaultPin
         });
       });
 
       rawTickets.forEach(t => {
         const nama = String(t.penugasan_kepada || '').trim().toUpperCase();
         if (nama && nama !== 'BELUM DITUGASKAN' && !deletedSet.has(nama) && !map.has(nama)) {
-          map.set(nama, { nama, phone: '' });
+          map.set(nama, { nama, phone: '', pin: defaultPin });
         }
       });
 
@@ -1195,6 +1433,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
     function refreshAllTeknisiReferences() {
       renderMasterDataView();
       populateFilterOptions();
+      populateLoginTeknisiDropdown();
 
       const masters = getMasterListsFromTickets();
       const createModal = document.getElementById('createTicketModal');
@@ -1306,7 +1545,6 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       const apiKey = String(cfg.apiKey || '').trim();
       const deviceKey = String(cfg.deviceKey || '').trim();
 
-      // Mode Direct WhatsApp Web/App (tanpa API Key)
       if (provider === 'WA_ME' || !endpoint) {
         const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(messageText)}`;
         window.open(waUrl, '_blank', 'noopener,noreferrer');
@@ -1361,7 +1599,6 @@ Mohon segera ditindaklanjuti. Terima kasih.`
           return { ok: true, mode: 'WABLAS', phone };
         }
 
-        // SOLO_WA_BLAST / CUSTOM_WEBHOOK
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: {
@@ -1380,7 +1617,6 @@ Mohon segera ditindaklanjuti. Terima kasih.`
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return { ok: true, mode: 'SOLO_WA_BLAST', phone };
       } catch (err) {
-        // Fallback otomatis membuka wa.me jika browser terblokir CORS oleh gateway pihak ketiga
         const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(messageText)}`;
         window.open(waUrl, '_blank', 'noopener,noreferrer');
         return {
@@ -1408,14 +1644,13 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       const msg = formatTicketWaMessage(ticket);
       const res = await sendWaBlastMessage(phone, msg, false);
       if (res.ok) {
-        showToast(`📲 Pesan tiket ${ticket.id_tiket} dikirim ke WA ${tekName} (${phone})!`, 'success');
+        showToast(`📲 Pesan tiket ${ticket.id_tiket} dikirim ke WA ${tekName} (+${phone})!`, 'success');
       } else {
         showToast(`⚠️ Gagal kirim WA: ${res.reason}`, 'error');
       }
     }
 
     function renderMasterDataView() {
-      // 1. Render Master Teknisi Table
       const tekList = loadMasterTeknisiList();
       setTextById('masterTeknisiCountBadge', `${fmtNum(tekList.length)} Teknisi`);
       const tekTbody = document.getElementById('masterTeknisiTbody');
@@ -1426,19 +1661,19 @@ Mohon segera ditindaklanjuti. Terima kasih.`
             <td class="p-2.5 font-mono text-xs ${tk.phone ? 'text-emerald-700 font-bold' : 'text-rose-500 italic'}">
               ${tk.phone ? `+${escapeHtml(tk.phone)}` : 'Belum ada nomor WA'}
             </td>
+            <td class="p-2.5 font-mono text-xs font-extrabold text-indigo-700">${escapeHtml(tk.pin || '1111')}</td>
             <td class="p-2.5 text-right space-x-1">
-              <button type="button" onclick="editMasterTeknisiRow('${escapeHtml(tk.nama)}', '${escapeHtml(tk.phone)}')" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold text-[11px]">
-                Edit HP
+              <button type="button" onclick="editMasterTeknisiRow('${escapeHtml(tk.nama)}', '${escapeHtml(tk.phone)}', '${escapeHtml(tk.pin || '1111')}')" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold text-[11px]">
+                Edit
               </button>
               <button type="button" onclick="deleteMasterTeknisiRow('${escapeHtml(tk.nama)}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">
                 Hapus
               </button>
             </td>
           </tr>
-        `).join('') : `<tr><td colspan="3" class="p-4 text-center text-slate-400">Belum ada master teknisi</td></tr>`;
+        `).join('') : `<tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada master teknisi</td></tr>`;
       }
 
-      // 2. Render WA Blast Form Values
       const waCfg = loadWaBlastConfig();
       const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
       const enEl = document.getElementById('cfgWaEnabled');
@@ -1449,7 +1684,6 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       setVal('cfgWaDeviceKey', waCfg.deviceKey || '');
       setVal('cfgWaTemplate', waCfg.template || APP_CONFIG.WA_BLAST_DEFAULT.template);
 
-      // 3. Render Master Categories Grid
       renderMasterCategoryItemsGrid();
     }
 
@@ -1470,15 +1704,17 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       `).join('') : `<div class="col-span-full text-center text-xs text-slate-400 py-4">Belum ada item di kategori ini.</div>`;
     }
 
-    function editMasterTeknisiRow(nama, phone) {
+    function editMasterTeknisiRow(nama, phone, pin = '1111') {
       const nInput = document.getElementById('inputMasterTekNama');
       const pInput = document.getElementById('inputMasterTekPhone');
+      const pinInput = document.getElementById('inputMasterTekPin');
       if (nInput) nInput.value = nama;
+      if (pinInput) pinInput.value = pin;
       if (pInput) {
         pInput.value = phone;
         pInput.focus();
       }
-      showToast(`Silakan perbarui nomor WA untuk ${nama} lalu klik Simpan.`, 'info');
+      showToast(`Silakan perbarui nomor WA / PIN untuk ${nama} lalu klik Simpan.`, 'info');
     }
 
     function deleteMasterTeknisiRow(nama) {
@@ -2363,7 +2599,9 @@ Mohon segera ditindaklanjuti. Terima kasih.`
     function applyFiltersAndCompute() {
       const pVal = document.getElementById('filterPeriode')?.value || 'ALL';
       const aVal = document.getElementById('filterArea')?.value || 'ALL';
-      const tVal = document.getElementById('filterTeknisi')?.value || 'ALL';
+      const tVal = (currentSession && currentSession.role === 'TEKNISI')
+        ? currentSession.name
+        : (document.getElementById('filterTeknisi')?.value || 'ALL');
       const jVal = document.getElementById('filterJenis')?.value || 'ALL';
 
       filteredTickets = rawTickets.filter(t => {
@@ -2374,8 +2612,28 @@ Mohon segera ditindaklanjuti. Terima kasih.`
         return true;
       });
 
-      computeAndRenderExecutiveInsights();
+      if (currentSession && currentSession.role === 'TEKNISI') {
+        updateTechnicianPersonalStats();
+      } else {
+        computeAndRenderExecutiveInsights();
+      }
       renderTicketTablePage();
+    }
+
+    function updateTechnicianPersonalStats() {
+      const myTickets = filteredTickets;
+      const openList = myTickets.filter(t => t.status === 'OPEN');
+      const pendingList = myTickets.filter(t => t.status === 'PENDING');
+      const activeTotal = openList.length + pendingList.length;
+      const doneList = myTickets.filter(t => t.status === 'SELESAI');
+      const totalCable = myTickets.reduce((s, t) => s + t.material_kabel_dc, 0);
+
+      setTextById('badgeActiveQueueCount', fmtNum(activeTotal));
+      setTextById('techQuickOpenBtnCount', fmtNum(activeTotal));
+      setTextById('techStatOpen', fmtNum(openList.length));
+      setTextById('techStatPending', fmtNum(pendingList.length));
+      setTextById('techStatDone', fmtNum(doneList.length));
+      setTextById('techStatCable', `${fmtNum(totalCable)} M`);
     }
 
     function computeAndRenderExecutiveInsights() {
@@ -2899,6 +3157,11 @@ Mohon segera ditindaklanjuti. Terima kasih.`
 
     // ==================== MAIN TAB NAVIGATION & OPERATIONAL TICKET CARD/LIST ====================
     function switchMainTab(tabName) {
+      const isTech = currentSession && currentSession.role === 'TEKNISI';
+      if (isTech && (tabName === 'overview' || tabName === 'master')) {
+        tabName = 'operational';
+      }
+
       const viewOverview = document.getElementById('viewExecutiveOverview');
       const viewOp = document.getElementById('viewOperationalTickets');
       const viewMaster = document.getElementById('viewMasterData');
@@ -2996,6 +3259,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
     }
 
     function renderTicketTablePage() {
+      const isTech = currentSession && currentSession.role === 'TEKNISI';
       const searchQ = String(document.getElementById('searchTicketInput')?.value || '').trim().toUpperCase();
       const statusFilter = document.getElementById('filterTableStatus')?.value || 'ACTIVE_ONLY';
 
@@ -3060,6 +3324,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
               : 'bg-sky-50 text-sky-700 border-sky-200';
           const hs = extractHotspotPoint(t);
           const isOverdue = t.status !== 'SELESAI' && t.agingHours > 24;
+          const editBtnText = isTech ? (t.status === 'SELESAI' ? 'Detail' : '✅ Update') : 'Edit';
 
           return `
             <article class="rounded-2xl border ${cardBorder} bg-slate-50/60 hover:bg-white hover:shadow-md transition p-3.5 flex flex-col justify-between space-y-2.5">
@@ -3096,11 +3361,13 @@ Mohon segera ditindaklanjuti. Terima kasih.`
                     ${t.dtSelesai ? `<div class="text-emerald-700 font-semibold truncate">✅ ${formatDisplayDateTime(t.dtSelesai)}</div>` : ''}
                   </div>
                   <div class="shrink-0 flex items-center gap-1">
-                    <button type="button" onclick="sendWaToTicketTechnician('${escapeHtml(t.id_tiket)}')" title="Kirim tugas ke WA Teknisi" class="px-2 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold shadow-xs transition">
-                      📲 WA
-                    </button>
+                    ${!isTech ? `
+                      <button type="button" onclick="sendWaToTicketTechnician('${escapeHtml(t.id_tiket)}')" title="Kirim tugas ke WA Teknisi" class="px-2 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-extrabold shadow-xs transition">
+                        📲 WA
+                      </button>
+                    ` : ''}
                     <button type="button" onclick="openEditModal('${escapeHtml(t.id_tiket)}')" class="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-extrabold shadow-xs transition">
-                      Edit
+                      ${editBtnText}
                     </button>
                   </div>
                 </div>
@@ -3124,6 +3391,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
               ? 'bg-slate-100 text-slate-700 border-slate-300'
               : 'bg-sky-50 text-sky-700 border-sky-200';
           const hs = extractHotspotPoint(t);
+          const editBtnText = isTech ? (t.status === 'SELESAI' ? 'Detail' : '✅ Update') : 'Edit';
 
           return `
             <tr class="hover:bg-slate-50 align-top">
@@ -3153,11 +3421,13 @@ Mohon segera ditindaklanjuti. Terima kasih.`
                 ${t.dtSelesai ? `<div class="text-[10px] text-emerald-700 mt-1">✅ ${formatDisplayDateTime(t.dtSelesai)}</div>` : ''}
               </td>
               <td class="p-2.5 text-right no-print space-x-1">
-                <button type="button" onclick="sendWaToTicketTechnician('${escapeHtml(t.id_tiket)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition">
-                  📲 WA
-                </button>
+                ${!isTech ? `
+                  <button type="button" onclick="sendWaToTicketTechnician('${escapeHtml(t.id_tiket)}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition">
+                    📲 WA
+                  </button>
+                ` : ''}
                 <button type="button" onclick="openEditModal('${escapeHtml(t.id_tiket)}')" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-xs transition">
-                  Edit
+                  ${editBtnText}
                 </button>
               </td>
             </tr>
@@ -3338,16 +3608,19 @@ Mohon segera ditindaklanjuti. Terima kasih.`
         return;
       }
       editingTicket = target;
+      const isTech = currentSession && currentSession.role === 'TEKNISI';
 
       const masters = getMasterListsFromTickets();
+      const tekSelectEl = document.getElementById('editTeknisiSelect');
       populateMasterDropdown(
-        document.getElementById('editTeknisiSelect'),
+        tekSelectEl,
         document.getElementById('editTeknisiCustom'),
         masters.teknisi,
         '-- Belum Ditugaskan --',
         target.penugasan_kepada,
         (val) => updateTeknisiPhoneHint('edit', val)
       );
+      if (tekSelectEl) tekSelectEl.disabled = isTech;
       updateTeknisiPhoneHint('edit', target.penugasan_kepada);
 
       populateMasterDropdown(
@@ -3370,6 +3643,9 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       setVal('editKabel', target.material_kabel_dc || 0);
       setVal('editKeterangan', target.keterangan || '');
       setVal('editAdminPin', '');
+
+      const laporEl = document.getElementById('editWaktuLapor');
+      if (laporEl) laporEl.readOnly = isTech;
 
       const editWaChk = document.getElementById('editSendWaCheck');
       if (editWaChk) editWaChk.checked = false;
@@ -3410,7 +3686,9 @@ Mohon segera ditindaklanjuti. Terima kasih.`
 
       const newStatus = String(document.getElementById('editStatus')?.value || 'OPEN');
       const newJenis = String(document.getElementById('editJenisTiket')?.value || editingTicket.jenis || 'GANGGUAN');
-      const newTeknisi = canonicalTeknisi(readMasterDropdownValue('editTeknisiSelect', 'editTeknisiCustom'));
+      const newTeknisi = (currentSession && currentSession.role === 'TEKNISI')
+        ? editingTicket.penugasan_kepada
+        : canonicalTeknisi(readMasterDropdownValue('editTeknisiSelect', 'editTeknisiCustom'));
       const newRootCause = readMasterDropdownValue('editRootCauseSelect', 'editRootCauseCustom');
       const newArea = canonicalArea(readMasterDropdownValue('editAreaSelect', 'editAreaCustom') || editingTicket.area);
       const newHotspot = newJenis === 'PSB' ? readMasterDropdownValue('editHotspotSelect', 'editHotspotCustom') : '';
@@ -3465,7 +3743,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       closeEditModal();
       populateFilterOptions();
       applyFiltersAndCompute();
-      showToast(`Menyimpan perubahan tiket ${updated.id_tiket}...`, 'info');
+      showToast(`Menyimpan update tiket ${updated.id_tiket}...`, 'info');
 
       try {
         await upsertBatchToSupabase([updated]);
@@ -3484,6 +3762,10 @@ Mohon segera ditindaklanjuti. Terima kasih.`
 
     async function confirmDeleteTicket() {
       if (!editingTicket) return;
+      if (currentSession && currentSession.role === 'TEKNISI') {
+        showToast('Akun teknisi tidak memiliki izin menghapus tiket.', 'error');
+        return;
+      }
       if (isPinRequired()) {
         const enteredPin = String(document.getElementById('editAdminPin')?.value || '').trim();
         if (enteredPin !== getAdminPin()) {
@@ -3520,6 +3802,45 @@ Mohon segera ditindaklanjuti. Terima kasih.`
         if (el) el.addEventListener(evt, fn);
       };
 
+      // Multi-User Login Listeners
+      on('loginRoleBtnTeknisi', 'click', () => setLoginRoleTab('TEKNISI'));
+      on('loginRoleBtnAdmin', 'click', () => setLoginRoleTab('ADMIN'));
+      on('btnSwitchUserLogout', 'click', openMultiUserLoginModal);
+
+      on('multiUserLoginForm', 'submit', (e) => {
+        e.preventDefault();
+        const enteredPin = String(document.getElementById('loginPinInput')?.value || '').trim();
+
+        if (selectedLoginRole === 'ADMIN') {
+          const expectedAdminPin = String(APP_CONFIG.ADMIN_LOGIN_PIN || '1234').trim();
+          if (enteredPin !== expectedAdminPin) {
+            showToast('❌ PIN Admin / NOC salah!', 'error');
+            return;
+          }
+          saveActiveSession({ role: 'ADMIN', name: 'ADMIN NOC' });
+          applyUserRolePermissions();
+          showToast('✅ Login berhasil sebagai Admin / NOC.', 'success');
+          return;
+        }
+
+        const tekName = String(document.getElementById('loginTeknisiNameSelect')?.value || '').trim().toUpperCase();
+        if (!tekName) {
+          showToast('Silakan pilih nama teknisi.', 'warning');
+          return;
+        }
+        const tekList = loadMasterTeknisiList();
+        const foundTek = tekList.find(t => t.nama === tekName);
+        const expectedTekPin = String(foundTek?.pin || APP_CONFIG.DEFAULT_TEKNISI_PIN || '1111').trim();
+        if (enteredPin !== expectedTekPin) {
+          showToast(`❌ PIN untuk teknisi ${tekName} salah!`, 'error');
+          return;
+        }
+
+        saveActiveSession({ role: 'TEKNISI', name: tekName });
+        applyUserRolePermissions();
+        showToast(`✅ Selamat bertugas, ${tekName}! Menampilkan daftar tugas Anda.`, 'success');
+      });
+
       on('connectionStatusPill', 'click', () => {
         showToast(lastConnectionDiagnostic, 'info');
       });
@@ -3538,6 +3859,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
         e.preventDefault();
         const nama = String(document.getElementById('inputMasterTekNama')?.value || '').trim().toUpperCase();
         const phone = normalizeIndoPhone(document.getElementById('inputMasterTekPhone')?.value || '');
+        const pin = String(document.getElementById('inputMasterTekPin')?.value || APP_CONFIG.DEFAULT_TEKNISI_PIN || '1111').trim() || '1111';
         if (!nama) return;
 
         const deletedSet = getDeletedTeknisiSet();
@@ -3550,13 +3872,14 @@ Mohon segera ditindaklanjuti. Terima kasih.`
         const existingIdx = list.findIndex(t => t.nama === nama);
         if (existingIdx !== -1) {
           list[existingIdx].phone = phone;
+          list[existingIdx].pin = pin;
         } else {
-          list.push({ nama, phone });
+          list.push({ nama, phone, pin });
         }
         saveMasterTeknisiList(list);
         document.getElementById('formAddOrUpdateTeknisi')?.reset();
         refreshAllTeknisiReferences();
-        showToast(`✅ Data teknisi ${nama} (${phone ? '+' + phone : 'tanpa nomor'}) berhasil disimpan & diperbarui!`, 'success');
+        showToast(`✅ Data teknisi ${nama} (PIN: ${pin}) berhasil disimpan & diperbarui!`, 'success');
       });
 
       // WA Blast Config Form & Test Button
@@ -3613,10 +3936,14 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       on('filterTeknisi', 'change', () => { currentPage = 1; applyFiltersAndCompute(); });
       on('filterJenis', 'change', () => { currentPage = 1; applyFiltersAndCompute(); });
       on('btnResetFilters', 'click', () => {
-        ['filterPeriode', 'filterArea', 'filterTeknisi', 'filterJenis'].forEach(id => {
+        ['filterPeriode', 'filterArea', 'filterJenis'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.value = 'ALL';
         });
+        if (!currentSession || currentSession.role !== 'TEKNISI') {
+          const tekEl = document.getElementById('filterTeknisi');
+          if (tekEl) tekEl.value = 'ALL';
+        }
         currentPage = 1;
         applyFiltersAndCompute();
       });
@@ -3674,6 +4001,15 @@ Mohon segera ditindaklanjuti. Terima kasih.`
         syncIndicatorDropdownForJenis('edit', e.target.value, '');
         syncHotspotVisibility('edit', e.target.value, '');
       });
+
+      populateLoginTeknisiDropdown();
+      const savedSession = loadSavedSession();
+      if (savedSession) {
+        currentSession = savedSession;
+        applyUserRolePermissions();
+      } else {
+        openMultiUserLoginModal();
+      }
 
       reconcileSupabaseAndSheet(false);
       startScheduledTimers();
