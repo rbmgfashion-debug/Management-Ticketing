@@ -11,14 +11,13 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif']
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
           }
         }
       }
@@ -26,149 +25,129 @@
   </script>
 
   <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
     @media print {
-      body {
-        background: #ffffff !important;
-        color: #0f172a !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-      .no-print {
-        display: none !important;
-      }
-      .print-card {
-        box-shadow: none !important;
-        border: 1px solid #cbd5e1 !important;
-        break-inside: avoid;
-      }
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-900 font-sans antialiased overflow-x-hidden">
+<body class="bg-slate-100 text-slate-900 min-h-screen antialiased">
 
   <!-- TOP EXECUTIVE HEADER -->
-  <header class="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/90 text-white shadow-lg shadow-slate-950/20 no-print">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-col gap-2">
-      <!-- TOP ROW: BRAND ON LEFT + COMPACT TELEMETRY BADGE IN TOP-RIGHT CORNER -->
-      <div class="flex items-start sm:items-center justify-between gap-2 min-w-0">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 flex items-center justify-center font-extrabold text-xs tracking-tight text-white shadow-md shadow-sky-500/25 ring-1 ring-white/20 shrink-0">
-            RN
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white truncate">
-                Executive Operational Dashboard
-              </h1>
-              <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-400/25">
-                Live NOC
-              </span>
-            </div>
-            <p class="text-[11px] text-slate-400 truncate">
-              PT. Rajasa Sinergi Komunikasi • PSB, Gangguan, Dropcore &amp; SLA Anti-GIGO
-            </p>
-          </div>
-        </div>
+  <header class="bg-gradient-to-r from-slate-950 via-slate-900 to-sky-950 text-white border-b border-slate-800 sticky top-0 z-30 shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
+      <!-- TOP UTILITY BAR: MINI STATUS PILL AT TOP RIGHT -->
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/30">
+          NOC &amp; Executive Telemetry
+        </span>
 
-        <!-- COMPACT TOP-RIGHT CONNECTION & AUTO-SYNC INDICATOR -->
-        <button id="btnHeaderStatusPill" type="button" title="Klik untuk cek koneksi & sinkronkan ulang" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/95 hover:bg-slate-800 border border-slate-800 text-[10px] leading-tight shrink-0 ml-auto transition cursor-pointer">
-          <span id="dataSourceDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+        <!-- COMPACT STATUS BADGE (POJOK KANAN ATAS) -->
+        <button id="btnStatusPill" type="button" title="Klik untuk cek koneksi & sinkronisasi Google Sheet" class="no-print inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-[10px] transition cursor-pointer">
+          <span id="dataSourceDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
           <span id="dataSourceBadge" class="text-slate-300 font-medium whitespace-nowrap">Menghubungkan...</span>
-          <span class="text-slate-700">•</span>
+          <span class="text-slate-600">•</span>
           <span id="autoSyncStatusBadge" class="text-emerald-300 font-semibold whitespace-nowrap">Auto-Sync: Aktif</span>
         </button>
       </div>
 
-      <!-- NAVIGATION TABS + COMPACT ACTION TOOLBAR -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
-        <div class="flex items-center gap-2 overflow-x-auto">
-          <button id="tabBtnOverview" type="button" class="inline-flex items-center gap-1.5 min-h-[32px] px-3 py-1 rounded-xl bg-sky-500 text-slate-950 text-xs font-extrabold shadow-sm transition cursor-pointer whitespace-nowrap">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/></svg>
-            <span>Ringkasan Eksekutif &amp; Audit</span>
-          </button>
-          <button id="tabBtnTickets" type="button" class="inline-flex items-center gap-1.5 min-h-[32px] px-3 py-1 rounded-xl bg-slate-800/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80 text-xs font-bold transition cursor-pointer whitespace-nowrap">
-            <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
-            <span>Daftar Tiket Operasional</span>
-            <span id="tabBadgeActiveTickets" class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950">0</span>
-          </button>
+      <!-- MAIN HEADER ROW: TITLE + PRIMARY ACTIONS -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-white truncate">
+            Executive Dashboard — Rajasa Network
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-400 mt-0.5 truncate">
+            Pemisahan Kinerja PSB vs Gangguan, SLA/MTTR, Efisiensi Kabel Dropcore &amp; Audit Data Anti-GIGO
+          </p>
         </div>
 
-        <!-- ACTION TOOLBAR -->
-        <div class="flex items-center gap-1.5 ml-auto">
-          <button id="btnOpenCreateModal" type="button" class="inline-flex items-center gap-1 min-h-[32px] px-3 py-1 rounded-xl bg-gradient-to-r from-sky-400 to-blue-500 hover:from-sky-300 hover:to-blue-400 text-slate-950 text-xs font-extrabold shadow-sm transition cursor-pointer">
-            <svg class="w-3.5 h-3.5 stroke-[2.5]" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+        <!-- AESTHETIC ACTION BAR -->
+        <div class="flex flex-wrap items-center gap-2 no-print shrink-0">
+          <button id="btnOpenCreateModal" type="button" class="min-h-[34px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white text-xs font-bold shadow-md shadow-sky-950/50 transition active:scale-[0.98] cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
             <span>Tiket Baru</span>
           </button>
 
-          <div class="inline-flex items-center p-0.5 rounded-xl bg-slate-900/90 border border-slate-800 gap-1">
-            <button id="btnForceSyncNow" type="button" title="Sinkronkan Data Sekarang" class="inline-flex items-center gap-1 min-h-[28px] px-2.5 py-0.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold transition cursor-pointer">
-              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+          <div class="inline-flex items-center rounded-xl bg-slate-900/90 border border-slate-700/80 p-0.5 shadow-inner">
+            <button id="btnSyncNow" type="button" class="min-h-[30px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 hover:text-emerald-200 text-xs font-bold transition cursor-pointer">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
               <span>Sync</span>
             </button>
-
-            <button id="btnPrintExecutive" type="button" title="Cetak Laporan Eksekutif" class="inline-flex items-center gap-1 min-h-[28px] px-2.5 py-0.5 rounded-lg hover:bg-slate-800 text-slate-200 text-[11px] font-semibold transition cursor-pointer">
-              <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z"/></svg>
+            <span class="w-px h-4 bg-slate-700/80 mx-0.5"></span>
+            <button id="btnPrintReport" type="button" class="min-h-[30px] inline-flex items-center gap-1.5 px-3 py-1 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold transition cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/></svg>
               <span>Cetak</span>
             </button>
           </div>
         </div>
       </div>
+
+      <!-- PRIMARY NAVIGATION TABS -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 pt-2 border-t border-slate-800/80 no-print">
+        <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
+          <button id="tabBtnOverview" type="button" class="min-h-[34px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-sky-500 text-slate-950 text-xs font-extrabold shadow-sm transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
+            <span>Ringkasan Eksekutif</span>
+          </button>
+          <button id="tabBtnTickets" type="button" class="min-h-[34px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white text-xs font-bold transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zM3.75 12h.007v.008H3.75V12zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm-.375 5.25h.007v.008H3.75v-.008zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/></svg>
+            <span>Daftar Tiket Operasional</span>
+            <span id="navOpenPendingBadge" class="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold">0</span>
+          </button>
+        </div>
+
+        <span id="lastSyncTimestamp" class="text-[11px] text-slate-400">Terakhir sinkron: -</span>
+      </div>
     </div>
   </header>
 
-  <!-- MAIN CONTAINER -->
-  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
 
-    <!-- VIEW 1: RINGKASAN EKSEKUTIF & AUDIT -->
-    <div id="viewExecutiveOverview" class="space-y-5 sm:space-y-6">
+    <!-- VIEW 1: RINGKASAN EKSEKUTIF & ANALITIK -->
+    <div id="viewExecutiveOverview" class="space-y-5">
 
-    <!-- PRINT HEADER (ONLY ON PRINT) -->
-    <div class="hidden print:block border-b-2 border-slate-900 pb-3 mb-4">
-      <div class="flex justify-between items-end">
-        <div>
-          <h1 class="text-xl font-extrabold text-slate-900">LAPORAN EKSEKUTIF OPERASIONAL &amp; PERTUMBUHAN PSB</h1>
-          <p class="text-xs text-slate-600">PT. Rajasa Sinergi Komunikasi (Rajasa Network)</p>
-        </div>
-        <p id="printTimestamp" class="text-xs text-slate-500 font-medium"></p>
-      </div>
-    </div>
-
-    <!-- FILTER & QUICK SEGMENT SWITCHER -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 no-print">
+    <!-- FILTER & CONTROL BAR -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4 no-print">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 sm:gap-3">
         <div>
-          <label for="filterSegment" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Segmen Tiket</label>
-          <select id="filterSegment" class="w-full min-h-[40px] rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
-            <option value="ALL">Semua Tiket (PSB + Gangguan)</option>
-            <option value="PSB">Pemasangan Baru (PSB)</option>
-            <option value="GANGGUAN">Gangguan / Maintenance</option>
-          </select>
-        </div>
-
-        <div>
-          <label for="filterPeriode" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Periode Bulan</label>
-          <select id="filterPeriode" class="w-full min-h-[40px] rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Periode Bulan</label>
+          <select id="filterMonth" class="w-full min-h-[38px] rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-sky-500 focus:outline-none">
             <option value="ALL">Semua Periode</option>
           </select>
         </div>
 
         <div>
-          <label for="filterArea" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Area / Wilayah</label>
-          <select id="filterArea" class="w-full min-h-[40px] rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Segmen Tiket</label>
+          <select id="filterSegment" class="w-full min-h-[38px] rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-sky-500 focus:outline-none">
+            <option value="ALL">Semua (PSB + Gangguan)</option>
+            <option value="PSB">Pemasangan Baru (PSB)</option>
+            <option value="GANGGUAN">Gangguan / Maintenance</option>
+            <option value="DISMANTLE">Dismantle / Putus</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Area / Wilayah</label>
+          <select id="filterArea" class="w-full min-h-[38px] rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-sky-500 focus:outline-none">
             <option value="ALL">Semua Area</option>
           </select>
         </div>
 
         <div>
-          <label for="filterTeknisi" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Teknisi</label>
-          <select id="filterTeknisi" class="w-full min-h-[40px] rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Teknisi</label>
+          <select id="filterTeknisi" class="w-full min-h-[38px] rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-sky-500 focus:outline-none">
             <option value="ALL">Semua Teknisi</option>
           </select>
         </div>
 
         <div>
-          <label for="filterStatus" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Status Tiket</label>
-          <select id="filterStatus" class="w-full min-h-[40px] rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Status Tiket</label>
+          <select id="filterStatus" class="w-full min-h-[38px] rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-sky-500 focus:outline-none">
             <option value="ALL">Semua Status</option>
             <option value="OPEN">OPEN</option>
             <option value="PROSES">PROSES</option>
@@ -178,153 +157,72 @@
         </div>
 
         <div>
-          <label for="searchTicketInput" class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Cari Tiket / Pelanggan</label>
-          <input id="searchTicketInput" type="text" placeholder="ID, Nama, Keluhan..." class="w-full min-h-[40px] rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
-        </div>
-      </div>
-
-      <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-        <div id="activeFilterChipWrap" class="hidden flex items-center gap-2">
-          <span id="activeFilterChipText" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300"></span>
-          <button id="btnClearAnomalyFilter" type="button" class="text-xs font-bold text-rose-600 hover:underline cursor-pointer">✕ Hapus Filter Audit</button>
-        </div>
-        <button id="btnResetFilters" type="button" class="ml-auto px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
-          ↺ Reset Semua Filter
-        </button>
-      </div>
-    </section>
-
-    <!-- OVERALL KPI SUMMARY -->
-    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4 print-card">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Tiket Terfilter</p>
-        <p id="kpiTotalTiket" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</p>
-        <p id="kpiTotalSub" class="text-[11px] sm:text-xs text-slate-500 mt-1">Memuat data...</p>
-      </div>
-
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4 print-card">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Tiket Selesai</p>
-        <p id="kpiSelesai" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</p>
-        <p id="kpiSelesaiRate" class="text-[11px] sm:text-xs text-slate-500 mt-1">0% tingkat penyelesaian</p>
-      </div>
-
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4 print-card">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Tiket Aktif / Antrean</p>
-        <p id="kpiAktif" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</p>
-        <p id="kpiAktifSub" class="text-[11px] sm:text-xs text-slate-500 mt-1">Open, Proses &amp; Pending</p>
-      </div>
-
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4 print-card">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-sky-700">Total Dropcore Terpakai</p>
-        <p id="kpiTotalKabel" class="text-2xl sm:text-3xl font-extrabold text-sky-600 mt-1">0 M</p>
-        <p id="kpiKabelSub" class="text-[11px] sm:text-xs text-slate-500 mt-1">PSB + Perbaikan Kabel</p>
-      </div>
-
-      <div class="col-span-2 lg:col-span-1 bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4 print-card">
-        <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Kepatuhan SLA</p>
-        <p id="kpiSlaRate" class="text-2xl sm:text-3xl font-extrabold text-indigo-600 mt-1">0%</p>
-        <p id="kpiSlaSub" class="text-[11px] sm:text-xs text-slate-500 mt-1">Target ≤24j Gangguan / ≤72j PSB</p>
-      </div>
-    </section>
-
-    <!-- SEGMENT 1 vs SEGMENT 2 COMPARISON CARDS -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
-      <!-- SEGMEN 1: PEMASANGAN BARU (PSB) -->
-      <div class="bg-gradient-to-br from-emerald-950 via-teal-950 to-slate-900 text-white rounded-2xl border border-emerald-800/60 shadow-md p-4 sm:p-5 print-card">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-              Segmen 1 • Akuisisi Pelanggan
-            </span>
-            <h2 class="text-base sm:text-lg font-extrabold mt-2">Pemasangan Baru (PSB)</h2>
-          </div>
-          <button id="btnFocusPsb" type="button" class="no-print min-h-[34px] px-3 py-1 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-semibold cursor-pointer">
-            Filter PSB →
-          </button>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4">
-          <div class="bg-white/5 rounded-xl p-3 border border-white/10">
-            <p class="text-[11px] text-emerald-200/80">Total PSB</p>
-            <p id="segPsbTotal" class="text-xl sm:text-2xl font-extrabold mt-0.5">0</p>
-            <p id="segPsbShare" class="text-[11px] text-emerald-300/80 mt-0.5">0% dari tiket</p>
-          </div>
-          <div class="bg-white/5 rounded-xl p-3 border border-white/10">
-            <p class="text-[11px] text-emerald-200/80">PSB Aktif/Selesai</p>
-            <p id="segPsbDone" class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-0.5">0</p>
-            <p id="segPsbPending" class="text-[11px] text-amber-300 mt-0.5">0 antrean</p>
-          </div>
-          <div class="bg-white/5 rounded-xl p-3 border border-white/10">
-            <p class="text-[11px] text-emerald-200/80">Net Growth</p>
-            <p id="segPsbNetGrowth" class="text-xl sm:text-2xl font-extrabold text-sky-300 mt-0.5">+0</p>
-            <p id="segPsbDismantle" class="text-[11px] text-slate-300 mt-0.5">0 dismantle</p>
-          </div>
-          <div class="bg-white/5 rounded-xl p-3 border border-white/10">
-            <p class="text-[11px] text-emerald-200/80">Kabel PSB</p>
-            <p id="segPsbCable" class="text-xl sm:text-2xl font-extrabold text-teal-300 mt-0.5">0 M</p>
-            <p id="segPsbAvgCable" class="text-[11px] text-slate-300 mt-0.5">Avg 0 M/PSB</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- SEGMEN 2: GANGGUAN / MAINTENANCE -->
-      <div class="bg-gradient-to-br from-rose-950 via-slate-900 to-slate-950 text-white rounded-2xl border border-rose-800/60 shadow-md p-4 sm:p-5 print-card">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">
-              Segmen 2 • Pemeliharaan Jaringan
-            </span>
-            <h2 class="text-base sm:text-lg font-extrabold mt-2">Gangguan &amp; Troubleshooting</h2>
-          </div>
-          <button id="btnFocusGangguan" type="button" class="no-print min-h-[34px] px-3 py-1 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-semibold cursor-pointer">
-            Filter Gangguan →
-          </button>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4">
-          <div class="bg-white/5 rounded-xl p-3 border border-white/10">
-            <p class="text-[11px] text-rose-200/80">Total Gangguan</p>
-            <p id="segGgTotal" class="text-xl sm:text-2xl font-extrabold mt-0.5">0</p>
-            <p id="segGgShare" class="text-[11px] text-rose-300/80 mt-0.5">0% dari tiket</p>
-          </div>
-          <div class="bg-white/5 rounded-xl p-3 border border-white/10">
-            <p class="text-[11px] text-rose-200/80">Selesai / Open</p>
-            <p id="segGgDone" class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-0.5">0</p>
-            <p id="segGgOpen" class="text-[11px] text-amber-300 mt-0.5">0 belum selesai</p>
-          </div>
-          <div class="bg-white/5 rounded-xl p-3 border border-white/10">
-            <p class="text-[11px] text-rose-200/80">MTTR Rata-rata</p>
-            <p id="segGgMttr" class="text-xl sm:text-2xl font-extrabold text-amber-300 mt-0.5">0 jam</p>
-            <p id="segGgRepeat" class="text-[11px] text-rose-300 mt-0.5">0 repeat offender</p>
-          </div>
-          <div class="bg-white/5 rounded-xl p-3 border border-white/10">
-            <p class="text-[11px] text-rose-200/80">Kabel Perbaikan</p>
-            <p id="segGgCable" class="text-xl sm:text-2xl font-extrabold text-sky-300 mt-0.5">0 M</p>
-            <p id="segGgTopCause" class="text-[11px] text-slate-300 truncate mt-0.5">Top: -</p>
+          <label class="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1">Cari Tiket / Pelanggan</label>
+          <div class="flex gap-1.5">
+            <input id="searchInput" type="text" placeholder="ID, nama, keluhan..." class="w-full min-h-[38px] rounded-xl border border-slate-300 bg-slate-50 px-3 text-xs font-medium text-slate-800 focus:ring-2 focus:ring-sky-500 focus:outline-none" />
+            <button id="btnResetFilters" type="button" title="Reset Filter" class="min-h-[38px] px-3 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition cursor-pointer">
+              ↺
+            </button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- PANEL DATA QUALITY & ANTI-GIGO AUDIT + DUPLICATE CLEANER -->
+    <!-- EXECUTIVE KPI CARDS (SEPARATED PSB vs GANGGUAN + SLA/MTTR) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 print-card">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Tiket Terfilter</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">Operasional</span>
+        </div>
+        <p id="kpiTotalTickets" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0</p>
+        <p id="kpiCompletionSummary" class="text-xs text-slate-500 mt-1">0 selesai (0% tingkat penyelesaian)</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-emerald-200/80 shadow-sm p-4 print-card">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Pemasangan Baru (PSB)</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Pertumbuhan</span>
+        </div>
+        <p id="kpiTotalPsb" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-2">0</p>
+        <p id="kpiPsbDetail" class="text-xs text-slate-600 mt-1">Net Growth: 0 • Avg Pasang: 0 jam</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-rose-200/80 shadow-sm p-4 print-card">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-rose-700 uppercase tracking-wider">Gangguan &amp; MTTR</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">Reliabilitas</span>
+        </div>
+        <p id="kpiTotalGangguan" class="text-2xl sm:text-3xl font-extrabold text-rose-700 mt-2">0</p>
+        <p id="kpiGangguanDetail" class="text-xs text-slate-600 mt-1">MTTR: 0 jam • SLA &lt;24j: 0%</p>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-sky-200/80 shadow-sm p-4 print-card">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-sky-700 uppercase tracking-wider">Total Kabel Dropcore</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800">Material</span>
+        </div>
+        <p id="kpiTotalKabel" class="text-2xl sm:text-3xl font-extrabold text-sky-700 mt-2">0 M</p>
+        <p id="kpiKabelDetail" class="text-xs text-slate-600 mt-1">PSB: 0 M (Avg 0 M) • GG: 0 M</p>
+      </div>
+    </section>
+
+    <!-- DATA QUALITY & ANTI-GIGO AUDIT PANEL -->
     <section class="bg-white rounded-2xl border border-amber-200 shadow-sm p-4 sm:p-5 print-card">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div class="flex items-center gap-2">
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
-              🛡️ Anti-GIGO &amp; Anti-Duplikat
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
+              🛡️ Audit Kualitas Data &amp; Pembersihan
             </span>
-            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Audit Kualitas Data &amp; Pembersihan Duplikat</h3>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Deteksi Anomali Input Lapangan (Anti-GIGO)</h2>
           </div>
           <p class="text-xs text-slate-500 mt-1">
-            Mendeteksi anomali input lapangan (PSB 0 M kabel, kabel &gt; 300 M, tanggal invalid, root cause kosong) serta duplikasi ID tiket.
+            Klik salah satu kartu anomali di bawah untuk langsung melihat daftar tiket bermasalah dan memperbaikinya.
           </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 no-print">
-          <button id="btnCleanSupabaseDuplicates" type="button" class="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
-            🧹 Bersihkan Duplikat di Supabase
-          </button>
           <button id="btnExportCleanCsv" type="button" class="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition cursor-pointer">
             ⬇ Ekspor CSV Bersih
           </button>
@@ -341,7 +239,7 @@
         <button type="button" data-anomaly="CABLE_OUTLIER" class="anomaly-btn text-left p-3 rounded-xl border border-slate-200 hover:border-rose-400 bg-slate-50 hover:bg-rose-50/60 transition cursor-pointer">
           <p class="text-[11px] font-semibold text-slate-500">Kabel &gt; 300 M (Outlier)</p>
           <p id="anomCableOutlier" class="text-lg sm:text-xl font-extrabold text-rose-700 mt-0.5">0</p>
-          <p class="text-[10px] text-slate-500 mt-0.5">Klik untuk cek typo →</p>
+          <p class="text-[10px] text-slate-500 mt-0.5">Klik untuk cek / konfirmasi →</p>
         </button>
 
         <button type="button" data-anomaly="INVALID_DATE" class="anomaly-btn text-left p-3 rounded-xl border border-slate-200 hover:border-indigo-400 bg-slate-50 hover:bg-indigo-50/60 transition cursor-pointer">
@@ -858,7 +756,7 @@
 
       <div class="space-y-3 text-xs">
         <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-950 space-y-1">
-          <p class="font-bold">Anda yakin ingin menghapus tiket berikut secara permanen dari Supabase &amp; Google Sheet?</p>
+          <p class="font-bold">Anda yakin ingin menghapus tiket berikut secara permanen dari Google Sheet?</p>
           <p id="deleteModalTicketSummary" class="font-mono font-extrabold text-rose-800 pt-1"></p>
         </div>
 
@@ -880,23 +778,59 @@
 
   <script>
     // =========================================================================
-    // KONFIGURASI DATABASE & GOOGLE SHEET (INPUT LANGSUNG DI DALAM KODE INI)
+    // KONFIGURASI GOOGLE SHEET WEB APP (INPUT LANGSUNG DI DALAM KODE INI)
     // =========================================================================
     const APP_CONFIG = {
-      SUPABASE_URL: 'https://ISI-PROJECT-ID-ANDA.supabase.co',
-      SUPABASE_ANON_KEY: 'ISI-SUPABASE-ANON-KEY-ANDA',
-      SUPABASE_TABLE: 'tickets',
       GAS_WEBAPP_URL: 'https://script.google.com/macros/s/ISI-DEPLOYMENT-ID-ANDA/exec',
       ADMIN_PIN: '1234',
       AUTO_SYNC_ENABLED: true,
-      AUTO_MIRROR_SUPABASE: true,
       AUTO_SYNC_INTERVAL_MS: 60000
     };
 
     const ADMIN_PIN_KEY = 'rsk_exec_admin_pin_v1';
     const PIN_REQUIRED_KEY = 'rsk_exec_pin_required_v1';
     const AUTO_SYNC_INTERVAL_MS = APP_CONFIG.AUTO_SYNC_INTERVAL_MS;
-// ... existing code ... -->
+    const LOCAL_CACHE_KEY = 'rsk_exec_tickets_cache_v3';
+    const PENDING_EDITS_KEY = 'rsk_exec_pending_edits_v1';
+    const DELETED_IDS_KEY = 'rsk_exec_deleted_ids_v1';
+    const PAGE_SIZE = 25;
+
+    let rawTickets = [];
+    let filteredTickets = [];
+    let currentPage = 1;
+    let currentMainTab = 'OVERVIEW'; // 'OVERVIEW' | 'TICKETS'
+    let opQuickStatus = 'OPEN_PENDING'; // Default tab daftar tiket: OPEN & PENDING
+    let activeAnomalyFilter = null;
+    let showAllAreaCards = false;
+    let editingTicket = null;
+    let deletingTicket = null;
+    let isSyncInProgress = false;
+    let autoSyncTimerId = null;
+
+    let chartPsbInstance = null;
+    let chartRootCauseInstance = null;
+    let chartTeknisiInstance = null;
+    let chartAreaComparisonInstance = null;
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-900 text-emerald-50 border-emerald-600',
+        error: 'bg-rose-900 text-rose-50 border-rose-600',
+        warning: 'bg-amber-900 text-amber-50 border-amber-600',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      el.className = `px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3500);
+    }
+
     function getAdminPin() {
       return localStorage.getItem(ADMIN_PIN_KEY) || APP_CONFIG.ADMIN_PIN || '1234';
     }
@@ -904,28 +838,6 @@
     function isPinRequired() {
       const val = localStorage.getItem(PIN_REQUIRED_KEY);
       return val === null ? true : val === '1';
-    }
-
-    function getSupabaseConfig() {
-      const rawUrl = String(APP_CONFIG.SUPABASE_URL || '').trim();
-      const rawKey = String(APP_CONFIG.SUPABASE_ANON_KEY || '').trim();
-      const url = rawUrl.includes('ISI-PROJECT-ID') ? '' : rawUrl;
-      const key = rawKey.includes('ISI-SUPABASE-ANON-KEY') ? '' : rawKey;
-      return {
-        url,
-        key,
-        table: String(APP_CONFIG.SUPABASE_TABLE || 'tickets').trim() || 'tickets'
-      };
-    }
-
-    function getSupabaseClient() {
-      const { url, key } = getSupabaseConfig();
-      if (!url || !key || !window.supabase) return null;
-      try {
-        return window.supabase.createClient(url, key);
-      } catch (_e) {
-        return null;
-      }
     }
 
     function getGasUrl() {
@@ -938,77 +850,28 @@
       return Boolean(APP_CONFIG.AUTO_SYNC_ENABLED);
     }
 
-    function isAutoMirrorSbEnabled() {
-      return Boolean(APP_CONFIG.AUTO_MIRROR_SUPABASE);
-    }
-
     function updateConnectionStatusUI(state = {}) {
       const {
-        sbConnected = null,
-        sbDetail = '',
         gasConnected = null,
-        gasDetail = '',
-        syncState = null,
-        syncText = ''
+        syncState = null
       } = state;
 
-      const sbPill = document.getElementById('statusPillSupabase');
-      const sbText = document.getElementById('statusDetailSupabase');
-      if (sbPill && sbConnected !== null) {
-        sbPill.textContent = sbConnected ? 'Terkoneksi' : 'Tidak Terkoneksi';
-        sbPill.className = sbConnected
-          ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800'
-          : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800';
-      }
-      if (sbText && sbDetail) sbText.textContent = sbDetail;
-
-      const gasPill = document.getElementById('statusPillGas');
-      const gasText = document.getElementById('statusDetailGas');
-      if (gasPill && gasConnected !== null) {
-        gasPill.textContent = gasConnected ? 'Terkoneksi' : 'Tidak Terkoneksi';
-        gasPill.className = gasConnected
-          ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800'
-          : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800';
-      }
-      if (gasText && gasDetail) gasText.textContent = gasDetail;
-
-      const syncPill = document.getElementById('statusPillSync');
-      const syncStatusEl = document.getElementById('gasStatusText');
       const headerSyncBadge = document.getElementById('autoSyncStatusBadge');
       const headerSourceBadge = document.getElementById('dataSourceBadge');
       const headerSourceDot = document.getElementById('dataSourceDot');
 
-      if (headerSourceBadge && (sbConnected !== null || gasConnected !== null)) {
-        if (sbConnected && gasConnected) {
-          headerSourceBadge.textContent = 'Supabase + Sheet Terkoneksi';
-          headerSourceBadge.className = 'text-emerald-300 font-semibold whitespace-nowrap';
-          if (headerSourceDot) headerSourceDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0';
-        } else if (gasConnected) {
+      if (headerSourceBadge && gasConnected !== null) {
+        if (gasConnected) {
           headerSourceBadge.textContent = 'Google Sheet Terkoneksi';
           headerSourceBadge.className = 'text-emerald-300 font-semibold whitespace-nowrap';
           if (headerSourceDot) headerSourceDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0';
-        } else if (sbConnected) {
-          headerSourceBadge.textContent = 'Supabase Terkoneksi';
-          headerSourceBadge.className = 'text-sky-300 font-semibold whitespace-nowrap';
-          if (headerSourceDot) headerSourceDot.className = 'w-1.5 h-1.5 rounded-full bg-sky-400 shrink-0';
         } else {
-          headerSourceBadge.textContent = 'Tidak Terkoneksi (Cek APP_CONFIG)';
+          headerSourceBadge.textContent = 'Sheet Belum Terhubung (Cek URL)';
           headerSourceBadge.className = 'text-rose-300 font-semibold whitespace-nowrap';
           if (headerSourceDot) headerSourceDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0';
         }
       }
 
-      if (syncPill && syncState) {
-        const map = {
-          SYNCED: { label: 'Tersinkronisasi', cls: 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800' },
-          SYNCING: { label: 'Menyinkronkan...', cls: 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800' },
-          ERROR: { label: 'Gagal Sync', cls: 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800' }
-        };
-        const cfg = map[syncState] || map.SYNCED;
-        syncPill.textContent = cfg.label;
-        syncPill.className = cfg.cls;
-      }
-      if (syncStatusEl && syncText) syncStatusEl.textContent = syncText;
       if (headerSyncBadge && syncState) {
         if (syncState === 'SYNCED') {
           headerSyncBadge.textContent = 'Sync: Tersinkronisasi';
@@ -1022,4 +885,1451 @@
         }
       }
     }
-// ... existing code ... -->
+
+    function getPendingEditsMap() {
+      try {
+        return JSON.parse(localStorage.getItem(PENDING_EDITS_KEY) || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function savePendingEditLocal(ticketObj) {
+      try {
+        const map = getPendingEditsMap();
+        map[ticketObj.id_tiket] = { ...ticketObj, _savedAt: Date.now() };
+        localStorage.setItem(PENDING_EDITS_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function clearPendingEditLocal(idTiket) {
+      try {
+        const map = getPendingEditsMap();
+        delete map[idTiket];
+        localStorage.setItem(PENDING_EDITS_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function getDeletedIdsSet() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(DELETED_IDS_KEY) || '[]');
+        return new Set(Array.isArray(arr) ? arr.map(x => String(x).toUpperCase()) : []);
+      } catch (e) {
+        return new Set();
+      }
+    }
+
+    function markTicketDeletedLocal(idTiket) {
+      try {
+        const set = getDeletedIdsSet();
+        set.add(String(idTiket || '').trim().toUpperCase());
+        localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(Array.from(set)));
+        clearPendingEditLocal(idTiket);
+      } catch (e) {}
+    }
+
+    function unmarkTicketDeletedLocal(idTiket) {
+      try {
+        const set = getDeletedIdsSet();
+        set.delete(String(idTiket || '').trim().toUpperCase());
+        localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(Array.from(set)));
+      } catch (e) {}
+    }
+
+    function switchMainTab(tabName) {
+      currentMainTab = tabName;
+      const overviewEl = document.getElementById('viewExecutiveOverview');
+      const ticketsEl = document.getElementById('viewOperationalTickets');
+      const btnOverview = document.getElementById('tabBtnOverview');
+      const btnTickets = document.getElementById('tabBtnTickets');
+
+      if (tabName === 'TICKETS') {
+        if (overviewEl) overviewEl.classList.add('hidden');
+        if (ticketsEl) ticketsEl.classList.remove('hidden');
+        if (btnTickets) {
+          btnTickets.className = 'min-h-[34px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-sky-500 text-slate-950 text-xs font-extrabold shadow-sm transition cursor-pointer';
+        }
+        if (btnOverview) {
+          btnOverview.className = 'min-h-[34px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white text-xs font-bold transition cursor-pointer';
+        }
+        currentPage = 1;
+        renderTicketTablePage();
+      } else {
+        if (ticketsEl) ticketsEl.classList.add('hidden');
+        if (overviewEl) overviewEl.classList.remove('hidden');
+        if (btnOverview) {
+          btnOverview.className = 'min-h-[34px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-sky-500 text-slate-950 text-xs font-extrabold shadow-sm transition cursor-pointer';
+        }
+        if (btnTickets) {
+          btnTickets.className = 'min-h-[34px] inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-slate-300 hover:bg-slate-800/80 hover:text-white text-xs font-bold transition cursor-pointer';
+        }
+      }
+    }
+
+    function setOperationalQuickStatus(statusKey) {
+      opQuickStatus = statusKey;
+      currentPage = 1;
+      document.querySelectorAll('.op-status-pill').forEach(btn => {
+        const isActive = btn.dataset.opStatus === statusKey;
+        btn.className = isActive
+          ? 'op-status-pill min-h-[32px] px-3 py-1 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold shadow-sm cursor-pointer'
+          : 'op-status-pill min-h-[32px] px-3 py-1 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold cursor-pointer';
+      });
+      renderTicketTablePage();
+    }
+
+    function fmtNum(n) {
+      return Number(n || 0).toLocaleString('id-ID');
+    }
+
+    function setTextById(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // NORMALISASI DATA ANTI-GIGO
+    // =========================================================================
+    function normalizeTextKey(val, fallback) {
+      const cleaned = String(val || '').trim().replace(/\s+/g, ' ').toUpperCase();
+      return cleaned || fallback;
+    }
+
+    function parseFlexibleDate(raw) {
+      if (!raw) return null;
+      if (raw instanceof Date && !isNaN(raw.getTime())) return raw;
+      const str = String(raw).trim();
+      if (!str || str === '-' || str.toLowerCase() === 'null') return null;
+
+      const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[\sT]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+      if (dmy) {
+        const day = parseInt(dmy[1], 10);
+        const month = parseInt(dmy[2], 10) - 1;
+        const year = parseInt(dmy[3], 10);
+        const hr = parseInt(dmy[4] || '0', 10);
+        const min = parseInt(dmy[5] || '0', 10);
+        const sec = parseInt(dmy[6] || '0', 10);
+        const dt = new Date(year, month, day, hr, min, sec);
+        if (!isNaN(dt.getTime())) return dt;
+      }
+
+      const iso = new Date(str);
+      if (!isNaN(iso.getTime()) && iso.getFullYear() >= 2020 && iso.getFullYear() <= 2035) {
+        return iso;
+      }
+      return null;
+    }
+
+    function formatMonthKey(dateObj) {
+      if (!dateObj) return 'INVALID_DATE';
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
+
+    function formatMonthLabel(monthKey) {
+      if (monthKey === 'INVALID_DATE') return 'Tanggal Tidak Valid';
+      const [y, m] = monthKey.split('-');
+      const names = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+      return `${names[parseInt(m, 10) - 1] || m} ${y}`;
+    }
+
+    function classifySegment(row) {
+      const combined = `${row.keluhan_pelanggan || ''} ${row.root_cause || ''} ${row.keterangan || ''} ${row.id_tiket || ''}`.toUpperCase();
+      if (combined.includes('DISMANTLE') || combined.includes('CABUT') || combined.includes('PUTUS BERLANGGANAN') || combined.includes('NONAKTIF')) {
+        return 'DISMANTLE';
+      }
+      if (combined.includes('PSB') || combined.includes('PASANG BARU') || combined.includes('PEMASANGAN BARU') || combined.includes('INSTALASI BARU')) {
+        return 'PSB';
+      }
+      return 'GANGGUAN';
+    }
+
+    function normalizeStatus(rawStatus) {
+      const s = String(rawStatus || '').trim().toUpperCase();
+      if (s.includes('SELESAI') || s.includes('DONE') || s.includes('CLOSE') || s.includes('SOLVED')) return 'SELESAI';
+      if (s.includes('PROSES') || s.includes('PROGRESS') || s.includes('ONGOING')) return 'PROSES';
+      if (s.includes('PENDING') || s.includes('HOLD') || s.includes('TUNDA')) return 'PENDING';
+      return 'OPEN';
+    }
+
+    function normalizeTicketRecord(raw, idx = 0) {
+      const idTiket = String(raw.id_tiket || raw.id || `TKT-${idx + 1}`).trim();
+      const nama = String(raw.nama_pelanggan || 'TANPA NAMA').trim();
+      const idPel = String(raw.id_pelanggan || '-').trim();
+      const area = normalizeTextKey(raw.area, 'TANPA AREA');
+      const teknisi = normalizeTextKey(raw.penugasan_kepada, 'BELUM DITUGASKAN');
+      const status = normalizeStatus(raw.status);
+      const kabel = Math.max(0, Number(raw.material_kabel_dc) || 0);
+      const rawCause = String(raw.root_cause || '').trim();
+      const keluhan = String(raw.keluhan_pelanggan || '').trim();
+      const keterangan = String(raw.keterangan || raw.solusi || '').trim();
+
+      const dtLapor = parseFlexibleDate(raw.waktu_lapor);
+      const dtSelesai = parseFlexibleDate(raw.tanggal_selesai);
+      const monthKey = formatMonthKey(dtLapor);
+      const segment = classifySegment({ id_tiket: idTiket, keluhan_pelanggan: keluhan, root_cause: rawCause, keterangan });
+
+      let durationHours = null;
+      if (dtLapor && dtSelesai && dtSelesai.getTime() >= dtLapor.getTime()) {
+        durationHours = (dtSelesai.getTime() - dtLapor.getTime()) / 3600000;
+      }
+
+      const nowMs = Date.now();
+      const ageHours = dtLapor ? Math.max(0, (nowMs - dtLapor.getTime()) / 3600000) : 0;
+      const isCableVerified = keterangan.toUpperCase().includes('[VERIFIED CABLE]');
+
+      return {
+        ...raw,
+        id_tiket: idTiket,
+        nama_pelanggan: nama,
+        id_pelanggan: idPel,
+        area,
+        penugasan_kepada: teknisi,
+        status,
+        material_kabel_dc: kabel,
+        root_cause: rawCause,
+        keluhan_pelanggan: keluhan,
+        keterangan,
+        dtLapor,
+        dtSelesai,
+        monthKey,
+        monthLabel: formatMonthLabel(monthKey),
+        segment,
+        durationHours,
+        ageHours,
+        isCableVerified,
+        isInvalidDate: !dtLapor,
+        isPsbZeroCable: segment === 'PSB' && status === 'SELESAI' && kabel === 0,
+        isCableOutlier: kabel > 300 && !isCableVerified,
+        isEmptyCause: segment === 'GANGGUAN' && (!rawCause || rawCause === '-' || rawCause.toLowerCase() === 'belum teridentifikasi'),
+        isRepeatOffender: false
+      };
+    }
+
+    function deduplicateTickets(list) {
+      const deletedSet = getDeletedIdsSet();
+      const map = new Map();
+      for (const item of list) {
+        const key = String(item.id_tiket || '').trim().toUpperCase();
+        if (!key || deletedSet.has(key)) continue;
+        map.set(key, item);
+      }
+      const deduped = Array.from(map.values());
+
+      const customerTroubleCount = {};
+      for (const t of deduped) {
+        if (t.segment === 'GANGGUAN') {
+          const custKey = (t.id_pelanggan && t.id_pelanggan !== '-') ? t.id_pelanggan.toUpperCase() : t.nama_pelanggan.toUpperCase();
+          customerTroubleCount[custKey] = (customerTroubleCount[custKey] || 0) + 1;
+        }
+      }
+      for (const t of deduped) {
+        if (t.segment === 'GANGGUAN') {
+          const custKey = (t.id_pelanggan && t.id_pelanggan !== '-') ? t.id_pelanggan.toUpperCase() : t.nama_pelanggan.toUpperCase();
+          t.isRepeatOffender = (customerTroubleCount[custKey] || 0) >= 2;
+        }
+      }
+      return deduped;
+    }
+
+    // =========================================================================
+    // COMPUTE METRICS & RENDER DASHBOARD
+    // =========================================================================
+    function populateFilterOptions() {
+      const monthSel = document.getElementById('filterMonth');
+      const areaSel = document.getElementById('filterArea');
+      const tekSel = document.getElementById('filterTeknisi');
+
+      const curMonth = monthSel ? monthSel.value : 'ALL';
+      const curArea = areaSel ? areaSel.value : 'ALL';
+      const curTek = tekSel ? tekSel.value : 'ALL';
+
+      const months = Array.from(new Set(rawTickets.map(t => t.monthKey))).sort();
+      const areas = Array.from(new Set(rawTickets.map(t => t.area))).sort();
+      const teknisis = Array.from(new Set(rawTickets.map(t => t.penugasan_kepada))).sort();
+
+      if (monthSel) {
+        monthSel.innerHTML = '<option value="ALL">Semua Periode</option>' +
+          months.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(formatMonthLabel(m))}</option>`).join('');
+        monthSel.value = months.includes(curMonth) ? curMonth : 'ALL';
+      }
+
+      if (areaSel) {
+        areaSel.innerHTML = '<option value="ALL">Semua Area</option>' +
+          areas.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
+        areaSel.value = areas.includes(curArea) ? curArea : 'ALL';
+      }
+
+      if (tekSel) {
+        tekSel.innerHTML = '<option value="ALL">Semua Teknisi</option>' +
+          teknisis.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+        tekSel.value = teknisis.includes(curTek) ? curTek : 'ALL';
+      }
+
+      const opAreaSel = document.getElementById('opFilterArea');
+      const opTekSel = document.getElementById('opFilterTeknisi');
+      if (opAreaSel) {
+        const prev = opAreaSel.value;
+        opAreaSel.innerHTML = '<option value="ALL">Semua Area</option>' +
+          areas.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
+        opAreaSel.value = areas.includes(prev) ? prev : 'ALL';
+      }
+      if (opTekSel) {
+        const prev = opTekSel.value;
+        opTekSel.innerHTML = '<option value="ALL">Semua Teknisi</option>' +
+          teknisis.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+        opTekSel.value = teknisis.includes(prev) ? prev : 'ALL';
+      }
+
+      const createAreaSel = document.getElementById('createAreaSelect');
+      if (createAreaSel) {
+        createAreaSel.innerHTML = '<option value="">-- Pilih Area --</option>' +
+          areas.filter(a => a !== 'TANPA AREA').map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
+      }
+
+      const tekOptionsHtml = '<option value="BELUM DITUGASKAN">BELUM DITUGASKAN</option>' +
+        teknisis.filter(k => k !== 'BELUM DITUGASKAN').map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+      const createTekSel = document.getElementById('createTeknisiSelect');
+      const editTekSel = document.getElementById('editTeknisiSelect');
+      if (createTekSel) createTekSel.innerHTML = tekOptionsHtml;
+      if (editTekSel) editTekSel.innerHTML = tekOptionsHtml;
+    }
+
+    function applyFiltersAndCompute() {
+      const fMonth = document.getElementById('filterMonth')?.value || 'ALL';
+      const fSegment = document.getElementById('filterSegment')?.value || 'ALL';
+      const fArea = document.getElementById('filterArea')?.value || 'ALL';
+      const fTeknisi = document.getElementById('filterTeknisi')?.value || 'ALL';
+      const fStatus = document.getElementById('filterStatus')?.value || 'ALL';
+      const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+
+      filteredTickets = rawTickets.filter(t => {
+        if (fMonth !== 'ALL' && t.monthKey !== fMonth) return false;
+        if (fSegment !== 'ALL' && t.segment !== fSegment) return false;
+        if (fArea !== 'ALL' && t.area !== fArea) return false;
+        if (fTeknisi !== 'ALL' && t.penugasan_kepada !== fTeknisi) return false;
+        if (fStatus !== 'ALL' && t.status !== fStatus) return false;
+        if (query) {
+          const hay = `${t.id_tiket} ${t.nama_pelanggan} ${t.id_pelanggan} ${t.area} ${t.keluhan_pelanggan} ${t.root_cause} ${t.penugasan_kepada}`.toLowerCase();
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      const openPendingCount = rawTickets.filter(t => t.status === 'OPEN' || t.status === 'PENDING').length;
+      setTextById('navOpenPendingBadge', fmtNum(openPendingCount));
+
+      const total = filteredTickets.length;
+      const selesaiCount = filteredTickets.filter(t => t.status === 'SELESAI').length;
+      const completionRate = total > 0 ? Math.round((selesaiCount / total) * 100) : 0;
+
+      const psbList = filteredTickets.filter(t => t.segment === 'PSB');
+      const ggList = filteredTickets.filter(t => t.segment === 'GANGGUAN');
+      const dismantleList = filteredTickets.filter(t => t.segment === 'DISMANTLE');
+      const netGrowth = psbList.length - dismantleList.length;
+
+      const psbDurations = psbList.map(t => t.durationHours).filter(v => v !== null && v >= 0);
+      const avgPsbHours = psbDurations.length > 0 ? (psbDurations.reduce((a, b) => a + b, 0) / psbDurations.length) : 0;
+
+      const ggDurations = ggList.map(t => t.durationHours).filter(v => v !== null && v >= 0);
+      const mttrGgHours = ggDurations.length > 0 ? (ggDurations.reduce((a, b) => a + b, 0) / ggDurations.length) : 0;
+      const slaWithin24 = ggDurations.filter(h => h <= 24).length;
+      const slaPct = ggDurations.length > 0 ? Math.round((slaWithin24 / ggDurations.length) * 100) : 100;
+
+      const totalKabel = filteredTickets.reduce((s, t) => s + t.material_kabel_dc, 0);
+      const kabelPsb = psbList.reduce((s, t) => s + t.material_kabel_dc, 0);
+      const kabelGg = ggList.reduce((s, t) => s + t.material_kabel_dc, 0);
+      const avgKabelPsb = psbList.length > 0 ? Math.round(kabelPsb / psbList.length) : 0;
+
+      setTextById('kpiTotalTickets', fmtNum(total));
+      setTextById('kpiCompletionSummary', `${fmtNum(selesaiCount)} selesai (${completionRate}% tingkat penyelesaian)`);
+      setTextById('kpiTotalPsb', fmtNum(psbList.length));
+      setTextById('kpiPsbDetail', `Net Growth: ${netGrowth >= 0 ? '+' : ''}${fmtNum(netGrowth)} • Avg Pasang: ${avgPsbHours.toFixed(1)} jam`);
+      setTextById('kpiTotalGangguan', fmtNum(ggList.length));
+      setTextById('kpiGangguanDetail', `MTTR: ${mttrGgHours.toFixed(1)} jam • SLA <24j: ${slaPct}%`);
+      setTextById('kpiTotalKabel', `${fmtNum(totalKabel)} M`);
+      setTextById('kpiKabelDetail', `PSB: ${fmtNum(kabelPsb)} M (Avg ${fmtNum(avgKabelPsb)} M) • GG: ${fmtNum(kabelGg)} M`);
+
+      setTextById('slaCardMttrGg', `${mttrGgHours.toFixed(1)} jam`);
+      setTextById('slaCardMttrPsb', `${avgPsbHours.toFixed(1)} jam`);
+
+      const anomPsbZero = filteredTickets.filter(t => t.isPsbZeroCable).length;
+      const anomOutlier = filteredTickets.filter(t => t.isCableOutlier).length;
+      const anomDate = filteredTickets.filter(t => t.isInvalidDate).length;
+      const anomCause = filteredTickets.filter(t => t.isEmptyCause).length;
+      const anomRepeat = filteredTickets.filter(t => t.isRepeatOffender).length;
+
+      setTextById('anomPsbZeroCable', fmtNum(anomPsbZero));
+      setTextById('anomCableOutlier', fmtNum(anomOutlier));
+      setTextById('anomInvalidDate', fmtNum(anomDate));
+      setTextById('anomEmptyCause', fmtNum(anomCause));
+      setTextById('anomRepeatOffender', fmtNum(anomRepeat));
+
+      const overdueTickets = filteredTickets
+        .filter(t => t.status !== 'SELESAI' && ((t.segment === 'GANGGUAN' && t.ageHours > 24) || (t.segment === 'PSB' && t.ageHours > 72)))
+        .sort((a, b) => b.ageHours - a.ageHours);
+
+      setTextById('agingOverdueBadge', `${fmtNum(overdueTickets.length)} Overdue`);
+      const agingContainer = document.getElementById('agingTicketList');
+      if (agingContainer) {
+        if (overdueTickets.length === 0) {
+          agingContainer.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">Semua tiket aktif masih dalam batas SLA.</p>';
+        } else {
+          agingContainer.innerHTML = overdueTickets.slice(0, 12).map(t => `
+            <div class="p-2.5 rounded-xl border border-rose-200 bg-rose-50/70 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(t.id_tiket)} • ${escapeHtml(t.nama_pelanggan)}</p>
+                <p class="text-[11px] text-slate-600 truncate">${escapeHtml(t.area)} • ${escapeHtml(t.penugasan_kepada)}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white">${Math.round(t.ageHours)} jam</span>
+                <button type="button" onclick="openEditModalById('${escapeHtml(t.id_tiket)}')" class="block mt-1 text-[10px] font-bold text-sky-700 hover:underline cursor-pointer">Update →</button>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      renderChartsAndTables(filteredTickets);
+
+      if (activeAnomalyFilter) {
+        openAnomalyDetailPanel(activeAnomalyFilter);
+      }
+      if (currentMainTab === 'TICKETS') {
+        renderTicketTablePage();
+      }
+    }
+
+    function renderChartsAndTables(tickets) {
+      const monthMap = {};
+      for (const t of tickets) {
+        if (t.monthKey === 'INVALID_DATE') continue;
+        if (!monthMap[t.monthKey]) {
+          monthMap[t.monthKey] = { psb: 0, gg: 0, dismantle: 0 };
+        }
+        if (t.segment === 'PSB') monthMap[t.monthKey].psb++;
+        else if (t.segment === 'DISMANTLE') monthMap[t.monthKey].dismantle++;
+        else monthMap[t.monthKey].gg++;
+      }
+
+      const sortedMonths = Object.keys(monthMap).sort();
+      const monthLabels = sortedMonths.map(formatMonthLabel);
+      const psbSeries = sortedMonths.map(m => monthMap[m].psb);
+      const netSeries = sortedMonths.map(m => monthMap[m].psb - monthMap[m].dismantle);
+
+      const now = new Date();
+      const curMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const curPsbSoFar = monthMap[curMonthKey] ? monthMap[curMonthKey].psb : 0;
+      const dayOfMonth = Math.max(1, now.getDate());
+      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const projectedPsb = Math.round((curPsbSoFar / dayOfMonth) * daysInMonth);
+      setTextById('psbRunRateBadge', `Run-Rate Bulan Ini: ~${fmtNum(projectedPsb)} PSB`);
+
+      const psbCanvas = document.getElementById('chartPsbGrowth');
+      if (psbCanvas && typeof Chart !== 'undefined') {
+        if (chartPsbInstance) chartPsbInstance.destroy();
+        chartPsbInstance = new Chart(psbCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: monthLabels,
+            datasets: [
+              {
+                label: 'PSB Baru',
+                data: psbSeries,
+                backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                borderRadius: 6
+              },
+              {
+                label: 'Net Growth (PSB - Dismantle)',
+                data: netSeries,
+                type: 'line',
+                borderColor: '#0284c7',
+                backgroundColor: '#0284c7',
+                tension: 0.3,
+                borderWidth: 2.5
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+          }
+        });
+      }
+
+      const causeCounts = {};
+      for (const t of tickets) {
+        if (t.segment === 'GANGGUAN') {
+          const c = t.root_cause || 'Belum Teridentifikasi';
+          causeCounts[c] = (causeCounts[c] || 0) + 1;
+        }
+      }
+      const sortedCauses = Object.entries(causeCounts).sort((a, b) => b[1] - a[1]).slice(0, 7);
+      const causeCanvas = document.getElementById('chartRootCause');
+      if (causeCanvas && typeof Chart !== 'undefined') {
+        if (chartRootCauseInstance) chartRootCauseInstance.destroy();
+        chartRootCauseInstance = new Chart(causeCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: sortedCauses.map(x => x[0]),
+            datasets: [{
+              label: 'Jumlah Gangguan',
+              data: sortedCauses.map(x => x[1]),
+              backgroundColor: 'rgba(244, 63, 94, 0.82)',
+              borderRadius: 6
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+          }
+        });
+      }
+
+      const tekStats = {};
+      for (const t of tickets) {
+        const k = t.penugasan_kepada;
+        if (!tekStats[k]) tekStats[k] = { total: 0, selesai: 0 };
+        tekStats[k].total++;
+        if (t.status === 'SELESAI') tekStats[k].selesai++;
+      }
+      const sortedTek = Object.entries(tekStats).sort((a, b) => b[1].total - a[1].total);
+      setTextById('teknisiTotalBadge', `${sortedTek.length} Teknisi`);
+
+      const tekColors = ['#0284c7', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#14b8a6', '#64748b'];
+      const tekCanvas = document.getElementById('chartTeknisi');
+      if (tekCanvas && typeof Chart !== 'undefined') {
+        if (chartTeknisiInstance) chartTeknisiInstance.destroy();
+        chartTeknisiInstance = new Chart(tekCanvas.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: sortedTek.slice(0, 7).map(x => x[0]),
+            datasets: [{
+              data: sortedTek.slice(0, 7).map(x => x[1].total),
+              backgroundColor: tekColors,
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: { legend: { display: false } }
+          }
+        });
+      }
+
+      const tekLegend = document.getElementById('teknisiLegendList');
+      if (tekLegend) {
+        tekLegend.innerHTML = sortedTek.map(([name, st], idx) => {
+          const pct = st.total > 0 ? Math.round((st.selesai / st.total) * 100) : 0;
+          const dotColor = tekColors[idx % tekColors.length];
+          return `
+            <div class="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-slate-50 border border-slate-100">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${dotColor}"></span>
+                <span class="font-semibold text-slate-800 truncate">${escapeHtml(name)}</span>
+              </div>
+              <span class="font-bold text-slate-600 shrink-0">${st.selesai}/${st.total} (${pct}%)</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const areaStats = {};
+      for (const t of tickets) {
+        const a = t.area;
+        if (!areaStats[a]) areaStats[a] = { total: 0, psb: 0, gg: 0, kabel: 0, kabelPsb: 0 };
+        areaStats[a].total++;
+        areaStats[a].kabel += t.material_kabel_dc;
+        if (t.segment === 'PSB') {
+          areaStats[a].psb++;
+          areaStats[a].kabelPsb += t.material_kabel_dc;
+        } else if (t.segment === 'GANGGUAN') {
+          areaStats[a].gg++;
+        }
+      }
+
+      const allAreas = Object.entries(areaStats).map(([name, st]) => ({
+        name,
+        ...st,
+        avgKabelPsb: st.psb > 0 ? Math.round(st.kabelPsb / st.psb) : 0
+      }));
+
+      const byVolume = [...allAreas].sort((a, b) => b.total - a.total);
+      const topPsbArea = [...allAreas].sort((a, b) => b.psb - a.psb)[0];
+      const topGgArea = [...allAreas].sort((a, b) => b.gg - a.gg)[0];
+      const topCableArea = [...allAreas].sort((a, b) => b.kabel - a.kabel)[0];
+      const totalPsbAll = allAreas.reduce((s, x) => s + x.psb, 0);
+
+      if (topPsbArea && topPsbArea.psb > 0) {
+        const share = totalPsbAll > 0 ? Math.round((topPsbArea.psb / totalPsbAll) * 100) : 0;
+        setTextById('execTopPsbArea', topPsbArea.name);
+        setTextById('execTopPsbBadge', `${fmtNum(topPsbArea.psb)} PSB`);
+        setTextById('execTopPsbSub', `Menyumbang ${share}% dari total pasang baru`);
+      } else {
+        setTextById('execTopPsbArea', '-');
+        setTextById('execTopPsbBadge', '0 PSB');
+        setTextById('execTopPsbSub', 'Belum ada data PSB');
+      }
+
+      if (topGgArea && topGgArea.gg > 0) {
+        setTextById('execTopGgArea', topGgArea.name);
+        setTextById('execTopGgBadge', `${fmtNum(topGgArea.gg)} Gangguan`);
+        setTextById('execTopGgSub', `Total ${fmtNum(topGgArea.total)} tiket • Perlu audit ODP/redaman`);
+      } else {
+        setTextById('execTopGgArea', '-');
+        setTextById('execTopGgBadge', '0 Gangguan');
+        setTextById('execTopGgSub', 'Tidak ada gangguan tercatat');
+      }
+
+      if (topCableArea && topCableArea.kabel > 0) {
+        setTextById('execTopCableArea', topCableArea.name);
+        setTextById('execTopCableBadge', `${fmtNum(topCableArea.kabel)} M`);
+        setTextById('execTopCableSub', `Rata-rata ${fmtNum(topCableArea.avgKabelPsb)} M/PSB • Monitor stok gudang`);
+      } else {
+        setTextById('execTopCableArea', '-');
+        setTextById('execTopCableBadge', '0 M');
+        setTextById('execTopCableSub', 'Belum ada pemakaian kabel');
+      }
+
+      const top8 = byVolume.slice(0, 8);
+      const areaCanvas = document.getElementById('chartAreaComparison');
+      if (areaCanvas && typeof Chart !== 'undefined') {
+        if (chartAreaComparisonInstance) chartAreaComparisonInstance.destroy();
+        chartAreaComparisonInstance = new Chart(areaCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: top8.map(x => x.name),
+            datasets: [
+              { label: 'PSB Baru', data: top8.map(x => x.psb), backgroundColor: '#10b981', borderRadius: 4 },
+              { label: 'Gangguan', data: top8.map(x => x.gg), backgroundColor: '#f43f5e', borderRadius: 4 }
+            ]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { stacked: true, beginAtZero: true, ticks: { precision: 0 } },
+              y: { stacked: true, ticks: { font: { size: 11, weight: '600' } } }
+            }
+          }
+        });
+      }
+
+      const curAreaFilter = document.getElementById('filterArea')?.value || 'ALL';
+      const navBar = document.getElementById('areaFocusNavBar');
+      if (navBar) {
+        if (curAreaFilter !== 'ALL') {
+          navBar.classList.remove('hidden');
+          setTextById('areaFocusNavLabel', `Fokus Wilayah: ${curAreaFilter}`);
+        } else {
+          navBar.classList.add('hidden');
+        }
+      }
+
+      const cardsToShow = showAllAreaCards ? byVolume : byVolume.slice(0, 6);
+      setTextById('areaSummarySubtitle', showAllAreaCards
+        ? `Menampilkan seluruh ${byVolume.length} wilayah aktif`
+        : `Top ${Math.min(6, byVolume.length)} dari ${byVolume.length} wilayah penyumbang aktivitas tertinggi`);
+
+      const areaGrid = document.getElementById('areaCardsGrid');
+      if (areaGrid) {
+        areaGrid.innerHTML = cardsToShow.map((a, idx) => {
+          const isFocused = curAreaFilter === a.name;
+          const badge = a.gg > a.psb
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Perlu Audit</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Ekspansi Sehat</span>';
+
+          return `
+            <div class="p-2.5 rounded-xl bg-white border ${isFocused ? 'border-sky-500 ring-1 ring-sky-400' : 'border-slate-200'} flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-extrabold text-slate-400">#${idx + 1}</span>
+                  <p class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(a.name)}</p>
+                  ${badge}
+                </div>
+                <p class="text-[11px] text-slate-600 mt-0.5">
+                  PSB: <strong class="text-emerald-700">${a.psb}</strong> • GG: <strong class="text-rose-700">${a.gg}</strong> • Kabel: <strong class="text-sky-700">${fmtNum(a.kabel)} M</strong>
+                </p>
+              </div>
+              <button type="button" onclick="toggleFocusArea('${escapeHtml(a.name)}')" class="no-print shrink-0 px-2.5 py-1 rounded-lg ${isFocused ? 'bg-slate-900 text-white' : 'bg-sky-50 hover:bg-sky-100 text-sky-800'} text-[11px] font-bold cursor-pointer">
+                ${isFocused ? '← Semua' : 'Fokus →'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function toggleFocusArea(areaName) {
+      const sel = document.getElementById('filterArea');
+      if (!sel) return;
+      sel.value = (sel.value === areaName) ? 'ALL' : areaName;
+      applyFiltersAndCompute();
+    }
+
+    // =========================================================================
+    // PANEL AUDIT ANOMALI INLINE
+    // =========================================================================
+    function openAnomalyDetailPanel(anomalyType) {
+      activeAnomalyFilter = anomalyType;
+      const panel = document.getElementById('anomalyDetailPanel');
+      const tbody = document.getElementById('anomalyDetailTableBody');
+      if (!panel || !tbody) return;
+
+      const meta = {
+        PSB_ZERO_CABLE: {
+          title: 'Audit PSB Selesai dengan Kabel 0 Meter',
+          sub: 'Tiket pemasangan baru berstatus SELESAI tetapi material kabel tercatat 0 M.',
+          fn: t => t.isPsbZeroCable,
+          reason: () => 'PSB Selesai tapi Kabel = 0 M'
+        },
+        CABLE_OUTLIER: {
+          title: 'Audit Pemakaian Kabel > 300 Meter (Outlier)',
+          sub: 'Periksa apakah angka kabel salah ketik (typo) atau konfirmasi jika tarikan panjang valid.',
+          fn: t => t.isCableOutlier,
+          reason: t => `Kabel ${fmtNum(t.material_kabel_dc)} M (> 300 M)`
+        },
+        INVALID_DATE: {
+          title: 'Audit Tiket dengan Tanggal Lapor Tidak Valid',
+          sub: 'Format waktu lapor kosong atau tidak terbaca.',
+          fn: t => t.isInvalidDate,
+          reason: t => `Waktu Lapor: "${t.waktu_lapor || 'Kosong'}"`
+        },
+        EMPTY_ROOT_CAUSE: {
+          title: 'Audit Tiket Gangguan Tanpa Root Cause',
+          sub: 'Lengkapi root cause agar analisis gangguan akurat.',
+          fn: t => t.isEmptyCause,
+          reason: () => 'Root Cause belum diisi'
+        },
+        REPEAT_OFFENDER: {
+          title: 'Audit Pelanggan Repeat Offender (≥2x Gangguan)',
+          sub: 'Pelanggan yang mengalami gangguan berulang dan butuh evaluasi permanen.',
+          fn: t => t.isRepeatOffender,
+          reason: () => 'Gangguan berulang (≥2x)'
+        }
+      };
+
+      const cfg = meta[anomalyType];
+      if (!cfg) return;
+
+      const matched = filteredTickets.filter(cfg.fn);
+      setTextById('anomalyDetailTitle', `${cfg.title} (${matched.length} Tiket)`);
+      setTextById('anomalyDetailSubtitle', cfg.sub);
+      panel.classList.remove('hidden');
+
+      if (matched.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-4 text-center text-xs text-slate-500">Tidak ada tiket anomali pada kategori ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = matched.map(t => `
+        <tr class="hover:bg-amber-50/50">
+          <td class="py-2 px-3 font-mono font-bold text-slate-800">${escapeHtml(t.id_tiket)}</td>
+          <td class="py-2 px-3">
+            <p class="font-bold text-slate-900">${escapeHtml(t.nama_pelanggan)}</p>
+            <p class="text-[11px] text-slate-500">${escapeHtml(t.area)} • ${escapeHtml(t.penugasan_kepada)}</p>
+          </td>
+          <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">${escapeHtml(cfg.reason(t))}</span></td>
+          <td class="py-2 px-3 text-right font-bold text-sky-800">${fmtNum(t.material_kabel_dc)} M</td>
+          <td class="py-2 px-3">
+            <p class="text-slate-700">${escapeHtml(t.root_cause || '-')}</p>
+            <span class="text-[10px] font-bold text-slate-500">${escapeHtml(t.status)}</span>
+          </td>
+          <td class="py-2 px-3 text-center">
+            <div class="inline-flex items-center gap-1">
+              ${anomalyType === 'CABLE_OUTLIER' ? `
+                <button type="button" onclick="confirmValidCableOutlier('${escapeHtml(t.id_tiket)}')" class="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">✅ Valid</button>
+              ` : ''}
+              <button type="button" onclick="openEditModalById('${escapeHtml(t.id_tiket)}')" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold cursor-pointer">✏️ Update</button>
+              <button type="button" onclick="openDeleteModalById('${escapeHtml(t.id_tiket)}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-[11px] font-bold cursor-pointer">🗑️</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function confirmValidCableOutlier(idTiket) {
+      const idx = rawTickets.findIndex(t => t.id_tiket === idTiket);
+      if (idx === -1) return;
+      const old = rawTickets[idx];
+      const baseKet = String(old.keterangan || '').replace(/\[VERIFIED CABLE\]/gi, '').trim();
+      const newKet = baseKet ? `${baseKet} [VERIFIED CABLE]` : '[VERIFIED CABLE]';
+      const updated = normalizeTicketRecord({ ...old, keterangan: newKet }, idx);
+      rawTickets[idx] = updated;
+      savePendingEditLocal(updated);
+      localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(rawTickets));
+      applyFiltersAndCompute();
+      showToast(`✅ Pemakaian kabel ${fmtNum(updated.material_kabel_dc)} M pada ${idTiket} dikonfirmasi valid!`, 'success');
+
+      await pushTicketToGas('UPDATE', {
+        id_tiket: updated.id_tiket,
+        keterangan: updated.keterangan
+      });
+    }
+
+    // =========================================================================
+    // OPERATIONAL TICKET TABLE (DEFAULT OPEN & PENDING + PAGINATION)
+    // =========================================================================
+    function renderTicketTablePage() {
+      const tbody = document.getElementById('ticketTableBody');
+      if (!tbody) return;
+
+      const opSeg = document.getElementById('opFilterSegment')?.value || 'ALL';
+      const opArea = document.getElementById('opFilterArea')?.value || 'ALL';
+      const opTek = document.getElementById('opFilterTeknisi')?.value || 'ALL';
+      const opSearch = (document.getElementById('opSearchInput')?.value || '').trim().toLowerCase();
+
+      const list = rawTickets.filter(t => {
+        if (opQuickStatus === 'OPEN_PENDING' && t.status !== 'OPEN' && t.status !== 'PENDING') return false;
+        if (opQuickStatus !== 'OPEN_PENDING' && opQuickStatus !== 'ALL' && t.status !== opQuickStatus) return false;
+        if (opSeg !== 'ALL' && t.segment !== opSeg) return false;
+        if (opArea !== 'ALL' && t.area !== opArea) return false;
+        if (opTek !== 'ALL' && t.penugasan_kepada !== opTek) return false;
+        if (opSearch) {
+          const hay = `${t.id_tiket} ${t.nama_pelanggan} ${t.id_pelanggan} ${t.area} ${t.keluhan_pelanggan} ${t.root_cause} ${t.penugasan_kepada}`.toLowerCase();
+          if (!hay.includes(opSearch)) return false;
+        }
+        return true;
+      });
+
+      const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const pageItems = list.slice(start, start + PAGE_SIZE);
+
+      setTextById('opTicketCountInfo', `${fmtNum(list.length)} tiket ditampilkan`);
+      setTextById('pageIndicator', `Hal ${currentPage} / ${totalPages}`);
+
+      if (pageItems.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="py-8 text-center text-xs text-slate-400">Tidak ada tiket operasional yang cocok dengan filter ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = pageItems.map(t => {
+        const segBadge = t.segment === 'PSB'
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">PSB</span>'
+          : t.segment === 'DISMANTLE'
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-200 text-slate-800">DISMANTLE</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800">GANGGUAN</span>';
+
+        const stColor = t.status === 'SELESAI'
+          ? 'bg-emerald-100 text-emerald-800'
+          : t.status === 'PROSES'
+            ? 'bg-sky-100 text-sky-800'
+            : t.status === 'PENDING'
+              ? 'bg-amber-100 text-amber-900'
+              : 'bg-rose-100 text-rose-800';
+
+        const dateLabel = t.dtLapor
+          ? t.dtLapor.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+          : (t.waktu_lapor || '-');
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-2.5 px-3 font-mono font-bold text-slate-800 whitespace-nowrap">${escapeHtml(t.id_tiket)}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${segBadge}</td>
+            <td class="py-2.5 px-3">
+              <p class="font-bold text-slate-900">${escapeHtml(t.nama_pelanggan)}</p>
+              <p class="text-[11px] text-slate-500">${escapeHtml(t.id_pelanggan)} • <span class="font-semibold text-slate-700">${escapeHtml(t.area)}</span></p>
+            </td>
+            <td class="py-2.5 px-3 text-[11px] text-slate-600 whitespace-nowrap">${escapeHtml(dateLabel)}</td>
+            <td class="py-2.5 px-3 max-w-xs">
+              <p class="text-slate-800 truncate" title="${escapeHtml(t.keluhan_pelanggan)}">${escapeHtml(t.keluhan_pelanggan || '-')}</p>
+              <p class="text-[11px] text-slate-500 truncate">${escapeHtml(t.root_cause || 'Belum teridentifikasi')}</p>
+            </td>
+            <td class="py-2.5 px-3 text-right font-bold text-sky-800 whitespace-nowrap">
+              ${fmtNum(t.material_kabel_dc)} M
+              ${t.isCableVerified ? '<span class="block text-[9px] text-emerald-700">✓ Terkonfirmasi</span>' : ''}
+            </td>
+            <td class="py-2.5 px-3 text-xs font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(t.penugasan_kepada)}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${stColor}">${escapeHtml(t.status)}</span>
+            </td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap no-print">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" onclick="openEditModalById('${escapeHtml(t.id_tiket)}')" class="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white border border-sky-200 text-[11px] font-bold transition cursor-pointer">
+                  ✏️ Edit
+                </button>
+                <button type="button" onclick="openDeleteModalById('${escapeHtml(t.id_tiket)}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-[11px] font-bold transition cursor-pointer" title="Hapus Tiket">
+                  🗑️
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // JSONP & GOOGLE SHEET DIRECT SYNC
+    // =========================================================================
+    function tryJsonpRequest(url, timeoutMs = 15000) {
+      return new Promise((resolve, reject) => {
+        const cbName = '__rsk_gas_cb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+        const script = document.createElement('script');
+        let settled = false;
+
+        const cleanup = () => {
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        };
+
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          reject(new Error('Timeout koneksi ke Google Apps Script Web App.'));
+        }, timeoutMs);
+
+        window[cbName] = (data) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          resolve(data);
+        };
+
+        script.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          cleanup();
+          reject(new Error('Gagal memuat script Web App (/exec). Pastikan Execute as = "Me" dan Who has access = "Anyone".'));
+        };
+
+        const sep = url.includes('?') ? '&' : '?';
+        script.src = `${url}${sep}callback=${cbName}&_t=${Date.now()}`;
+        document.head.appendChild(script);
+      });
+    }
+
+    async function pullFromGas(gasUrl) {
+      if (!gasUrl) return null;
+      const sep = gasUrl.includes('?') ? '&' : '?';
+      const targetUrl = `${gasUrl}${sep}action=GET_ALL`;
+      const data = await tryJsonpRequest(targetUrl, 16000);
+      if (!data || data.ok === false) {
+        throw new Error((data && data.error) || 'Respon Google Apps Script tidak valid.');
+      }
+      return Array.isArray(data.tickets) ? data.tickets : [];
+    }
+
+    async function pushTicketToGas(action, payloadObj) {
+      const gasUrl = getGasUrl();
+      if (!gasUrl) {
+        showToast('URL Google Apps Script belum diisi di APP_CONFIG (index.html).', 'warning');
+        return false;
+      }
+
+      const body = { action, ...payloadObj };
+      const encodedPayload = encodeURIComponent(JSON.stringify(body));
+      const sep = gasUrl.includes('?') ? '&' : '?';
+      const jsonpWriteUrl = `${gasUrl}${sep}action=${encodeURIComponent(action)}&payload=${encodedPayload}`;
+
+      try {
+        const res = await tryJsonpRequest(jsonpWriteUrl, 15000);
+        if (res && res.ok) {
+          if (payloadObj.id_tiket && action !== 'DELETE') {
+            clearPendingEditLocal(payloadObj.id_tiket);
+          }
+          return true;
+        }
+        throw new Error((res && res.error) || 'GAS tidak mengembalikan status ok.');
+      } catch (err) {
+        try {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(body)
+          });
+          return true;
+        } catch (postErr) {
+          showToast(`Gagal mengirim ke Google Sheet: ${err.message}`, 'error');
+          return false;
+        }
+      }
+    }
+
+    async function syncAllSources(silent = false) {
+      if (isSyncInProgress) return;
+      const gasUrl = getGasUrl();
+
+      if (!gasUrl) {
+        updateConnectionStatusUI({ gasConnected: false, syncState: 'ERROR' });
+        if (!silent) {
+          showToast('Silakan isi GAS_WEBAPP_URL di bagian atas <script> index.html.', 'warning');
+        }
+        return;
+      }
+
+      isSyncInProgress = true;
+      updateConnectionStatusUI({ syncState: 'SYNCING' });
+      const syncBtn = document.getElementById('btnSyncNow');
+      if (syncBtn) syncBtn.disabled = true;
+
+      try {
+        const sheetRows = await pullFromGas(gasUrl);
+        const normalized = (sheetRows || []).map((r, idx) => normalizeTicketRecord(r, idx));
+
+        const pendingMap = getPendingEditsMap();
+        const merged = normalized.map(item => {
+          const pending = pendingMap[item.id_tiket];
+          if (pending && (Date.now() - (pending._savedAt || 0) < 15 * 60 * 1000)) {
+            return normalizeTicketRecord({ ...item, ...pending }, 0);
+          }
+          return item;
+        });
+
+        for (const [pId, pObj] of Object.entries(pendingMap)) {
+          if (!merged.some(m => m.id_tiket === pId) && (Date.now() - (pObj._savedAt || 0) < 15 * 60 * 1000)) {
+            merged.push(normalizeTicketRecord(pObj, merged.length));
+          }
+        }
+
+        rawTickets = deduplicateTickets(merged);
+        localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(rawTickets));
+
+        populateFilterOptions();
+        applyFiltersAndCompute();
+
+        const nowLabel = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        setTextById('lastSyncTimestamp', `Terakhir sinkron: ${nowLabel} (${fmtNum(rawTickets.length)} tiket)`);
+        updateConnectionStatusUI({ gasConnected: true, syncState: 'SYNCED' });
+
+        if (!silent) {
+          showToast(`✅ Sinkronisasi Google Sheet berhasil (${fmtNum(rawTickets.length)} tiket).`, 'success');
+        }
+      } catch (err) {
+        console.error('Sync error:', err);
+        updateConnectionStatusUI({ gasConnected: false, syncState: 'ERROR' });
+        if (!silent) {
+          showToast(`❌ Gagal sync Google Sheet: ${err.message}`, 'error');
+        }
+      } finally {
+        isSyncInProgress = false;
+        if (syncBtn) syncBtn.disabled = false;
+      }
+    }
+
+    function startAutoSyncTimer() {
+      if (autoSyncTimerId) clearInterval(autoSyncTimerId);
+      if (!isAutoSyncEnabled()) return;
+      autoSyncTimerId = setInterval(() => {
+        syncAllSources(true);
+      }, AUTO_SYNC_INTERVAL_MS);
+    }
+
+    // =========================================================================
+    // CREATE, EDIT & DELETE TICKET HANDLERS
+    // =========================================================================
+    function generateNextTicketId() {
+      const now = new Date();
+      const ym = `${String(now.getFullYear()).slice(-2)}${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const rand = Math.floor(100 + Math.random() * 900);
+      return `RSK-${ym}-${rand}`;
+    }
+
+    function openCreateModal() {
+      const modal = document.getElementById('createModal');
+      if (!modal) return;
+      document.getElementById('createTicketId').value = generateNextTicketId();
+      document.getElementById('createNama').value = '';
+      document.getElementById('createIdPel').value = '';
+      document.getElementById('createAreaCustom').value = '';
+      document.getElementById('createTeknisiCustom').value = '';
+      document.getElementById('createKabel').value = '0';
+      document.getElementById('createStatus').value = 'OPEN';
+      document.getElementById('createKeluhan').value = '';
+      document.getElementById('createKeterangan').value = '';
+      document.getElementById('createPinInput').value = '';
+      const pinRow = document.getElementById('createPinRow');
+      if (pinRow) pinRow.style.display = isPinRequired() ? 'flex' : 'none';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCreateModal() {
+      const modal = document.getElementById('createModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function submitNewTicket() {
+      if (isPinRequired()) {
+        const pin = document.getElementById('createPinInput').value.trim();
+        if (pin !== getAdminPin()) {
+          showToast('PIN Admin salah! Tiket tidak disimpan.', 'error');
+          return;
+        }
+      }
+
+      const idTiket = document.getElementById('createTicketId').value.trim() || generateNextTicketId();
+      const segment = document.getElementById('createSegment').value;
+      const nama = document.getElementById('createNama').value.trim();
+      const idPel = document.getElementById('createIdPel').value.trim() || '-';
+      const areaCustom = document.getElementById('createAreaCustom').value.trim();
+      const areaSelect = document.getElementById('createAreaSelect').value;
+      const area = normalizeTextKey(areaCustom || areaSelect, '');
+      const tekCustom = document.getElementById('createTeknisiCustom').value.trim();
+      const tekSelect = document.getElementById('createTeknisiSelect').value;
+      const teknisi = normalizeTextKey(tekCustom || tekSelect, 'BELUM DITUGASKAN');
+      const rootCause = document.getElementById('createRootCause').value;
+      const kabel = Math.max(0, Number(document.getElementById('createKabel').value) || 0);
+      const status = document.getElementById('createStatus').value;
+      const keluhan = document.getElementById('createKeluhan').value.trim();
+      const keterangan = document.getElementById('createKeterangan').value.trim();
+
+      if (!nama || !area || !keluhan) {
+        showToast('Nama Pelanggan, Area, dan Keluhan wajib diisi!', 'warning');
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const newRecord = normalizeTicketRecord({
+        no_urut: rawTickets.length + 1,
+        id_tiket: idTiket,
+        nama_pelanggan: nama,
+        id_pelanggan: idPel,
+        waktu_lapor: nowIso,
+        dikirim_oleh: 'ADMIN WEB',
+        area,
+        keluhan_pelanggan: segment === 'PSB' && !keluhan.toUpperCase().includes('PSB') ? `PSB - ${keluhan}` : keluhan,
+        root_cause: rootCause,
+        solusi: keterangan,
+        material_kabel_dc: kabel,
+        prioritas: segment === 'GANGGUAN' ? 'HIGH' : 'MEDIUM',
+        penugasan_kepada: teknisi,
+        status,
+        tanggal_selesai: status === 'SELESAI' ? nowIso : '',
+        keterangan
+      }, rawTickets.length);
+
+      unmarkTicketDeletedLocal(idTiket);
+      rawTickets.unshift(newRecord);
+      rawTickets = deduplicateTickets(rawTickets);
+      savePendingEditLocal(newRecord);
+      localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(rawTickets));
+
+      closeCreateModal();
+      populateFilterOptions();
+      applyFiltersAndCompute();
+      showToast(`Menyimpan tiket ${idTiket} ke Google Sheet...`, 'info');
+
+      const ok = await pushTicketToGas('CREATE', newRecord);
+      if (ok) {
+        showToast(`✅ Tiket ${idTiket} berhasil tersimpan di Google Sheet!`, 'success');
+      }
+    }
+
+    function openEditModalById(idTiket) {
+      const t = rawTickets.find(x => x.id_tiket === idTiket);
+      if (!t) return;
+      editingTicket = t;
+      document.getElementById('editModalTicketId').textContent = `${t.id_tiket} — ${t.nama_pelanggan} (${t.area})`;
+      document.getElementById('editStatus').value = t.status;
+      const tekSel = document.getElementById('editTeknisiSelect');
+      if (tekSel) {
+        const hasOption = Array.from(tekSel.options).some(o => o.value === t.penugasan_kepada);
+        tekSel.value = hasOption ? t.penugasan_kepada : 'BELUM DITUGASKAN';
+      }
+      document.getElementById('editTeknisi').value = t.penugasan_kepada;
+      document.getElementById('editRootCause').value = t.root_cause || '';
+      document.getElementById('editKabel').value = String(t.material_kabel_dc || 0);
+      document.getElementById('editCableVerified').checked = Boolean(t.isCableVerified);
+      document.getElementById('editKeterangan').value = String(t.keterangan || '').replace(/\[VERIFIED CABLE\]/gi, '').trim();
+      document.getElementById('editPinInput').value = '';
+
+      const pinRow = document.getElementById('editPinRow');
+      if (pinRow) pinRow.style.display = isPinRequired() ? 'flex' : 'none';
+
+      const modal = document.getElementById('editModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEditModal() {
+      editingTicket = null;
+      const modal = document.getElementById('editModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function saveTicketEdits() {
+      if (!editingTicket) return;
+      if (isPinRequired()) {
+        const pin = document.getElementById('editPinInput').value.trim();
+        if (pin !== getAdminPin()) {
+          showToast('PIN Admin salah! Perubahan dibatalkan.', 'error');
+          return;
+        }
+      }
+
+      const newStatus = document.getElementById('editStatus').value;
+      const typedTek = document.getElementById('editTeknisi').value.trim();
+      const selTek = document.getElementById('editTeknisiSelect').value;
+      const newTeknisi = normalizeTextKey(typedTek || selTek, 'BELUM DITUGASKAN');
+      const newCause = document.getElementById('editRootCause').value;
+      const newKabel = Math.max(0, Number(document.getElementById('editKabel').value) || 0);
+      const isVerified = document.getElementById('editCableVerified').checked;
+      const rawKet = document.getElementById('editKeterangan').value.trim();
+      const newKet = isVerified
+        ? (rawKet ? `${rawKet} [VERIFIED CABLE]` : '[VERIFIED CABLE]')
+        : rawKet;
+
+      const idx = rawTickets.findIndex(x => x.id_tiket === editingTicket.id_tiket);
+      if (idx === -1) return;
+
+      const tanggalSelesai = (newStatus === 'SELESAI' && !editingTicket.tanggal_selesai)
+        ? new Date().toISOString()
+        : (editingTicket.tanggal_selesai || '');
+
+      const updated = normalizeTicketRecord({
+        ...editingTicket,
+        status: newStatus,
+        penugasan_kepada: newTeknisi,
+        root_cause: newCause,
+        material_kabel_dc: newKabel,
+        keterangan: newKet,
+        solusi: newKet,
+        tanggal_selesai: tanggalSelesai
+      }, idx);
+
+      rawTickets[idx] = updated;
+      rawTickets = deduplicateTickets(rawTickets);
+      savePendingEditLocal(updated);
+      localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(rawTickets));
+
+      closeEditModal();
+      populateFilterOptions();
+      applyFiltersAndCompute();
+      showToast(`Menyimpan perubahan tiket ${updated.id_tiket}...`, 'info');
+
+      const ok = await pushTicketToGas('UPDATE', {
+        id_tiket: updated.id_tiket,
+        status: updated.status,
+        penugasan_kepada: updated.penugasan_kepada,
+        root_cause: updated.root_cause,
+        material_kabel_dc: updated.material_kabel_dc,
+        keterangan: updated.keterangan,
+        solusi: updated.keterangan,
+        tanggal_selesai: updated.tanggal_selesai
+      });
+
+      if (ok) {
+        showToast(`✅ Tiket ${updated.id_tiket} berhasil di-update ke Google Sheet!`, 'success');
+      }
+    }
+
+    function openDeleteModalById(idTiket) {
+      const t = rawTickets.find(x => x.id_tiket === idTiket);
+      if (!t) return;
+      deletingTicket = t;
+      setTextById('deleteModalTicketSummary', `${t.id_tiket} • ${t.nama_pelanggan} (${t.area})`);
+      document.getElementById('deletePinInput').value = '';
+      const pinRow = document.getElementById('deletePinRow');
+      if (pinRow) pinRow.style.display = isPinRequired() ? 'flex' : 'none';
+
+      const modal = document.getElementById('deleteModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDeleteModal() {
+      deletingTicket = null;
+      const modal = document.getElementById('deleteModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function confirmDeleteTicket() {
+      if (!deletingTicket) return;
+      if (isPinRequired()) {
+        const pin = document.getElementById('deletePinInput').value.trim();
+        if (pin !== getAdminPin()) {
+          showToast('PIN Admin salah! Penghapusan dibatalkan.', 'error');
+          return;
+        }
+      }
+
+      const targetId = deletingTicket.id_tiket;
+      markTicketDeletedLocal(targetId);
+      rawTickets = rawTickets.filter(x => x.id_tiket !== targetId);
+      localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(rawTickets));
+
+      closeDeleteModal();
+      populateFilterOptions();
+      applyFiltersAndCompute();
+      showToast(`Menghapus tiket ${targetId} dari Google Sheet...`, 'info');
+
+      const ok = await pushTicketToGas('DELETE', { id_tiket: targetId });
+      if (ok) {
+        showToast(`🗑️ Tiket ${targetId} berhasil dihapus permanen.`, 'success');
+      }
+    }
+
+    // =========================================================================
+    // CSV EXPORT & INITIALIZATION
+    // =========================================================================
+    function exportCleanCsv() {
+      if (filteredTickets.length === 0) {
+        showToast('Tidak ada data untuk diekspor.', 'warning');
+        return;
+      }
+      const headers = ['ID_TIKET', 'SEGMEN', 'NAMA_PELANGGAN', 'ID_PELANGGAN', 'AREA', 'WAKTU_LAPOR', 'ROOT_CAUSE', 'KABEL_DC_M', 'TEKNISI', 'STATUS', 'TANGGAL_SELESAI', 'KETERANGAN'];
+      const rows = filteredTickets.map(t => [
+        t.id_tiket, t.segment, t.nama_pelanggan, t.id_pelanggan, t.area,
+        t.waktu_lapor, t.root_cause, t.material_kabel_dc, t.penugasan_kepada,
+        t.status, t.tanggal_selesai, t.keterangan
+      ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rajasa_Network_Clean_Report_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('CSV bersih berhasil diunduh.', 'success');
+    }
+
+    function bindDashboardEvents() {
+      const on = (id, evt, fn) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener(evt, fn);
+      };
+
+      on('tabBtnOverview', 'click', () => switchMainTab('OVERVIEW'));
+      on('tabBtnTickets', 'click', () => switchMainTab('TICKETS'));
+      on('btnBackToOverview', 'click', () => switchMainTab('OVERVIEW'));
+
+      on('btnStatusPill', 'click', () => syncAllSources(false));
+      on('btnSyncNow', 'click', () => syncAllSources(false));
+      on('btnPrintReport', 'click', () => window.print());
+      on('btnExportCleanCsv', 'click', exportCleanCsv);
+
+      ['filterMonth', 'filterSegment', 'filterArea', 'filterTeknisi', 'filterStatus'].forEach(id => {
+        on(id, 'change', applyFiltersAndCompute);
+      });
+      on('searchInput', 'input', applyFiltersAndCompute);
+
+      on('btnResetFilters', 'click', () => {
+        ['filterMonth', 'filterSegment', 'filterArea', 'filterTeknisi', 'filterStatus'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = 'ALL';
+        });
+        const s = document.getElementById('searchInput');
+        if (s) s.value = '';
+        applyFiltersAndCompute();
+      });
+
+      document.querySelectorAll('.anomaly-btn').forEach(btn => {
+        btn.addEventListener('click', () => openAnomalyDetailPanel(btn.dataset.anomaly));
+      });
+      on('btnCloseAnomalyPanel', 'click', () => {
+        activeAnomalyFilter = null;
+        const p = document.getElementById('anomalyDetailPanel');
+        if (p) p.classList.add('hidden');
+      });
+
+      on('btnBackAllAreas', 'click', () => {
+        const sel = document.getElementById('filterArea');
+        if (sel) sel.value = 'ALL';
+        applyFiltersAndCompute();
+      });
+      on('btnToggleAllAreas', 'click', () => {
+        showAllAreaCards = !showAllAreaCards;
+        setTextById('btnToggleAllAreas', showAllAreaCards ? 'Ringkas Top 6' : 'Lihat Semua');
+        renderChartsAndTables(filteredTickets);
+      });
+
+      document.querySelectorAll('.op-status-pill').forEach(btn => {
+        btn.addEventListener('click', () => setOperationalQuickStatus(btn.dataset.opStatus));
+      });
+      ['opFilterSegment', 'opFilterArea', 'opFilterTeknisi'].forEach(id => {
+        on(id, 'change', () => { currentPage = 1; renderTicketTablePage(); });
+      });
+      on('opSearchInput', 'input', () => { currentPage = 1; renderTicketTablePage(); });
+
+      on('btnPrevPage', 'click', () => {
+        if (currentPage > 1) {
+          currentPage--;
+          renderTicketTablePage();
+        }
+      });
+      on('btnNextPage', 'click', () => {
+        currentPage++;
+        renderTicketTablePage();
+      });
+
+      on('btnOpenCreateModal', 'click', openCreateModal);
+      on('btnCloseCreateModal', 'click', closeCreateModal);
+      on('btnCancelCreateModal', 'click', closeCreateModal);
+      on('btnSubmitNewTicket', 'click', submitNewTicket);
+
+      on('btnCloseEditModal', 'click', closeEditModal);
+      on('btnCancelEditModal', 'click', closeEditModal);
+      on('btnSaveTicketEdit', 'click', saveTicketEdits);
+      on('editTeknisiSelect', 'change', (e) => {
+        const inp = document.getElementById('editTeknisi');
+        if (inp) inp.value = e.target.value;
+      });
+      on('btnDeleteFromEditModal', 'click', () => {
+        if (!editingTicket) return;
+        const t = editingTicket;
+        closeEditModal();
+        openDeleteModalById(t.id_tiket);
+      });
+
+      on('btnCloseDeleteModal', 'click', closeDeleteModal);
+      on('btnCancelDeleteModal', 'click', closeDeleteModal);
+      on('btnConfirmDeleteTicket', 'click', confirmDeleteTicket);
+    }
+
+    function initExecutiveDashboard() {
+      bindDashboardEvents();
+
+      try {
+        const cached = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '[]');
+        if (Array.isArray(cached) && cached.length > 0) {
+          rawTickets = deduplicateTickets(cached.map((r, i) => normalizeTicketRecord(r, i)));
+          populateFilterOptions();
+          applyFiltersAndCompute();
+        }
+      } catch (e) {}
+
+      syncAllSources(true);
+      startAutoSyncTimer();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initExecutiveDashboard);
+    } else {
+      initExecutiveDashboard();
+    }
+  </script>
+</body>
+</html>
