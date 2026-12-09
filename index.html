@@ -12,6 +12,7 @@
   <script>
     const APP_CONFIG = {
       // 1. KONFIGURASI SUPABASE (Wajib diisi untuk operasional lintas perangkat)
+      // 1. KONFIGURASI SUPABASE (Wajib diisi untuk operasional lintas perangkat)
 SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30',
       SUPABASE_TABLE: 'tickets',
@@ -20,7 +21,6 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
 
       // 2. KONFIGURASI GOOGLE APPS SCRIPT (/exec) UNTUK SINKRONISASI & BACKUP SHEET
       GAS_WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxrYG60JMj2Nkq40YReWelc5j25m4qhTonLi3ILVNH-hsiHtoxYLg28O0_S01qU0Ano/exec',
-
       // 3. PIN LOGIN MULTI-USER (Admin NOC & PIN Default Teknisi)
       ADMIN_LOGIN_PIN: '1234',
       DEFAULT_TEKNISI_PIN: '1111',
@@ -145,7 +145,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace !important;
     }
 
-    /* Modern 2026 Crisp Surface Cards (Linear / Raycast Style) */
     main section,
     main > div > section,
     #viewExecutiveOverview > section > div,
@@ -160,7 +159,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       color: var(--label-primary);
     }
 
-    /* Clean Nested Containers */
     .bg-white,
     .bg-white\/95 {
       background-color: var(--nebula-card) !important;
@@ -191,21 +189,13 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       color: var(--label-primary) !important;
     }
 
-    /* Refined Label & Caption Contrast Hierarchy (Dark Mode) */
     .text-slate-900,
-    .text-slate-800 {
-      color: #f8fafc !important;
-    }
+    .text-slate-800 { color: #f8fafc !important; }
     .text-slate-700,
-    .text-slate-600 {
-      color: #cbd5e1 !important;
-    }
+    .text-slate-600 { color: #cbd5e1 !important; }
     .text-slate-500,
-    .text-slate-400 {
-      color: #94a3b8 !important;
-    }
+    .text-slate-400 { color: #94a3b8 !important; }
 
-    /* Crisp Semantic Labels (High Readability, Zero Muddy Pastels) */
     .text-emerald-900, .text-emerald-800, .text-emerald-700 { color: #34d399 !important; }
     .text-cyan-950, .text-cyan-900, .text-cyan-800, .text-cyan-700 { color: #38bdf8 !important; }
     .text-rose-900, .text-rose-800, .text-rose-700 { color: #fb7185 !important; }
@@ -214,7 +204,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
     .text-purple-900, .text-purple-800, .text-indigo-900, .text-indigo-800, .text-indigo-700 { color: #a5b4fc !important; }
     .text-sky-900, .text-sky-800, .text-sky-700 { color: #7dd3fc !important; }
 
-    /* High-Legibility Status & Counter Pills in Dark Mode */
     .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.16) !important; border: 1px solid rgba(52, 211, 153, 0.30); }
     .bg-rose-100, .bg-rose-200 { background-color: rgba(244, 63, 94, 0.16) !important; border: 1px solid rgba(251, 113, 133, 0.30); }
     .bg-amber-100, .bg-amber-200 { background-color: rgba(245, 158, 11, 0.16) !important; border: 1px solid rgba(251, 191, 36, 0.30); }
@@ -222,13 +211,8 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
     .bg-purple-200, .bg-indigo-50 { background-color: rgba(99, 102, 241, 0.16) !important; border: 1px solid rgba(165, 180, 252, 0.30); }
     .bg-cyan-100, .bg-sky-100, .bg-sky-50 { background-color: rgba(14, 165, 233, 0.16) !important; border: 1px solid rgba(56, 189, 248, 0.30); }
 
-    /* Form Labels & Micro-Captions */
-    form label {
-      color: #cbd5e1 !important;
-      letter-spacing: 0.01em;
-    }
+    form label { color: #cbd5e1 !important; letter-spacing: 0.01em; }
 
-    /* Hairline Borders & Dividers */
     .border-slate-200,
     .border-slate-200\/80,
     .border-slate-300,
@@ -239,15 +223,10 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
     .border-sky-200,
     .border-amber-200,
     .border-orange-200,
-    .border-purple-200 {
-      border-color: rgba(255, 255, 255, 0.09) !important;
-    }
+    .border-purple-200 { border-color: rgba(255, 255, 255, 0.09) !important; }
     .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
-    .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
-      border-color: rgba(255, 255, 255, 0.07) !important;
-    }
+    .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: rgba(255, 255, 255, 0.07) !important; }
 
-    /* Form Controls */
     input:not([type="checkbox"]):not([type="radio"]),
     select,
     textarea {
@@ -257,16 +236,13 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       transition: all 0.18s ease;
     }
     input::placeholder,
-    textarea::placeholder {
-      color: #64748b !important;
-    }
+    textarea::placeholder { color: #64748b !important; }
     input:focus, select:focus, textarea:focus {
       outline: none;
       border-color: #6366f1 !important;
       box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.24) !important;
     }
 
-    /* KPI Cards — Clean Architectural Hairline Accent */
     #viewExecutiveOverview > section:first-child > div {
       position: relative;
       overflow: hidden;
@@ -287,7 +263,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       background: linear-gradient(90deg, #6366f1, rgba(99, 102, 241, 0.15));
     }
 
-    /* Primary & Secondary Buttons */
     #btnOpenCreateTicket,
     #multiUserLoginForm button[type="submit"],
     #createTicketForm button[type="submit"],
@@ -299,9 +274,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       box-shadow: 0 6px 18px -4px rgba(79, 70, 229, 0.48);
     }
     #btnOpenCreateTicket:hover,
-    #multiUserLoginForm button[type="submit"]:hover {
-      filter: brightness(1.08);
-    }
+    #multiUserLoginForm button[type="submit"]:hover { filter: brightness(1.08); }
 
     #btnExportSheet {
       background: rgba(25, 28, 42, 0.95) !important;
@@ -309,39 +282,28 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       color: #f1f5f9 !important;
       box-shadow: none !important;
     }
-    #btnExportSheet:hover {
-      background: rgba(36, 40, 60, 0.98) !important;
-    }
+    #btnExportSheet:hover { background: rgba(36, 40, 60, 0.98) !important; }
 
-    /* Table Header & Hover */
     table thead tr {
       background: rgba(13, 15, 24, 0.98) !important;
       border-bottom: 1px solid rgba(255, 255, 255, 0.10);
     }
-    table thead tr th {
-      color: #94a3b8 !important;
-      font-weight: 700;
-    }
-    table tbody tr:hover {
-      background-color: rgba(99, 102, 241, 0.08) !important;
-    }
+    table thead tr th { color: #94a3b8 !important; font-weight: 700; }
+    table tbody tr:hover { background-color: rgba(99, 102, 241, 0.08) !important; }
 
-    button:active:not(:disabled) {
-      transform: scale(0.98);
-    }
+    button:active:not(:disabled) { transform: scale(0.98); }
 
-    /* Custom Scrollbar */
     .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
     .custom-scrollbar::-webkit-scrollbar-track { background: rgba(12, 14, 22, 0.8); border-radius: 999px; }
     .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.26); border-radius: 999px; }
     .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(129, 140, 248, 0.5); }
 
-    /* ==================== MODERN DAYLIGHT (2026 CRISP ALABASTER & SLATE) ==================== */
+    /* ==================== MODERN DAYLIGHT (LIGHT MODE) ==================== */
     html[data-theme="light"] {
       --nebula-bg: #f6f7fb;
-      --nebula-card: rgba(255, 255, 255, 0.94);
+      --nebula-card: rgba(255, 255, 255, 0.96);
       --nebula-card-elevated: #f1f4f9;
-      --nebula-border: rgba(15, 23, 42, 0.09);
+      --nebula-border: rgba(15, 23, 42, 0.10);
       --nebula-border-hover: rgba(79, 70, 229, 0.35);
       --nebula-glow: 0 8px 24px -8px rgba(15, 23, 42, 0.07);
       --label-primary: #0f172a;
@@ -358,14 +320,52 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
     }
 
     html[data-theme="light"] header {
-      background-color: rgba(255, 255, 255, 0.90) !important;
+      background-color: rgba(255, 255, 255, 0.94) !important;
       color: #0f172a !important;
-      border-bottom-color: rgba(15, 23, 42, 0.09) !important;
+      border-bottom-color: rgba(15, 23, 42, 0.10) !important;
       box-shadow: 0 4px 20px -8px rgba(15, 23, 42, 0.08) !important;
     }
     html[data-theme="light"] header > div:last-child {
-      background-color: rgba(248, 250, 252, 0.92) !important;
-      border-top-color: rgba(15, 23, 42, 0.07) !important;
+      background-color: rgba(248, 250, 252, 0.95) !important;
+      border-top-color: rgba(15, 23, 42, 0.08) !important;
+    }
+    html[data-theme="light"] header > div:last-child > div > div:first-child {
+      background-color: #eef2ff !important;
+      border-color: rgba(79, 70, 229, 0.18) !important;
+    }
+    html[data-theme="light"] header > div:last-child > div > div:first-child button:not(.bg-gradient-to-r) {
+      color: #334155 !important;
+    }
+    html[data-theme="light"] header > div:last-child > div > div:first-child button:not(.bg-gradient-to-r):hover {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] #badgeActiveQueueCount {
+      background-color: #fef3c7 !important;
+      color: #92400e !important;
+      border: 1px solid #fcd34d !important;
+    }
+    html[data-theme="light"] #badgeCustomersTotalCount {
+      background-color: #e0f2fe !important;
+      color: #075985 !important;
+      border: 1px solid #7dd3fc !important;
+    }
+    html[data-theme="light"] #nextBackupBadge {
+      color: #4338ca !important;
+      border-left-color: rgba(15, 23, 42, 0.15) !important;
+    }
+    html[data-theme="light"] #btnSwitchUserLogout {
+      background-color: #ffe4e6 !important;
+      border-color: #fda4af !important;
+      color: #9f1239 !important;
+    }
+    html[data-theme="light"] #btnResetFilters {
+      background-color: #e2e8f0 !important;
+      color: #0f172a !important;
+      border: 1px solid rgba(15, 23, 42, 0.12) !important;
+    }
+    html[data-theme="light"] #btnResetFilters:hover {
+      background-color: #cbd5e1 !important;
     }
     html[data-theme="light"] header h1 {
       background: linear-gradient(90deg, #1e1b4b 0%, #4338ca 100%) !important;
@@ -373,91 +373,18 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       background-clip: text !important;
       color: transparent !important;
     }
-
-    html[data-theme="light"] #multiUserLoginModal {
-      background-color: rgba(241, 245, 249, 0.85) !important;
-    }
-    html[data-theme="light"] #multiUserLoginModal h2,
-    html[data-theme="light"] #multiUserLoginModal h3 {
-      color: #0f172a !important;
-    }
-    html[data-theme="light"] #multiUserLoginModal > div > div:last-child {
-      background: rgba(255, 255, 255, 0.97) !important;
-      border-color: rgba(15, 23, 42, 0.12) !important;
-      box-shadow: 0 20px 45px -15px rgba(15, 23, 42, 0.14) !important;
-    }
-
-    html[data-theme="light"] main section,
-    html[data-theme="light"] main > div > section,
-    html[data-theme="light"] #viewExecutiveOverview > section > div,
-    html[data-theme="light"] #customerFormModal > div,
-    html[data-theme="light"] #createTicketModal > div,
-    html[data-theme="light"] #editTicketModal > div {
-      background: var(--nebula-card) !important;
-      border-color: var(--nebula-border) !important;
-      box-shadow: var(--nebula-glow) !important;
-      color: #0f172a !important;
-    }
-
-    html[data-theme="light"] .bg-white,
-    html[data-theme="light"] .bg-white\/95 {
-      background-color: #ffffff !important;
-      color: #0f172a !important;
-    }
-    html[data-theme="light"] .bg-slate-50,
-    html[data-theme="light"] .bg-slate-50\/60,
-    html[data-theme="light"] .bg-slate-50\/70,
-    html[data-theme="light"] .bg-slate-100,
-    html[data-theme="light"] .bg-slate-200\/80,
-    html[data-theme="light"] .bg-emerald-50\/70,
-    html[data-theme="light"] .bg-emerald-50\/80,
-    html[data-theme="light"] .bg-emerald-50,
-    html[data-theme="light"] .bg-cyan-50\/70,
-    html[data-theme="light"] .bg-cyan-50\/60,
-    html[data-theme="light"] .bg-cyan-50\/80,
-    html[data-theme="light"] .bg-cyan-50\/50,
-    html[data-theme="light"] .bg-rose-50\/70,
-    html[data-theme="light"] .bg-rose-50\/60,
-    html[data-theme="light"] .bg-rose-50,
-    html[data-theme="light"] .bg-amber-50\/60,
-    html[data-theme="light"] .bg-orange-50\/60,
-    html[data-theme="light"] .bg-purple-50\/60,
-    html[data-theme="light"] .bg-indigo-50\/60 {
-      background-color: var(--nebula-card-elevated) !important;
-      border-color: rgba(15, 23, 42, 0.08) !important;
-      color: #0f172a !important;
-    }
-
-    html[data-theme="light"] .text-slate-900,
-    html[data-theme="light"] .text-slate-800,
-    html[data-theme="light"] .text-white {
-      color: #0f172a !important;
-    }
-    html[data-theme="light"] #btnOpenCreateTicket,
-    html[data-theme="light"] #btnOpenCreateTicket span,
-    html[data-theme="light"] #multiUserLoginForm button[type="submit"],
-    html[data-theme="light"] #multiUserLoginForm button[type="submit"] span,
-    html[data-theme="light"] #createTicketForm button[type="submit"],
-    html[data-theme="light"] #editTicketForm button[type="submit"],
-    html[data-theme="light"] #customerForm button[type="submit"],
-    html[data-theme="light"] .bg-gradient-to-r.from-violet-600.to-indigo-600,
-    html[data-theme="light"] .bg-gradient-to-r.from-violet-600.to-indigo-600 span {
+    html[data-theme="light"] header > div:first-child > div:first-child > div:first-child > div {
+      background-color: #1e1b4b !important;
       color: #ffffff !important;
     }
     html[data-theme="light"] .text-slate-700,
     html[data-theme="light"] .text-slate-600,
     html[data-theme="light"] .text-slate-300,
     html[data-theme="light"] .text-slate-200,
-    html[data-theme="light"] .text-slate-100 {
-      color: #334155 !important;
-    }
+    html[data-theme="light"] .text-slate-100 { color: #334155 !important; }
     html[data-theme="light"] .text-slate-500,
-    html[data-theme="light"] .text-slate-400 {
-      color: #64748b !important;
-    }
-    html[data-theme="light"] form label {
-      color: #334155 !important;
-    }
+    html[data-theme="light"] .text-slate-400 { color: #64748b !important; }
+    html[data-theme="light"] form label { color: #334155 !important; }
 
     html[data-theme="light"] .text-emerald-900, html[data-theme="light"] .text-emerald-800, html[data-theme="light"] .text-emerald-700 { color: #047857 !important; }
     html[data-theme="light"] .text-cyan-950, html[data-theme="light"] .text-cyan-900, html[data-theme="light"] .text-cyan-800, html[data-theme="light"] .text-cyan-700, html[data-theme="light"] .text-cyan-300 { color: #0369a1 !important; }
@@ -488,20 +415,21 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
     html[data-theme="light"] #btnThemeToggle,
     html[data-theme="light"] #btnLoginThemeToggle {
       background: #ffffff !important;
-      border-color: rgba(15, 23, 42, 0.12) !important;
+      border-color: rgba(15, 23, 42, 0.14) !important;
       color: #1e293b !important;
+    }
+    html[data-theme="light"] #btnExportSheet {
+      background: linear-gradient(135deg, #059669 0%, #0d9488 100%) !important;
+      border-color: #047857 !important;
+      color: #ffffff !important;
     }
 
     html[data-theme="light"] table thead tr {
       background: #f1f5f9 !important;
       border-bottom: 1px solid rgba(15, 23, 42, 0.10);
     }
-    html[data-theme="light"] table thead tr th {
-      color: #475569 !important;
-    }
-    html[data-theme="light"] table tbody tr:hover {
-      background-color: rgba(79, 70, 229, 0.05) !important;
-    }
+    html[data-theme="light"] table thead tr th { color: #475569 !important; }
+    html[data-theme="light"] table tbody tr:hover { background-color: rgba(79, 70, 229, 0.05) !important; }
 
     html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
     html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.30); }
@@ -514,7 +442,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
 </head>
 <body class="text-slate-100 antialiased min-h-screen flex flex-col selection:bg-violet-500 selection:text-white">
 
-  <!-- ==================== MULTI-USER LOGIN GATE MODAL (NEBULA COSMIC STYLE) ==================== -->
+  <!-- ==================== MULTI-USER LOGIN GATE MODAL ==================== -->
   <div id="multiUserLoginModal" class="fixed inset-0 z-50 bg-[#05030f]/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
     <div class="max-w-lg w-full my-auto space-y-5 relative">
       <div class="flex justify-end">
@@ -523,7 +451,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
           <span class="theme-toggle-label">Light Mode</span>
         </button>
       </div>
-      <!-- Cosmic Brand Header -->
       <div class="text-center space-y-2">
         <div class="inline-flex items-center gap-3.5 justify-center">
           <div class="relative w-14 h-14 rounded-full bg-gradient-to-tr from-indigo-700 via-violet-600 to-cyan-400 p-0.5 shadow-[0_0_30px_rgba(139,92,246,0.65)]">
@@ -544,7 +471,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         <p class="text-xs text-slate-300">Kelola tiket jaringan, database pelanggan &amp; penugasan lapangan dengan cepat.</p>
       </div>
 
-      <!-- Frosted Nebula Login Card -->
       <div class="bg-[#16113a]/80 backdrop-blur-2xl rounded-3xl border border-violet-400/30 shadow-[0_25px_65px_-12px_rgba(76,29,149,0.65)] p-6 sm:p-7 space-y-5 relative overflow-hidden">
         <div class="flex items-center justify-between">
           <span class="px-3 py-1 rounded-full bg-violet-600/35 border border-violet-400/40 text-[10px] font-extrabold uppercase tracking-wider text-violet-200">
@@ -751,7 +677,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
           </div>
           <div class="mt-2 flex items-baseline justify-between">
             <p id="kpiTotalPsb" class="text-2xl font-black text-emerald-700">0</p>
-            <span id="kpiPsbCompleted" class="text-xs font-bold text-slate-600">0 Aktif/Selesai</span>
+            <span id="kpiPsbCompleted" class="text-xs font-bold text-slate-600">0 Selesai</span>
           </div>
           <p id="kpiPsbRunRate" class="mt-1 text-[11px] text-slate-500">Dismantle: 0 pelanggan</p>
         </div>
@@ -1225,7 +1151,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         </div>
       </div>
 
-      <!-- KPI RINGKAS DATABASE PELANGGAN -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
           <div class="text-[10px] font-extrabold text-slate-500 uppercase">Total Pelanggan Terdata</div>
@@ -1245,7 +1170,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         </div>
       </div>
 
-      <!-- SEARCH & FILTER PELANGGAN -->
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
           <input id="searchCustomerInput" type="text" placeholder="Cari ID Pelanggan, Nama, Alamat, No. WA, Paket, atau SN ONT..." class="w-full sm:w-96 px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500" />
@@ -1261,7 +1185,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         </div>
       </div>
 
-      <!-- TABEL PELANGGAN -->
       <div class="overflow-x-auto border border-slate-200 rounded-xl custom-scrollbar">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
@@ -1280,7 +1203,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         </table>
       </div>
 
-      <!-- PAGINATION PELANGGAN -->
       <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 no-print">
         <div id="customerPageIndicator" class="text-xs font-bold text-slate-600">Halaman 1 dari 1</div>
         <div class="flex items-center gap-1.5">
@@ -1414,8 +1336,8 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
           <div>
-            <h3 class="text-sm font-extrabold text-slate-900">🗂️ Master Data Kategori Indikator, Area &amp; Titik Sebaran Hotspot</h3>
-            <p class="text-xs text-slate-500">Daftar kategori di bawah ini langsung muncul pada dropdown saat membuat atau mengedit tiket</p>
+            <h3 class="text-sm font-extrabold text-slate-900">🗂️ Master Data Kategori Indikator, Area, Paket &amp; Titik Sebaran Hotspot</h3>
+            <p class="text-xs text-slate-500">Daftar kategori di bawah ini langsung muncul pada dropdown saat membuat/mengedit tiket atau data pelanggan</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <select id="masterCategoryGroupSelect" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-extrabold text-slate-800 bg-slate-50">
@@ -1424,12 +1346,13 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
               <option value="DISMANTLE">Indikator Dismantle / Cabut</option>
               <option value="AREA">Master Area / Segmen</option>
               <option value="HOTSPOT">Master Titik Sebaran Hotspot</option>
+              <option value="PAKET">Master Paket Internet</option>
             </select>
           </div>
         </div>
 
         <form id="formAddMasterCategoryItem" class="flex flex-wrap items-center gap-2">
-          <input id="inputNewMasterCategoryItem" type="text" required placeholder="Ketik nama kategori / indikator / area baru..." class="flex-1 min-w-[240px] px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold uppercase" />
+          <input id="inputNewMasterCategoryItem" type="text" required placeholder="Ketik nama kategori / indikator / area / paket baru..." class="flex-1 min-w-[240px] px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold uppercase" />
           <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-extrabold shadow-xs transition">
             ➕ Tambah ke Daftar
           </button>
@@ -1536,7 +1459,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       </div>
 
       <form id="createTicketForm" class="space-y-3">
-        <!-- PILIH CEPAT DARI DATABASE PELANGGAN -->
         <div class="p-3 rounded-xl bg-cyan-50/80 border border-cyan-200 space-y-1.5">
           <label class="block text-[11px] font-extrabold text-cyan-900">👥 Isi Otomatis dari Database Pelanggan (Opsional)</label>
           <select id="createCustomerLookupSelect" class="w-full px-3 py-2 rounded-xl border border-cyan-300 bg-white text-xs font-bold text-slate-800">
@@ -1609,7 +1531,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-1">Status Tiket</label>
             <select id="createStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
@@ -1619,7 +1541,15 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
             </select>
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-700 mb-1">Material Kabel Dropcore (Meter)</label>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Prioritas</label>
+            <select id="createPrioritas" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+              <option value="MEDIUM" selected>MEDIUM</option>
+              <option value="HIGH">HIGH (Urgent)</option>
+              <option value="LOW">LOW</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Material Kabel DC (Meter)</label>
             <input id="createKabel" type="number" min="0" step="1" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
           </div>
         </div>
@@ -1666,7 +1596,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         <button id="btnCloseEditModal" type="button" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
       </div>
 
-      <!-- INFO PELANGGAN & TOMBOL LOKASI GOOGLE MAPS DI MODAL EDIT -->
       <div id="editCustomerQuickInfoBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div id="editCustomerQuickDetails" class="space-y-0.5 text-slate-700"></div>
         <div id="editCustomerQuickActions" class="flex items-center gap-1.5"></div>
@@ -1675,7 +1604,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       <form id="editTicketForm" class="space-y-3">
         <input id="editTicketId" type="hidden" />
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-[11px] font-bold text-slate-700 mb-1">Status Tiket</label>
             <select id="editStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-extrabold">
@@ -1690,6 +1619,14 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
               <option value="GANGGUAN">GANGGUAN / MAINTENANCE</option>
               <option value="PSB">PSB (PEMASANGAN BARU)</option>
               <option value="DISMANTLE">DISMANTLE / CABUT</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Prioritas</label>
+            <select id="editPrioritas" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="HIGH">HIGH (Urgent)</option>
+              <option value="LOW">LOW</option>
             </select>
           </div>
         </div>
@@ -1819,7 +1756,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
     let editingTicket = null;
     let activeAnomalyFilter = null;
 
-    // Customer Database State
     let customersList = [];
     let customerFilteredList = [];
     let customerCurrentPage = 1;
@@ -1932,7 +1868,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         if (c.id_pelanggan && c.id_pelanggan !== '-') map.set(c.id_pelanggan.toUpperCase(), c);
       });
 
-      // Ekstrak otomatis pelanggan dari tiket yang belum tercatat di database pelanggan agar siap dilengkapi
       rawTickets.forEach(t => {
         const idPel = String(t.id_pelanggan || '').trim().toUpperCase();
         const nama = String(t.nama_pelanggan || '').trim().toUpperCase();
@@ -1990,9 +1925,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       };
 
       const res = await fetch(`${baseUrl}/rest/v1/${table}?select=*&order=nama_pelanggan.asc&limit=5000`, { headers });
-      if (!res.ok) {
-        return [];
-      }
+      if (!res.ok) return [];
       const rows = await res.json();
       return Array.isArray(rows) ? rows.map((r, i) => normalizeCustomerRecord(r, i)) : [];
     }
@@ -2145,6 +2078,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       const modal = document.getElementById('customerFormModal');
       if (!modal) return;
 
+      const cats = loadMasterCategories();
       const areaDl = document.getElementById('customerAreaDatalist');
       if (areaDl) {
         const masters = getMasterListsFromTickets();
@@ -2152,7 +2086,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       }
       const paketDl = document.getElementById('customerPaketDatalist');
       if (paketDl) {
-        paketDl.innerHTML = (APP_CONFIG.MASTER_PAKET_INTERNET || []).map(p => `<option value="${escapeHtml(p)}"></option>`).join('');
+        paketDl.innerHTML = (cats.PAKET || []).map(p => `<option value="${escapeHtml(p)}"></option>`).join('');
       }
 
       const existing = idPelanggan ? customersList.find(c => c.id_pelanggan === idPelanggan) : null;
@@ -2282,21 +2216,21 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       const pinInput = document.getElementById('loginPinInput');
 
       if (selectedLoginRole === 'TEKNISI') {
-        btnTek?.classList.add('bg-sky-600', 'text-white', 'shadow-sm');
-        btnTek?.classList.remove('text-slate-600');
-        btnAdm?.classList.remove('bg-sky-600', 'text-white', 'shadow-sm');
-        btnAdm?.classList.add('text-slate-600');
+        btnTek?.classList.add('bg-gradient-to-r', 'from-violet-600', 'to-indigo-600', 'text-white', 'shadow-md');
+        btnTek?.classList.remove('text-slate-300');
+        btnAdm?.classList.remove('bg-gradient-to-r', 'from-violet-600', 'to-indigo-600', 'text-white', 'shadow-md');
+        btnAdm?.classList.add('text-slate-300');
         tekGroup?.classList.remove('hidden');
         if (pinLabel) pinLabel.textContent = 'PIN Akses Teknisi *';
-        if (pinHint) pinHint.innerHTML = `Default PIN teknisi baru: <span class="font-mono font-bold text-slate-700">${escapeHtml(APP_CONFIG.DEFAULT_TEKNISI_PIN || '1111')}</span> (diatur Admin di Master Data).`;
+        if (pinHint) pinHint.innerHTML = `Default PIN teknisi baru: <span class="font-mono font-bold text-cyan-300">${escapeHtml(APP_CONFIG.DEFAULT_TEKNISI_PIN || '1111')}</span> (diatur Admin di Master Data).`;
       } else {
-        btnAdm?.classList.add('bg-sky-600', 'text-white', 'shadow-sm');
-        btnAdm?.classList.remove('text-slate-600');
-        btnTek?.classList.remove('bg-sky-600', 'text-white', 'shadow-sm');
-        btnTek?.classList.add('text-slate-600');
+        btnAdm?.classList.add('bg-gradient-to-r', 'from-violet-600', 'to-indigo-600', 'text-white', 'shadow-md');
+        btnAdm?.classList.remove('text-slate-300');
+        btnTek?.classList.remove('bg-gradient-to-r', 'from-violet-600', 'to-indigo-600', 'text-white', 'shadow-md');
+        btnTek?.classList.add('text-slate-300');
         tekGroup?.classList.add('hidden');
         if (pinLabel) pinLabel.textContent = 'PIN Admin / NOC *';
-        if (pinHint) pinHint.innerHTML = `Masukkan PIN Admin NOC (default konfigurasi: <span class="font-mono font-bold text-slate-700">${escapeHtml(APP_CONFIG.ADMIN_LOGIN_PIN || '1234')}</span>).`;
+        if (pinHint) pinHint.innerHTML = `Masukkan PIN Admin NOC (default konfigurasi: <span class="font-mono font-bold text-cyan-300">${escapeHtml(APP_CONFIG.ADMIN_LOGIN_PIN || '1234')}</span>).`;
       }
       if (pinInput) {
         pinInput.value = '';
@@ -2717,7 +2651,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
               <button type="button" onclick="editMasterTeknisiRow('${escapeHtml(tk.nama)}', '${escapeHtml(tk.phone)}', '${escapeHtml(tk.pin || '1111')}')" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold text-[11px]">
                 Edit
               </button>
-              <button type="button" onclick="deleteMasterTeknisiRow('${escapeHtml(tk.nama)}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">
+              <button type="button" onclick="deleteMasterTeknisiRow('${escapeHtml(tk.nama)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px]">
                 Hapus
               </button>
             </td>
@@ -3745,7 +3679,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       setTextById('kpiAvgCablePsb', `${fmtNum(avgCablePsb)} M/PSB`);
       setTextById('kpiHasbelEst', `${hasbelTotal} Hasbel`);
 
-      // ROW 2: MATERIAL & PSB REGULER VS HOTSPOT
       const psbHotspot = psbList.filter(t => Boolean(extractHotspotPoint(t)));
       const psbReguler = psbList.filter(t => !extractHotspotPoint(t));
 
@@ -3780,7 +3713,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       setTextById('matHasbel30d', `${fmtNum(rolls30d)} Roll`);
       setTextById('stockForecastBadge', `Estimasi Kebutuhan 30 Hari: ${fmtNum(rolls30d)} Roll Hasbel (${fmtNum(cable30d)} M)`);
 
-      // ROW 3: ANTI-GIGO AUDIT COUNTS
       const psbZeroList = list.filter(t => t.jenis === 'PSB' && t.status === 'SELESAI' && t.material_kabel_dc === 0);
       const outlierCableList = list.filter(t => t.material_kabel_dc > 300);
       const incompleteList = list.filter(t => !t.hasValidDate || t.area === 'AREA BELUM DIISI' || !t.root_cause);
@@ -3814,7 +3746,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         renderAnomalyDetailPanel(activeAnomalyFilter);
       }
 
-      // ROW 5: AGING TICKETS & MONTHLY PSB GROWTH
       setTextById('badgeOverdueTotal', `${fmtNum(overdueTickets.length)} Overdue`);
       const agingTbody = document.getElementById('agingTicketsTbody');
       if (agingTbody) {
@@ -3884,7 +3815,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         }
       }
 
-      // ROW 6: TITIK SEBARAN HOTSPOT
       const hsMap = new Map();
       psbHotspot.forEach(t => {
         const pt = extractHotspotPoint(t) || 'TITIK SEBARAN HOTSPOT';
@@ -3920,7 +3850,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         }
       }
 
-      // ROW 7: TECHNICIAN SCORECARD & AREA HEALTH
       const tekMap = new Map();
       list.forEach(t => {
         const tk = t.penugasan_kepada;
@@ -4002,7 +3931,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         }).join('') : `<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada data area</td></tr>`;
       }
 
-      // ROW 8: PRIORITY SLA & ADMIN ACTIVITY
       const prioMap = new Map();
       ['HIGH', 'MEDIUM', 'LOW'].forEach(p => prioMap.set(p, { prio: p, total: 0, selesai: 0, onTime: 0, slaCnt: 0 }));
       list.forEach(t => {
@@ -4055,6 +3983,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       }
 
       renderCharts(sortedMonths, list);
+      renderFairPeakTimePattern();
     }
 
     function getPeakTimeframeWindow(baseTickets) {
@@ -4505,7 +4434,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         return '<span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200 font-extrabold text-[10px]">GANGGUAN</span>';
       };
 
-      // RENDER CARD VIEW
       const cardGrid = document.getElementById('operationalTicketsCardGrid');
       if (cardGrid) {
         if (!pageItems.length) {
@@ -4569,7 +4497,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         }
       }
 
-      // RENDER LIST / TABLE VIEW
       const tbody = document.getElementById('operationalTicketsTbody');
       if (tbody) {
         if (!pageItems.length) {
@@ -4646,7 +4573,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       const idEl = document.getElementById('createIdTiket');
       if (idEl) idEl.value = generateNewTicketId();
 
-      // Isi dropdown pelanggan terdaftar
       const custSel = document.getElementById('createCustomerLookupSelect');
       const custHint = document.getElementById('createCustomerLookupHint');
       if (custHint) custHint.classList.add('hidden');
@@ -4701,7 +4627,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       const idInput = document.getElementById('editTicketId');
       if (idInput) idInput.value = ticket.id_tiket;
 
-      // Render Quick Customer & Maps Info
       const cust = findCustomerForTicket(ticket);
       const detEl = document.getElementById('editCustomerQuickDetails');
       const actEl = document.getElementById('editCustomerQuickActions');
@@ -5001,7 +4926,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         if (el) el.addEventListener(evt, fn);
       };
 
-      // Multi-User Login Role Tabs & Form
       on('loginRoleBtnTeknisi', 'click', () => setLoginRoleTab('TEKNISI'));
       on('loginRoleBtnAdmin', 'click', () => setLoginRoleTab('ADMIN'));
 
@@ -5041,7 +4965,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         openMultiUserLoginModal();
       });
 
-      // Top Navigation & Sync
       on('btnThemeToggle', 'click', toggleNebulaTheme);
       on('btnLoginThemeToggle', 'click', toggleNebulaTheme);
       on('connectionStatusPill', 'click', () => {
@@ -5050,7 +4973,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       on('btnSyncNow', 'click', () => reconcileSupabaseAndSheet(true));
       on('btnExportSheet', 'click', () => exportToGoogleSheetTemplate());
 
-      // Main Tab Navigation
       on('tabBtnOverview', 'click', () => switchMainTab('overview'));
       on('tabBtnOperational', 'click', () => switchMainTab('operational'));
       on('tabBtnCustomers', 'click', () => switchMainTab('customers'));
@@ -5059,7 +4981,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       on('btnBackFromCustomers', 'click', () => switchMainTab('overview'));
       on('btnBackFromMasterToOverview', 'click', () => switchMainTab('overview'));
 
-      // Customers Database Listeners
       on('btnOpenCustomerModal', 'click', () => openCustomerModal(''));
       on('btnCloseCustomerModal', 'click', () => document.getElementById('customerFormModal')?.classList.add('hidden'));
       on('btnCancelCustomerModal', 'click', () => document.getElementById('customerFormModal')?.classList.add('hidden'));
@@ -5101,7 +5022,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         window.open(url, '_blank', 'noopener,noreferrer');
       });
 
-      // Lookup Customer inside Create Ticket Modal
       on('createCustomerLookupSelect', 'change', (e) => {
         const idPel = e.target.value;
         const hintEl = document.getElementById('createCustomerLookupHint');
@@ -5123,13 +5043,11 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         }
       });
 
-      // Global Filters
       on('filterPeriode', 'change', () => { currentPage = 1; applyFiltersAndCompute(); });
       on('filterArea', 'change', () => { currentPage = 1; applyFiltersAndCompute(); });
       on('filterTeknisi', 'change', () => { currentPage = 1; applyFiltersAndCompute(); });
       on('filterJenis', 'change', () => { currentPage = 1; applyFiltersAndCompute(); });
 
-      // Fair Peak Timeframe Listeners
       on('peakTimeframeSelect', 'change', (e) => {
         const customBox = document.getElementById('peakCustomRangeBox');
         if (e.target.value === 'CUSTOM') {
@@ -5164,7 +5082,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         applyFiltersAndCompute();
       });
 
-      // Anomaly Cards
       on('cardAuditPsbZeroCable', 'click', () => renderAnomalyDetailPanel('PSB_ZERO'));
       on('cardAuditCableOutlier', 'click', () => renderAnomalyDetailPanel('CABLE_OUTLIER'));
       on('cardAuditInvalidDate', 'click', () => renderAnomalyDetailPanel('INCOMPLETE'));
@@ -5174,7 +5091,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         document.getElementById('anomalyDetailPanel')?.classList.add('hidden');
       });
 
-      // Operational Ticket View Mode, Search & Pagination
       on('btnViewModeCard', 'click', () => setTicketViewMode('card'));
       on('btnViewModeList', 'click', () => setTicketViewMode('list'));
       on('searchTicketInput', 'input', () => { currentPage = 1; renderTicketTablePage(); });
@@ -5182,7 +5098,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       on('btnPrevPage', 'click', () => { if (currentPage > 1) { currentPage--; renderTicketTablePage(); } });
       on('btnNextPage', 'click', () => { currentPage++; renderTicketTablePage(); });
 
-      // Create & Edit Modals
       on('btnOpenCreateTicket', 'click', openCreateModal);
       on('btnCloseCreateModal', 'click', () => document.getElementById('createTicketModal')?.classList.add('hidden'));
       on('btnCancelCreateModal', 'click', () => document.getElementById('createTicketModal')?.classList.add('hidden'));
@@ -5217,7 +5132,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         }
       });
 
-      // Master Data Teknisi, Kategori & WA Blast Forms
       on('formAddOrUpdateTeknisi', 'submit', (e) => {
         e.preventDefault();
         const nama = String(document.getElementById('inputMasterTekNama')?.value || '').trim().toUpperCase();
@@ -5294,7 +5208,6 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         showToast(`✅ "${val}" ditambahkan ke master ${group}.`, 'success');
       });
 
-      // Boot Sequence
       let savedTheme = 'dark';
       try { savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'dark'; } catch (_) {}
       applyNebulaTheme(savedTheme);
