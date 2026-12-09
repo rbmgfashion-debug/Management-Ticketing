@@ -15,9 +15,8 @@
 
       // 2. KONFIGURASI GOOGLE APPS SCRIPT (/exec) UNTUK SINKRONISASI & BACKUP SHEET
       GAS_WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxrYG60JMj2Nkq40YReWelc5j25m4qhTonLi3ILVNH-hsiHtoxYLg28O0_S01qU0Ano/exec',
-
       // 3. OPSIONAL: PIN ADMIN UNTUK CREATE / EDIT / DELETE TIKET (Kosongkan '' jika tanpa PIN)
-      ADMIN_PIN: '180490',
+      ADMIN_PIN: '',
 
       // 4. JADWAL BACKUP OTOMATIS KE GOOGLE SHEET (30 MENIT)
       SHEET_BACKUP_INTERVAL_MS: 30 * 60 * 1000,
@@ -1035,6 +1034,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
     const LOCAL_PENDING_EDITS_KEY = 'rajasa_pending_edits_v3';
     const LOCAL_DELETED_IDS_KEY = 'rajasa_deleted_ids_v3';
     const LOCAL_MASTER_TEKNISI_KEY = 'rajasa_master_teknisi_v1';
+    const LOCAL_DELETED_TEKNISI_KEY = 'rajasa_deleted_teknisi_v1';
     const LOCAL_MASTER_CATEGORIES_KEY = 'rajasa_master_categories_v1';
     const LOCAL_WA_CONFIG_KEY = 'rajasa_wa_blast_cfg_v1';
     const PAGE_SIZE = 12;
@@ -1146,17 +1146,30 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       return digits;
     }
 
+    function getDeletedTeknisiSet() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem(LOCAL_DELETED_TEKNISI_KEY) || '[]'));
+      } catch (_) { return new Set(); }
+    }
+
+    function saveDeletedTeknisiSet(setObj) {
+      try {
+        localStorage.setItem(LOCAL_DELETED_TEKNISI_KEY, JSON.stringify(Array.from(setObj)));
+      } catch (_) {}
+    }
+
     function loadMasterTeknisiList() {
-      let stored = [];
+      let stored = null;
       try {
         stored = JSON.parse(localStorage.getItem(LOCAL_MASTER_TEKNISI_KEY) || 'null');
       } catch (_) { stored = null; }
 
+      const deletedSet = getDeletedTeknisiSet();
       const map = new Map();
       const baseList = Array.isArray(stored) ? stored : (APP_CONFIG.MASTER_TEKNISI_DEFAULT || []);
       baseList.forEach(item => {
         const nama = String(item?.nama || item || '').trim().toUpperCase();
-        if (!nama || nama === 'BELUM DITUGASKAN') return;
+        if (!nama || nama === 'BELUM DITUGASKAN' || deletedSet.has(nama)) return;
         map.set(nama, {
           nama,
           phone: normalizeIndoPhone(item?.phone || '')
@@ -1165,7 +1178,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
 
       rawTickets.forEach(t => {
         const nama = String(t.penugasan_kepada || '').trim().toUpperCase();
-        if (nama && nama !== 'BELUM DITUGASKAN' && !map.has(nama)) {
+        if (nama && nama !== 'BELUM DITUGASKAN' && !deletedSet.has(nama) && !map.has(nama)) {
           map.set(nama, { nama, phone: '' });
         }
       });
@@ -1177,6 +1190,40 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       try {
         localStorage.setItem(LOCAL_MASTER_TEKNISI_KEY, JSON.stringify(list));
       } catch (_) {}
+    }
+
+    function refreshAllTeknisiReferences() {
+      renderMasterDataView();
+      populateFilterOptions();
+
+      const masters = getMasterListsFromTickets();
+      const createModal = document.getElementById('createTicketModal');
+      if (createModal && !createModal.classList.contains('hidden')) {
+        const prevCreateTek = readMasterDropdownValue('createTeknisiSelect', 'createTeknisiCustom');
+        populateMasterDropdown(
+          document.getElementById('createTeknisiSelect'),
+          document.getElementById('createTeknisiCustom'),
+          masters.teknisi,
+          '-- Belum Ditugaskan --',
+          prevCreateTek,
+          (val) => updateTeknisiPhoneHint('create', val)
+        );
+        updateTeknisiPhoneHint('create', prevCreateTek);
+      }
+
+      const editModal = document.getElementById('editTicketModal');
+      if (editModal && !editModal.classList.contains('hidden')) {
+        const prevEditTek = readMasterDropdownValue('editTeknisiSelect', 'editTeknisiCustom');
+        populateMasterDropdown(
+          document.getElementById('editTeknisiSelect'),
+          document.getElementById('editTeknisiCustom'),
+          masters.teknisi,
+          '-- Belum Ditugaskan --',
+          prevEditTek,
+          (val) => updateTeknisiPhoneHint('edit', val)
+        );
+        updateTeknisiPhoneHint('edit', prevEditTek);
+      }
     }
 
     function getTeknisiPhoneByName(namaTeknisi) {
@@ -1435,11 +1482,17 @@ Mohon segera ditindaklanjuti. Terima kasih.`
     }
 
     function deleteMasterTeknisiRow(nama) {
-      if (!confirm(`Hapus teknisi ${nama} dari Master Data?`)) return;
-      const list = loadMasterTeknisiList().filter(t => t.nama !== nama);
+      const cleanName = String(nama || '').trim().toUpperCase();
+      if (!cleanName || !confirm(`Hapus teknisi ${cleanName} dari Master Data?`)) return;
+
+      const deletedSet = getDeletedTeknisiSet();
+      deletedSet.add(cleanName);
+      saveDeletedTeknisiSet(deletedSet);
+
+      const list = loadMasterTeknisiList().filter(t => t.nama !== cleanName);
       saveMasterTeknisiList(list);
-      renderMasterDataView();
-      showToast(`Teknisi ${nama} dihapus dari Master Data.`, 'success');
+      refreshAllTeknisiReferences();
+      showToast(`Teknisi ${cleanName} dihapus dari Master Data.`, 'success');
     }
 
     function deleteMasterCategoryItem(group, index) {
@@ -1660,6 +1713,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
     function getMasterListsFromTickets() {
       const storedCats = loadMasterCategories();
       const storedTeks = loadMasterTeknisiList();
+      const deletedTekSet = getDeletedTeknisiSet();
 
       const areaSet = new Set(storedCats.AREA || []);
       const tekSet = new Set(storedTeks.map(t => t.nama));
@@ -1670,7 +1724,9 @@ Mohon segera ditindaklanjuti. Terima kasih.`
 
       rawTickets.forEach(t => {
         if (t.area && t.area !== 'AREA BELUM DIISI') areaSet.add(t.area);
-        if (t.penugasan_kepada && t.penugasan_kepada !== 'BELUM DITUGASKAN') tekSet.add(t.penugasan_kepada);
+        if (t.penugasan_kepada && t.penugasan_kepada !== 'BELUM DITUGASKAN' && !deletedTekSet.has(t.penugasan_kepada)) {
+          tekSet.add(t.penugasan_kepada);
+        }
         const hs = extractHotspotPoint(t);
         if (hs && hs !== 'TITIK SEBARAN HOTSPOT') hotspotSet.add(hs);
         if (t.root_cause) {
@@ -2142,7 +2198,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
           }
         }
 
-        populateFilterOptions();
+        refreshAllTeknisiReferences();
         applyFiltersAndCompute();
 
         if (supaConnected && sheetConnected && !sheetErrMsg) {
@@ -2260,7 +2316,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
 
       const periodeMap = new Map();
       const areaSet = new Set();
-      const tekSet = new Set();
+      const tekSet = new Set(loadMasterTeknisiList().map(t => t.nama));
 
       rawTickets.forEach(t => {
         periodeMap.set(t.periodeKey, t.periodeLabel);
@@ -3484,6 +3540,12 @@ Mohon segera ditindaklanjuti. Terima kasih.`
         const phone = normalizeIndoPhone(document.getElementById('inputMasterTekPhone')?.value || '');
         if (!nama) return;
 
+        const deletedSet = getDeletedTeknisiSet();
+        if (deletedSet.has(nama)) {
+          deletedSet.delete(nama);
+          saveDeletedTeknisiSet(deletedSet);
+        }
+
         const list = loadMasterTeknisiList();
         const existingIdx = list.findIndex(t => t.nama === nama);
         if (existingIdx !== -1) {
@@ -3493,8 +3555,8 @@ Mohon segera ditindaklanjuti. Terima kasih.`
         }
         saveMasterTeknisiList(list);
         document.getElementById('formAddOrUpdateTeknisi')?.reset();
-        renderMasterDataView();
-        showToast(`✅ Data teknisi ${nama} (${phone ? '+' + phone : 'tanpa nomor'}) berhasil disimpan!`, 'success');
+        refreshAllTeknisiReferences();
+        showToast(`✅ Data teknisi ${nama} (${phone ? '+' + phone : 'tanpa nomor'}) berhasil disimpan & diperbarui!`, 'success');
       });
 
       // WA Blast Config Form & Test Button
