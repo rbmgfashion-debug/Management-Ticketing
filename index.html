@@ -28,7 +28,518 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<!-- ... existing code ... -->
+
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen antialiased">
+
+  <!-- TOAST BANNER -->
+  <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-md px-4 py-3 rounded-2xl text-white text-xs font-semibold shadow-2xl border border-white/15 transition-all"></div>
+
+  <!-- EXECUTIVE TOP HEADER -->
+  <header class="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-30 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 space-y-2.5">
+      <!-- Row 1: Brand Title + Compact Status Pill in Top-Right -->
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center font-extrabold text-slate-950 text-sm shadow shrink-0">
+            RN
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white truncate">
+              Rajasa Network — Executive NOC &amp; SLA Dashboard
+            </h1>
+            <p id="lastSyncTimestamp" class="text-[11px] text-slate-400 truncate">
+              Menyiapkan koneksi Supabase &amp; rekonsiliasi Google Sheet...
+            </p>
+          </div>
+        </div>
+
+        <!-- Compact Status Pill at Top-Right -->
+        <button id="btnStatusPill" type="button" title="Klik untuk sinkronisasi manual sekarang" class="no-print inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-[10px] transition shrink-0">
+          <span id="dataSourceDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+          <span id="dataSourceBadge" class="text-slate-200 font-semibold whitespace-nowrap">Menghubungkan...</span>
+          <span class="text-slate-600">•</span>
+          <span id="autoSyncStatusBadge" class="text-emerald-300 font-semibold whitespace-nowrap">Sheet Backup: Per 30 Menit</span>
+        </button>
+      </div>
+
+      <!-- Row 2: Main Navigation Tabs + Sleek Action Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80 no-print">
+        <nav class="inline-flex items-center p-1 rounded-xl bg-slate-900 border border-slate-800 gap-1">
+          <button id="tabBtnOverview" type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 shadow-sm transition">
+            📊 Ringkasan Eksekutif
+          </button>
+          <button id="tabBtnOperational" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition flex items-center gap-2">
+            <span>📋 Daftar Tiket Operasional</span>
+            <span id="tabOperationalBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400 text-slate-950">0</span>
+          </button>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <button id="btnOpenCreateTicket" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white text-xs font-bold shadow-md shadow-sky-950/50 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            <span>Tiket Baru</span>
+          </button>
+          <button id="btnSyncNow" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-semibold transition">
+            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span>Sync</span>
+          </button>
+          <button id="btnPrintReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-semibold transition">
+            <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/></svg>
+            <span>Cetak</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- GLOBAL FILTER BAR -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 no-print">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+        <select id="filterPeriode" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <option value="ALL">Semua Bulan (Full Historical)</option>
+        </select>
+        <select id="filterArea" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <option value="ALL">Semua Area / Segmen</option>
+        </select>
+        <select id="filterTeknisi" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <option value="ALL">Semua Teknisi</option>
+        </select>
+        <select id="filterJenis" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <option value="ALL">Semua Jenis Tiket</option>
+          <option value="GANGGUAN">Gangguan / Maintenance</option>
+          <option value="PSB">PSB (Pemasangan Baru)</option>
+          <option value="DISMANTLE">Dismantle / Cabut</option>
+        </select>
+        <select id="filterStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+          <option value="ALL">Semua Status</option>
+          <option value="OPEN">OPEN</option>
+          <option value="PENDING">PENDING</option>
+          <option value="PROSES">PROSES</option>
+          <option value="SELESAI">SELESAI</option>
+        </select>
+        <div class="flex items-center gap-1.5">
+          <input id="searchInput" type="text" placeholder="Cari ID, Pelanggan, Area..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <button id="btnResetFilter" type="button" title="Reset Filter" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold shrink-0">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: RINGKASAN EKSEKUTIF & AUDIT ANTI-GIGO -->
+    <div id="viewExecutiveOverview" class="space-y-5">
+
+      <!-- KPI CARDS -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Tiket Terfilter</div>
+          <div id="kpiTotalTiket" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+          <div id="kpiTotalSub" class="text-[11px] text-slate-500 mt-1">0 Open • 0 Pending • 0 Proses</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Completion Rate</div>
+          <div id="kpiCompletionRate" class="text-2xl font-extrabold text-emerald-700 mt-1">0%</div>
+          <div id="kpiCompletionSub" class="text-[11px] text-slate-500 mt-1">0 dari 0 tiket selesai</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Tiket Gangguan</div>
+          <div id="kpiGangguanTotal" class="text-2xl font-extrabold text-amber-700 mt-1">0</div>
+          <div id="kpiGangguanSub" class="text-[11px] text-slate-500 mt-1">0 selesai • 0 aktif</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-sky-600">Pemasangan Baru (PSB)</div>
+          <div id="kpiPsbTotal" class="text-2xl font-extrabold text-sky-700 mt-1">0</div>
+          <div id="kpiPsbSub" class="text-[11px] text-slate-500 mt-1">0 aktif terpasang • 0 dismantle</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Total Kabel Dropcore</div>
+          <div id="kpiTotalKabel" class="text-2xl font-extrabold text-indigo-700 mt-1">0 M</div>
+          <div id="kpiKabelSub" class="text-[11px] text-slate-500 mt-1">Rata-rata 0 M / PSB</div>
+        </div>
+      </section>
+
+      <!-- DATA QUALITY & ANTI-GIGO AUDIT PANEL -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900">🛡️ Audit Kualitas Data (Anti-GIGO Guardrail)</h2>
+            <p class="text-xs text-slate-500">Klik kartu temuan di bawah untuk melihat &amp; mengoreksi tiket anomali secara langsung.</p>
+          </div>
+          <span id="dataHealthScoreBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">
+            Skor Kebersihan Data: 100% (0 temuan)
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <button id="cardAnomalyZeroKabel" type="button" class="text-left p-3.5 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100/70 transition">
+            <div class="text-[11px] font-bold text-amber-800">PSB Selesai Kabel 0 M</div>
+            <div id="auditZeroKabelCount" class="text-xl font-extrabold text-amber-900 mt-1">0</div>
+            <div class="text-[10px] text-amber-700 mt-0.5">Klik untuk audit &amp; lengkapi</div>
+          </button>
+          <button id="cardAnomalyHighKabel" type="button" class="text-left p-3.5 rounded-xl border border-orange-200 bg-orange-50/70 hover:bg-orange-100/70 transition">
+            <div class="text-[11px] font-bold text-orange-800">Kabel &gt; 300 M (Outlier)</div>
+            <div id="auditHighKabelCount" class="text-xl font-extrabold text-orange-900 mt-1">0</div>
+            <div class="text-[10px] text-orange-700 mt-0.5">Bisa dikonfirmasi valid</div>
+          </button>
+          <button id="cardAnomalyNoCause" type="button" class="text-left p-3.5 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-rose-100/70 transition">
+            <div class="text-[11px] font-bold text-rose-800">Gangguan Tanpa Root Cause</div>
+            <div id="auditNoCauseCount" class="text-xl font-extrabold text-rose-900 mt-1">0</div>
+            <div class="text-[10px] text-rose-700 mt-0.5">Penyebab belum diisi</div>
+          </button>
+          <button id="cardAnomalyRepeat" type="button" class="text-left p-3.5 rounded-xl border border-purple-200 bg-purple-50/70 hover:bg-purple-100/70 transition">
+            <div class="text-[11px] font-bold text-purple-800">Repeat Offender (≥ 2x)</div>
+            <div id="auditRepeatCount" class="text-xl font-extrabold text-purple-900 mt-1">0</div>
+            <div class="text-[10px] text-purple-700 mt-0.5">Pelanggan gangguan berulang</div>
+          </button>
+          <button id="cardAnomalyInvalidDate" type="button" class="text-left p-3.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 transition">
+            <div class="text-[11px] font-bold text-slate-700">Tanggal Tidak Valid</div>
+            <div id="auditInvalidDateCount" class="text-xl font-extrabold text-slate-900 mt-1">0</div>
+            <div class="text-[10px] text-slate-600 mt-0.5">Format waktu lapor rusak</div>
+          </button>
+        </div>
+
+        <!-- INLINE ANOMALY DETAIL PANEL -->
+        <div id="anomalyDetailPanel" class="hidden rounded-2xl border border-amber-300 bg-amber-50/40 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 id="anomalyDetailTitle" class="text-xs sm:text-sm font-extrabold text-slate-900">Daftar Tiket Anomali</h3>
+            <button id="btnCloseAnomalyPanel" type="button" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-xs font-bold text-slate-800">Tutup ✕</button>
+          </div>
+          <div class="overflow-x-auto bg-white rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase">
+                  <th class="px-3 py-2">ID Tiket &amp; Waktu</th>
+                  <th class="px-3 py-2">Pelanggan &amp; Area</th>
+                  <th class="px-3 py-2">Keluhan</th>
+                  <th class="px-3 py-2">Root Cause</th>
+                  <th class="px-3 py-2 text-right">Kabel</th>
+                  <th class="px-3 py-2 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="anomalyDetailTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLA, MTTR & AGING TICKET ALERT -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">⏱️ Performa SLA &amp; MTTR</h3>
+          <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
+            <div class="text-[11px] font-bold text-sky-800">MTTR Gangguan (Rata-rata Selesai)</div>
+            <div id="slaCardMttrGg" class="text-2xl font-extrabold text-sky-950 mt-0.5">—</div>
+            <div id="slaCardMttrGgSub" class="text-[11px] text-sky-700 mt-0.5">SLA ≤ 24 Jam: 100%</div>
+          </div>
+          <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
+            <div class="text-[11px] font-bold text-indigo-800">Time-to-Install PSB</div>
+            <div id="slaCardMttrPsb" class="text-2xl font-extrabold text-indigo-950 mt-0.5">—</div>
+            <div id="slaCardMttrPsbSub" class="text-[11px] text-indigo-700 mt-0.5">0 tiket PSB terukur durasinya</div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">🚨 Aging Ticket Alert (&gt; 24 Jam Belum Selesai)</h3>
+              <p class="text-[11px] text-slate-500">Antrean aktif terlama yang perlu prioritas penanganan teknisi.</p>
+            </div>
+            <span id="agingOverdueBadge" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800">0 Overdue</span>
+          </div>
+          <div id="agingTicketList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+        </div>
+      </section>
+
+      <!-- CHARTS: PSB GROWTH & ROOT CAUSE -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <h3 class="text-sm font-extrabold text-slate-900">📈 Tren Bulanan PSB vs Gangguan &amp; Net Growth (MoM)</h3>
+          <div class="h-64">
+            <canvas id="chartPsbGrowth"></canvas>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-y border-slate-200 text-[11px] font-bold text-slate-600">
+                  <th class="px-3 py-2">Periode</th>
+                  <th class="px-3 py-2 text-right">PSB Baru</th>
+                  <th class="px-3 py-2 text-right">Dismantle</th>
+                  <th class="px-3 py-2 text-right">Net Growth</th>
+                  <th class="px-3 py-2 text-right">MoM PSB</th>
+                </tr>
+              </thead>
+              <tbody id="psbGrowthTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <h3 class="text-sm font-extrabold text-slate-900">🔍 Top Root Cause Gangguan</h3>
+          <div class="h-72">
+            <canvas id="chartRootCause"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHARTS: TEKNISI WORKLOAD & AREA BREAKDOWN -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <h3 class="text-sm font-extrabold text-slate-900">👷 Beban Kerja Teknisi</h3>
+          <div class="h-72">
+            <canvas id="chartTeknisi"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-slate-900">📍 Sebaran Tiket &amp; Kabel per Area / Segmen</h3>
+            <button id="btnToggleMoreAreas" type="button" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Lihat Semua Area</button>
+          </div>
+          <div id="areaPerformanceGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- VIEW 2: TAB TERPISAH DAFTAR TIKET OPERASIONAL (DEFAULT OPEN & PENDING) -->
+    <section id="viewOperationalTickets" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+              📋 Antrean Operasional Lapangan
+            </span>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Daftar Tiket Operasional</h3>
+          </div>
+          <p id="ticketTableSubtitle" class="text-xs text-slate-500 mt-1">Default menampilkan tiket aktif berstatus OPEN &amp; PENDING.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <button id="btnBackToOverview" type="button" class="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">
+            ← Kembali ke Ringkasan Eksekutif
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Status Filter Pills -->
+      <div class="flex flex-wrap items-center gap-2 no-print">
+        <button type="button" data-op-status="OPEN_PENDING" class="op-status-pill px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">OPEN + PENDING (Default)</button>
+        <button type="button" data-op-status="OPEN" class="op-status-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">OPEN</button>
+        <button type="button" data-op-status="PENDING" class="op-status-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">PENDING</button>
+        <button type="button" data-op-status="PROSES" class="op-status-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">PROSES</button>
+        <button type="button" data-op-status="SELESAI" class="op-status-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">SELESAI</button>
+        <button type="button" data-op-status="ALL" class="op-status-pill px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700">SEMUA TIKET</button>
+      </div>
+
+      <!-- Operational Table -->
+      <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-100 border-b border-slate-200 text-[11px] font-extrabold text-slate-600 uppercase">
+              <th class="px-3.5 py-3">ID Tiket &amp; Waktu</th>
+              <th class="px-3.5 py-3">Pelanggan &amp; Area</th>
+              <th class="px-3.5 py-3">Keluhan / Root Cause</th>
+              <th class="px-3.5 py-3">Teknisi</th>
+              <th class="px-3.5 py-3 text-right">Kabel DC</th>
+              <th class="px-3.5 py-3 text-center">Status</th>
+              <th class="px-3.5 py-3 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="ticketTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 no-print">
+        <span id="paginationInfo" class="text-xs font-semibold text-slate-500">Menampilkan 0 tiket</span>
+        <div class="flex items-center gap-2">
+          <button id="btnPrevPage" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800">← Sebelumnya</button>
+          <button id="btnNextPage" type="button" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800">Berikutnya →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL 1: CREATE NEW TICKET -->
+  <div id="createTicketModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">➕ Input Tiket Baru</h3>
+          <p class="text-xs text-slate-500">Disimpan langsung ke Supabase (backup ke Google Sheet tiap 30 menit).</p>
+        </div>
+        <button id="btnCloseCreateModal" type="button" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">✕</button>
+      </div>
+
+      <form id="createTicketForm" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">ID Tiket</label>
+            <input id="createIdTiket" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 font-mono text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Jenis Tiket</label>
+            <select id="createJenisTiket" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+              <option value="GANGGUAN">GANGGUAN / MAINTENANCE</option>
+              <option value="PSB">PSB (PEMASANGAN BARU)</option>
+              <option value="DISMANTLE">DISMANTLE / CABUT</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Nama Pelanggan *</label>
+            <input id="createNamaPelanggan" type="text" required placeholder="Contoh: Bpk. Ahmad" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">ID Pelanggan</label>
+            <input id="createIdPelanggan" type="text" placeholder="Contoh: RSK-1042" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Area / Segmen</label>
+            <input id="createArea" type="text" placeholder="Contoh: MEKARJAYA" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Status Awal</label>
+            <select id="createStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold">
+              <option value="OPEN">OPEN</option>
+              <option value="PENDING">PENDING</option>
+              <option value="PROSES">PROSES</option>
+              <option value="SELESAI">SELESAI</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Keluhan / Detail Pekerjaan</label>
+          <input id="createKeluhan" type="text" placeholder="Contoh: LOS Merah / Pasang Baru Paket 20Mbps" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Teknisi</label>
+            <input id="createTeknisi" type="text" placeholder="Nama Teknisi" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Root Cause</label>
+            <input id="createRootCause" type="text" placeholder="Opsional" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Kabel DC (Meter)</label>
+            <input id="createKabel" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Keterangan / Solusi</label>
+          <input id="createKeterangan" type="text" placeholder="Catatan tambahan..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+        </div>
+
+        <div id="createPinContainer" class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+          <label class="block text-[11px] font-bold text-amber-900 mb-1">🔐 PIN Admin (Wajib untuk Simpan)</label>
+          <input id="createAdminPin" type="password" inputmode="numeric" placeholder="Masukkan PIN Admin" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs font-bold" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+          <button id="btnCancelCreateModal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow">Simpan Tiket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: EDIT TICKET -->
+  <div id="editTicketModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">✏️ Update &amp; Koreksi Data Tiket</h3>
+          <p id="editModalSubtitle" class="text-xs font-semibold text-sky-700 mt-0.5">-</p>
+        </div>
+        <button id="btnCloseEditModal" type="button" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">✕</button>
+      </div>
+
+      <form id="editTicketForm" class="space-y-3">
+        <input id="editTicketId" type="hidden" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Status Tiket</label>
+            <select id="editStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+              <option value="OPEN">OPEN</option>
+              <option value="PENDING">PENDING</option>
+              <option value="PROSES">PROSES</option>
+              <option value="SELESAI">SELESAI</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Teknisi Penugasan</label>
+            <input id="editTeknisi" type="text" placeholder="Nama Teknisi" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Root Cause / Penyebab</label>
+            <input id="editRootCause" type="text" placeholder="Contoh: Kabel Putus / Redaman Tinggi" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">Pemakaian Kabel DC (Meter)</label>
+            <input id="editKabel" type="number" min="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 mb-1">Solusi / Keterangan (Tambahkan [VERIFIED CABLE] jika kabel &gt;300M valid)</label>
+          <textarea id="editKeterangan" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
+        </div>
+
+        <div id="editPinContainer" class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+          <label class="block text-[11px] font-bold text-amber-900 mb-1">🔐 PIN Admin</label>
+          <input id="editAdminPin" type="password" inputmode="numeric" placeholder="Masukkan PIN Admin" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs font-bold" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+          <button id="btnCancelEditModal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: DELETE CONFIRMATION -->
+  <div id="deleteTicketModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-rose-200 shadow-2xl w-full max-w-md p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <h3 class="text-base font-extrabold text-rose-700">🗑️ Konfirmasi Hapus Tiket</h3>
+        <button id="btnCloseDeleteModal" type="button" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">✕</button>
+      </div>
+      <p class="text-xs text-slate-600">Anda akan menghapus permanen tiket berikut dari Supabase:</p>
+      <div id="deleteModalTicketInfo" class="p-3 rounded-xl bg-rose-50 border border-rose-200 font-mono text-xs font-bold text-rose-900">-</div>
+
+      <div id="deletePinContainer" class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+        <label class="block text-[11px] font-bold text-amber-900 mb-1">🔐 PIN Admin (Wajib untuk Hapus)</label>
+        <input id="deleteAdminPin" type="password" inputmode="numeric" placeholder="Masukkan PIN Admin" class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white text-xs font-bold" />
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+        <button id="btnCancelDeleteModal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Batal</button>
+        <button id="btnConfirmDeleteTicket" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow">Ya, Hapus Tiket</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // GLOBAL STATE & STORAGE KEYS
@@ -58,7 +569,6 @@
     let chartPsbInstance = null;
     let chartCauseInstance = null;
     let chartTeknisiInstance = null;
-    let chartAreaInstance = null;
 
     // =========================================================================
     // 3. CONFIG & SUPABASE CLIENT HELPERS
@@ -92,7 +602,7 @@
       const el = document.getElementById(id);
       if (el) el.textContent = text;
     }
-<!-- ... existing code ... -->
+
     function updateConnectionStatusUI({ sbConnected = null, syncState = 'IDLE', sheetStatusText = null } = {}) {
       const dot = document.getElementById('dataSourceDot');
       const badge = document.getElementById('dataSourceBadge');
@@ -249,7 +759,6 @@
       const s = String(val).trim();
       if (!s || s === '-' || s === '0') return null;
 
-      // Format DD/MM/YYYY atau DD-MM-YYYY (opsional jam HH:mm)
       const dmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
       if (dmy) {
         const day = Number(dmy[1]);
@@ -392,9 +901,7 @@
       const teknisiSet = new Set();
 
       rawTickets.forEach(t => {
-        if (t.isDateValid) {
-          periodeMap.set(t.periodeKey, t.periodeLabel);
-        }
+        if (t.isDateValid) periodeMap.set(t.periodeKey, t.periodeLabel);
         if (t.area) areaSet.add(t.area);
         if (t.penugasan_kepada) teknisiSet.add(t.penugasan_kepada);
       });
@@ -403,27 +910,21 @@
         const sortedPeriods = Array.from(periodeMap.entries()).sort((a, b) => b[0].localeCompare(a[0]));
         periodeSel.innerHTML = '<option value="ALL">Semua Bulan (Full Historical)</option>' +
           sortedPeriods.map(([k, lbl]) => `<option value="${escapeHtml(k)}">${escapeHtml(lbl)}</option>`).join('');
-        if (Array.from(periodeSel.options).some(o => o.value === prevPeriode)) {
-          periodeSel.value = prevPeriode;
-        }
+        if (Array.from(periodeSel.options).some(o => o.value === prevPeriode)) periodeSel.value = prevPeriode;
       }
 
       if (areaSel) {
         const sortedAreas = Array.from(areaSet).sort();
         areaSel.innerHTML = '<option value="ALL">Semua Area / Segmen</option>' +
           sortedAreas.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
-        if (Array.from(areaSel.options).some(o => o.value === prevArea)) {
-          areaSel.value = prevArea;
-        }
+        if (Array.from(areaSel.options).some(o => o.value === prevArea)) areaSel.value = prevArea;
       }
 
       if (teknisiSel) {
         const sortedTeknisi = Array.from(teknisiSet).sort();
         teknisiSel.innerHTML = '<option value="ALL">Semua Teknisi</option>' +
           sortedTeknisi.map(tk => `<option value="${escapeHtml(tk)}">${escapeHtml(tk)}</option>`).join('');
-        if (Array.from(teknisiSel.options).some(o => o.value === prevTeknisi)) {
-          teknisiSel.value = prevTeknisi;
-        }
+        if (Array.from(teknisiSel.options).some(o => o.value === prevTeknisi)) teknisiSel.value = prevTeknisi;
       }
     }
 
@@ -437,21 +938,13 @@
       if (activeMainTab === 'OPERATIONAL') {
         if (viewOverview) viewOverview.classList.add('hidden');
         if (viewOp) viewOp.classList.remove('hidden');
-        if (btnOverview) {
-          btnOverview.className = 'px-4 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
-        }
-        if (btnOp) {
-          btnOp.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 shadow-sm transition flex items-center gap-2';
-        }
+        if (btnOverview) btnOverview.className = 'px-4 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+        if (btnOp) btnOp.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 shadow-sm transition flex items-center gap-2';
       } else {
         if (viewOverview) viewOverview.classList.remove('hidden');
         if (viewOp) viewOp.classList.add('hidden');
-        if (btnOverview) {
-          btnOverview.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 shadow-sm transition';
-        }
-        if (btnOp) {
-          btnOp.className = 'px-4 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition flex items-center gap-2';
-        }
+        if (btnOverview) btnOverview.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-sky-500 text-slate-950 shadow-sm transition';
+        if (btnOp) btnOp.className = 'px-4 py-2 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition flex items-center gap-2';
       }
       renderTicketTablePage();
     }
@@ -612,7 +1105,6 @@
       const psbKabel = psbList.reduce((acc, t) => acc + (t.material_kabel_dc || 0), 0);
       const avgKabelPsb = psbList.length > 0 ? (psbKabel / psbList.length) : 0;
 
-      // KPI Cards
       setTextById('kpiTotalTiket', fmtNum(total));
       setTextById('kpiTotalSub', `${fmtNum(openList.length)} Open • ${fmtNum(pendingList.length)} Pending • ${fmtNum(prosesList.length)} Proses`);
 
@@ -629,7 +1121,6 @@
       setTextById('kpiTotalKabel', `${fmtNum(totalKabel)} M`);
       setTextById('kpiKabelSub', `Rata-rata ${fmtNum(avgKabelPsb)} M / PSB`);
 
-      // Audit Anti-GIGO Counts
       const zeroKabel = getAnomalyTicketsByType('ZERO_KABEL', filteredTickets);
       const highKabel = getAnomalyTicketsByType('HIGH_KABEL', filteredTickets);
       const noCause = getAnomalyTicketsByType('NO_CAUSE', filteredTickets);
@@ -646,7 +1137,6 @@
       const healthScore = total > 0 ? Math.max(0, Math.round(100 - (totalAnomalies / total) * 100)) : 100;
       setTextById('dataHealthScoreBadge', `Skor Kebersihan Data: ${healthScore}% (${fmtNum(totalAnomalies)} temuan)`);
 
-      // SLA & MTTR
       const ggDur = gangguanSelesai.filter(t => t.durationHours !== null).map(t => t.durationHours);
       const mttrGg = ggDur.length > 0 ? (ggDur.reduce((a, b) => a + b, 0) / ggDur.length) : 0;
       const ggWithin24 = ggDur.filter(h => h <= 24).length;
@@ -689,13 +1179,10 @@
         }
       }
 
-      // Badge jumlah antrean aktif pada Tab Operasional
       const activeOpCount = filteredTickets.filter(t => t.status === 'OPEN' || t.status === 'PENDING').length;
       setTextById('tabOperationalBadge', fmtNum(activeOpCount));
 
-      if (activeAnomalyFilter) {
-        renderAnomalyDetailPanel();
-      }
+      if (activeAnomalyFilter) renderAnomalyDetailPanel();
 
       renderChartsAndTables();
       currentPage = 1;
@@ -703,7 +1190,6 @@
     }
 
     function renderChartsAndTables() {
-      // 1. PSB Monthly Growth (MoM) dari rawTickets agar tren historis utuh
       const monthAgg = new Map();
       rawTickets.forEach(t => {
         if (!t.isDateValid) return;
@@ -763,7 +1249,6 @@
           });
         }
 
-        // 2. Root Cause Chart
         const causeMap = new Map();
         filteredTickets.filter(t => t.jenis === 'GANGGUAN').forEach(t => {
           const rc = t.root_cause ? t.root_cause.toUpperCase() : 'BELUM DIISI';
@@ -786,7 +1271,6 @@
           });
         }
 
-        // 3. Teknisi Workload Chart
         const tekMap = new Map();
         filteredTickets.forEach(t => {
           const tk = t.penugasan_kepada || 'BELUM DITUGASKAN';
@@ -821,7 +1305,6 @@
         }
       }
 
-      // 4. Area Cards
       const areaMap = new Map();
       filteredTickets.forEach(t => {
         const a = t.area || 'AREA BELUM DIISI';
@@ -865,7 +1348,6 @@
       const tbody = document.getElementById('ticketTableBody');
       if (!tbody) return;
 
-      // Highlight active quick-status pill
       document.querySelectorAll('.op-status-pill').forEach(btn => {
         const st = btn.getAttribute('data-op-status') || 'ALL';
         if (st === operationalQuickStatus) {
@@ -948,7 +1430,7 @@
         id_tiket: String(t.id_tiket || '').trim(),
         nama_pelanggan: String(t.nama_pelanggan || '').trim(),
         id_pelanggan: String(t.id_pelanggan || '-').trim(),
-        waktu_lapor: t.isDateValid && t.dtLapor ? t.dtLapor.toISOString() : (t.waktu_lapor || null),
+        waktu_lapor: t.isDateValid && t.dtLapor ? t.dtLapor.toISOString() : new Date().toISOString(),
         dikirim_oleh: String(t.dikirim_oleh || '').trim(),
         area: String(t.area || '').trim(),
         keluhan_pelanggan: String(t.keluhan_pelanggan || '').trim(),
@@ -958,7 +1440,7 @@
         prioritas: String(t.prioritas || 'MEDIUM').trim(),
         penugasan_kepada: String(t.penugasan_kepada || '').trim(),
         status: String(t.status || 'OPEN').trim(),
-        tanggal_selesai: t.dtSelesai ? t.dtSelesai.toISOString() : (t.tanggal_selesai || null),
+        tanggal_selesai: t.dtSelesai ? t.dtSelesai.toISOString() : null,
         keterangan: String(t.keterangan || '').trim()
       };
     }
@@ -1084,7 +1566,6 @@
       return Array.isArray(data.tickets) ? data.tickets : [];
     }
 
-    // Sinkronisasi dua arah saat inisialisasi: bandingkan Supabase vs Google Sheet
     async function reconcileSupabaseAndSheet(silent = false) {
       if (isSyncInProgress) return;
       const sb = getSupabaseClient();
@@ -1107,7 +1588,6 @@
         let reconciledCount = 0;
         const gasUrl = getGasUrl();
 
-        // Saat inisialisasi awal atau tombol Sync ditekan: bandingkan dengan Google Sheet
         if ((!isInitialReconcileDone || !silent) && gasUrl) {
           try {
             const sheetRaw = await pullFromGas(gasUrl);
@@ -1121,11 +1601,9 @@
                 if (!key || deletedMap[key]) continue;
                 const existingSb = sbMap.get(key);
                 if (!existingSb) {
-                  // Ada di Google Sheet tapi belum ada di Supabase -> masukkan ke Supabase
                   sbMap.set(key, st);
                   toUpsertSupabase.push(st);
                 } else {
-                  // Bandingkan kelengkapan data (status SELESAI / root_cause / kabel)
                   const sheetIsMoreComplete =
                     (st.status === 'SELESAI' && existingSb.status !== 'SELESAI') ||
                     (!existingSb.root_cause && Boolean(st.root_cause)) ||
@@ -1153,7 +1631,6 @@
               isInitialReconcileDone = true;
             }
           } catch (sheetErr) {
-            // Jika Google Sheet sedang tidak terjangkau, tetap lanjut menggunakan data Supabase
             console.warn('Inisialisasi pembandingan Sheet dilewati:', sheetErr);
           }
         }
@@ -1185,7 +1662,6 @@
       }
     }
 
-    // Backup terjadwal per 30 menit dari Supabase -> Google Sheet
     async function backupSupabaseToGoogleSheet(silent = true) {
       const gasUrl = getGasUrl();
       if (!gasUrl || rawTickets.length === 0) return;
@@ -1194,7 +1670,6 @@
         updateConnectionStatusUI({ sbConnected: true, sheetStatusText: 'Backup ke Sheet...' });
         const payloadRows = rawTickets.map(mapNormalizedToSupabaseRow);
 
-        // Kirim dalam batch kecil via POST no-cors / GET agar aman dari batas panjang URL
         const resp = await fetch(gasUrl, {
           method: 'POST',
           mode: 'no-cors',
@@ -1223,13 +1698,11 @@
       if (supabasePollTimerId) clearInterval(supabasePollTimerId);
       if (sheetBackupTimerId) clearInterval(sheetBackupTimerId);
 
-      // 1. Polling ringan dari Supabase tiap 1 menit agar antar-operator selalu real-time
       const pollMs = Number(APP_CONFIG.SUPABASE_POLL_INTERVAL_MS) || 60000;
       supabasePollTimerId = setInterval(() => {
         reconcileSupabaseAndSheet(true);
       }, pollMs);
 
-      // 2. Sinkronisasi / backup ke Google Sheet setiap 30 menit
       const backupMs = Number(APP_CONFIG.SHEET_BACKUP_INTERVAL_MS) || (30 * 60 * 1000);
       sheetBackupTimerId = setInterval(() => {
         backupSupabaseToGoogleSheet(true);
@@ -1501,7 +1974,6 @@
         if (el) el.addEventListener(evt, handler);
       };
 
-      // Load cache instan agar UI langsung responsif
       try {
         const cachedRaw = localStorage.getItem(LOCAL_CACHE_KEY);
         if (cachedRaw) {
@@ -1517,12 +1989,10 @@
       populateFilterOptions();
       applyFiltersAndCompute();
 
-      // Navigasi Tab Utama
       on('tabBtnOverview', 'click', () => switchMainTab('OVERVIEW'));
       on('tabBtnOperational', 'click', () => switchMainTab('OPERATIONAL'));
       on('btnBackToOverview', 'click', () => switchMainTab('OVERVIEW'));
 
-      // Filter Utama
       on('filterPeriode', 'change', applyFiltersAndCompute);
       on('filterArea', 'change', applyFiltersAndCompute);
       on('filterTeknisi', 'change', applyFiltersAndCompute);
@@ -1542,7 +2012,6 @@
         applyFiltersAndCompute();
       });
 
-      // Kartu Audit Anti-GIGO
       on('cardAnomalyZeroKabel', 'click', () => toggleAnomalyCard('ZERO_KABEL'));
       on('cardAnomalyHighKabel', 'click', () => toggleAnomalyCard('HIGH_KABEL'));
       on('cardAnomalyNoCause', 'click', () => toggleAnomalyCard('NO_CAUSE'));
@@ -1554,7 +2023,6 @@
         if (panel) panel.classList.add('hidden');
       });
 
-      // Area Toggle & Pagination
       on('btnToggleMoreAreas', 'click', () => {
         showAllAreaCards = !showAllAreaCards;
         applyFiltersAndCompute();
@@ -1573,7 +2041,6 @@
         }
       });
 
-      // Quick Status Tabs pada Tabel Operasional
       document.querySelectorAll('.op-status-pill').forEach(btn => {
         btn.addEventListener('click', () => {
           operationalQuickStatus = btn.getAttribute('data-op-status') || 'ALL';
@@ -1581,7 +2048,6 @@
         });
       });
 
-      // Modal Create / Edit / Delete
       on('btnOpenCreateTicket', 'click', openCreateModal);
       on('btnCloseCreateModal', 'click', closeCreateModal);
       on('btnCancelCreateModal', 'click', closeCreateModal);
@@ -1595,7 +2061,6 @@
       on('btnCancelDeleteModal', 'click', closeDeleteModal);
       on('btnConfirmDeleteTicket', 'click', confirmDeleteTicket);
 
-      // Sync & Status Pill
       on('btnStatusPill', 'click', async () => {
         await reconcileSupabaseAndSheet(false);
         await backupSupabaseToGoogleSheet(false);
@@ -1606,7 +2071,6 @@
       });
       on('btnPrintReport', 'click', () => window.print());
 
-      // Inisialisasi Awal: Bandingkan Supabase vs Google Sheet + Jalankan Timer 30 Menit
       reconcileSupabaseAndSheet(true).then(() => {
         const lastBackup = Number(localStorage.getItem(LAST_SHEET_BACKUP_KEY) || 0);
         const backupInterval = Number(APP_CONFIG.SHEET_BACKUP_INTERVAL_MS) || (30 * 60 * 1000);
