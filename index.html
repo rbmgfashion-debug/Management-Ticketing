@@ -17,7 +17,7 @@
       GAS_WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxrYG60JMj2Nkq40YReWelc5j25m4qhTonLi3ILVNH-hsiHtoxYLg28O0_S01qU0Ano/exec',
 
       // 3. OPSIONAL: PIN ADMIN UNTUK CREATE / EDIT / DELETE TIKET (Kosongkan '' jika tanpa PIN)
-      ADMIN_PIN: '180490',
+      ADMIN_PIN: '',
 
       // 4. JADWAL BACKUP OTOMATIS KE GOOGLE SHEET (30 MENIT)
       SHEET_BACKUP_INTERVAL_MS: 30 * 60 * 1000,
@@ -891,6 +891,30 @@
       else dot.className += 'bg-rose-400';
     }
 
+    function saveTicketsCacheSafe(ticketsList) {
+      try {
+        try {
+          localStorage.removeItem('rajasa_tickets_cache_v1');
+          localStorage.removeItem('rajasa_tickets_cache_v2');
+        } catch (_) {}
+
+        const compact = (Array.isArray(ticketsList) ? ticketsList : [])
+          .slice(0, 600)
+          .map(mapNormalizedToSupabaseRow);
+        localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(compact));
+      } catch (_) {
+        try {
+          localStorage.removeItem(LOCAL_CACHE_KEY);
+          const mini = (Array.isArray(ticketsList) ? ticketsList : [])
+            .slice(0, 150)
+            .map(mapNormalizedToSupabaseRow);
+          localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(mini));
+        } catch (__) {
+          // Abaikan jika browser membatasi kuota storage (mis. Private/Incognito)
+        }
+      }
+    }
+
     // ==================== DATE & NORMALIZATION HELPERS ====================
     function parseFlexibleDate(val) {
       if (!val) return null;
@@ -1059,15 +1083,19 @@
     }
 
     function savePendingEditLocal(ticket) {
-      const map = getPendingEditsLocal();
-      map[ticket.id_tiket.toUpperCase()] = ticket;
-      localStorage.setItem(LOCAL_PENDING_EDITS_KEY, JSON.stringify(map));
+      try {
+        const map = getPendingEditsLocal();
+        map[ticket.id_tiket.toUpperCase()] = mapNormalizedToSupabaseRow(ticket);
+        localStorage.setItem(LOCAL_PENDING_EDITS_KEY, JSON.stringify(map));
+      } catch (_) {}
     }
 
     function clearPendingEditLocal(idTiket) {
-      const map = getPendingEditsLocal();
-      delete map[String(idTiket).toUpperCase()];
-      localStorage.setItem(LOCAL_PENDING_EDITS_KEY, JSON.stringify(map));
+      try {
+        const map = getPendingEditsLocal();
+        delete map[String(idTiket).toUpperCase()];
+        localStorage.setItem(LOCAL_PENDING_EDITS_KEY, JSON.stringify(map));
+      } catch (_) {}
     }
 
     function getDeletedIdsLocal() {
@@ -1077,15 +1105,19 @@
     }
 
     function markTicketDeletedLocal(idTiket) {
-      const set = getDeletedIdsLocal();
-      set.add(String(idTiket).toUpperCase());
-      localStorage.setItem(LOCAL_DELETED_IDS_KEY, JSON.stringify(Array.from(set)));
+      try {
+        const set = getDeletedIdsLocal();
+        set.add(String(idTiket).toUpperCase());
+        localStorage.setItem(LOCAL_DELETED_IDS_KEY, JSON.stringify(Array.from(set)));
+      } catch (_) {}
     }
 
     function unmarkTicketDeletedLocal(idTiket) {
-      const set = getDeletedIdsLocal();
-      set.delete(String(idTiket).toUpperCase());
-      localStorage.setItem(LOCAL_DELETED_IDS_KEY, JSON.stringify(Array.from(set)));
+      try {
+        const set = getDeletedIdsLocal();
+        set.delete(String(idTiket).toUpperCase());
+        localStorage.setItem(LOCAL_DELETED_IDS_KEY, JSON.stringify(Array.from(set)));
+      } catch (_) {}
     }
 
     // ==================== MASTER DROPDOWN HELPERS ====================
@@ -1544,7 +1576,7 @@
           : Array.from(sheetMap.values());
 
         rawTickets = deduplicateTickets(merged);
-        localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(rawTickets));
+        saveTicketsCacheSafe(rawTickets);
 
         if (sheetConnected && dirtyTicketIds.size > 0) {
           try {
@@ -2491,7 +2523,7 @@
       unmarkTicketDeletedLocal(idTiket);
       rawTickets.unshift(newRecord);
       rawTickets = deduplicateTickets(rawTickets);
-      localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(rawTickets));
+      saveTicketsCacheSafe(rawTickets);
 
       closeCreateModal();
       populateFilterOptions();
@@ -2632,7 +2664,7 @@
       updated.jenis = newJenis;
 
       rawTickets[idx] = updated;
-      localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(rawTickets));
+      saveTicketsCacheSafe(rawTickets);
       closeEditModal();
       populateFilterOptions();
       applyFiltersAndCompute();
@@ -2664,7 +2696,7 @@
 
       markTicketDeletedLocal(targetId);
       rawTickets = rawTickets.filter(t => t.id_tiket !== targetId);
-      localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(rawTickets));
+      saveTicketsCacheSafe(rawTickets);
       closeEditModal();
       populateFilterOptions();
       applyFiltersAndCompute();
