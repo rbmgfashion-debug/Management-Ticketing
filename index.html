@@ -12,6 +12,7 @@
   <script>
     const APP_CONFIG = {
       // 1. KONFIGURASI SUPABASE (Wajib diisi untuk operasional lintas perangkat)
+      // 1. KONFIGURASI SUPABASE (Wajib diisi untuk operasional lintas perangkat)
 SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30',
       SUPABASE_TABLE: 'tickets',
@@ -20,6 +21,7 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
 
       // 2. KONFIGURASI GOOGLE APPS SCRIPT (/exec) UNTUK SINKRONISASI & BACKUP SHEET
       GAS_WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxrYG60JMj2Nkq40YReWelc5j25m4qhTonLi3ILVNH-hsiHtoxYLg28O0_S01qU0Ano/exec',
+
       // 3. PIN LOGIN MULTI-USER (Admin NOC & PIN Default Teknisi)
       ADMIN_LOGIN_PIN: '1234',
       DEFAULT_TEKNISI_PIN: '1111',
@@ -570,7 +572,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
           </div>
           <div class="text-left">
             <div class="flex items-center gap-2">
-              <h2 class="text-xl font-black tracking-wide text-white">RAJASA <span class="text-violet-300">NETWORK </span></h2>
+              <h2 class="text-xl font-black tracking-wide text-white">RAJASA <span class="text-violet-300">NETWORK</span></h2>
               <span class="px-2 py-0.5 rounded-full bg-violet-500/25 text-violet-200 border border-violet-400/40 text-[9px] font-extrabold uppercase tracking-wider">Rajasa Group</span>
             </div>
             <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-300">Network Operations &amp; Field Portal</p>
@@ -675,19 +677,23 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
     <div class="bg-[#0d0928]/80 backdrop-blur-md border-t border-violet-500/20 no-print">
       <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-1.5 bg-[#070517]/85 p-1 rounded-2xl border border-violet-500/25">
-          <button id="tabBtnOverview" type="button" class="admin-only-control px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm transition">
-            📈 Ringkasan Eksekutif
+          <button id="tabBtnOverview" type="button" title="Ringkasan Eksekutif" aria-label="Ringkasan Eksekutif" class="admin-only-control px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm transition inline-flex items-center gap-1.5">
+            <span class="text-sm sm:text-xs leading-none">📈</span>
+            <span class="hidden sm:inline">Ringkasan Eksekutif</span>
           </button>
-          <button id="tabBtnOperational" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition flex items-center gap-1.5">
-            <span id="tabOperationalLabel">📋 Daftar Tiket Operasional</span>
+          <button id="tabBtnOperational" type="button" title="Daftar Tiket Operasional" aria-label="Daftar Tiket Operasional" class="px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition inline-flex items-center gap-1.5">
+            <span class="text-sm sm:text-xs leading-none">📋</span>
+            <span id="tabOperationalLabel" class="hidden sm:inline">Daftar Tiket Operasional</span>
             <span id="badgeActiveQueueCount" class="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500/25 text-amber-200 border border-amber-400/35">0</span>
           </button>
-          <button id="tabBtnCustomers" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition flex items-center gap-1.5">
-            <span>👥 Database Pelanggan</span>
+          <button id="tabBtnCustomers" type="button" title="Database Pelanggan" aria-label="Database Pelanggan" class="px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition inline-flex items-center gap-1.5">
+            <span class="text-sm sm:text-xs leading-none">👥</span>
+            <span class="hidden sm:inline">Database Pelanggan</span>
             <span id="badgeCustomersTotalCount" class="px-1.5 py-0.5 text-[10px] rounded-full bg-cyan-500/25 text-cyan-200 border border-cyan-400/35">0</span>
           </button>
-          <button id="tabBtnMasterData" type="button" class="admin-only-control px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition flex items-center gap-1.5">
-            <span>⚙️ Master Data &amp; WA Blast</span>
+          <button id="tabBtnMasterData" type="button" title="Master Data & WA Blast" aria-label="Master Data & WA Blast" class="admin-only-control px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition inline-flex items-center gap-1.5">
+            <span class="text-sm sm:text-xs leading-none">⚙️</span>
+            <span class="hidden sm:inline">Master Data &amp; WA Blast</span>
           </button>
         </div>
 
