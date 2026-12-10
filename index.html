@@ -15,11 +15,12 @@
 SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30',
       SUPABASE_TABLE: 'tickets',
-SUPABASE_CUSTOMERS_TABLE: 'customers',
-
+      SUPABASE_CUSTOMERS_TABLE: 'customers',
+      SUPABASE_TEKNISI_TABLE: 'technicians',
+      SUPABASE_SETTINGS_TABLE: 'app_settings',
 
       // 2. KONFIGURASI GOOGLE APPS SCRIPT (/exec) UNTUK SINKRONISASI & BACKUP SHEET
-      GAS_WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxrYG60JMj2Nkq40YReWelc5j25m4qhTonLi3ILVNH-hsiHtoxYLg28O0_S01qU0Ano/exec',
+      GAS_WEBAPP_URL: 'https://script.google.com/macros/s/AKfycby9QAISFDkr67uJtjIR8B4Kkj84tXAzHVF8o-mFOs4ID5dDjC6paTH-usfeop2UqmhQpw/exec',
 
       // 3. PIN LOGIN MULTI-USER (Admin NOC & PIN Default Teknisi)
       ADMIN_LOGIN_PIN: '1234',
@@ -2532,10 +2533,148 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
       try { localStorage.setItem(LOCAL_MASTER_TEKNISI_KEY, JSON.stringify(list)); } catch (_) {}
     }
 
+    async function fetchTeknisiFromSupabase() {
+      if (!isSupabaseConfigured()) return [];
+      const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
+      const table = APP_CONFIG.SUPABASE_TEKNISI_TABLE || 'technicians';
+      try {
+        const res = await fetch(`${baseUrl}/rest/v1/${table}?select=nama,phone,pin&order=nama.asc`, {
+          headers: {
+            apikey: APP_CONFIG.SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`
+          }
+        });
+        if (!res.ok) return [];
+        const rows = await res.json();
+        return Array.isArray(rows)
+          ? rows.map(r => ({
+              nama: String(r.nama || '').trim().toUpperCase(),
+              phone: normalizeIndoPhone(r.phone || ''),
+              pin: String(r.pin || APP_CONFIG.DEFAULT_TEKNISI_PIN || '1111').trim()
+            })).filter(r => r.nama)
+          : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    async function upsertTeknisiToSupabase(tekObj) {
+      if (!isSupabaseConfigured() || !tekObj?.nama) return;
+      const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
+      const table = APP_CONFIG.SUPABASE_TEKNISI_TABLE || 'technicians';
+      await fetch(`${baseUrl}/rest/v1/${table}?on_conflict=nama`, {
+        method: 'POST',
+        headers: {
+          apikey: APP_CONFIG.SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify([{
+          nama: tekObj.nama,
+          phone: tekObj.phone || '',
+          pin: tekObj.pin || '1111',
+          updated_at: new Date().toISOString()
+        }])
+      });
+    }
+
+    async function bulkUpsertTeknisiToSupabase(tekList) {
+      if (!isSupabaseConfigured() || !Array.isArray(tekList) || !tekList.length) return;
+      const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
+      const table = APP_CONFIG.SUPABASE_TEKNISI_TABLE || 'technicians';
+      const rows = tekList.map(t => ({
+        nama: t.nama,
+        phone: t.phone || '',
+        pin: t.pin || '1111',
+        updated_at: new Date().toISOString()
+      }));
+      await fetch(`${baseUrl}/rest/v1/${table}?on_conflict=nama`, {
+        method: 'POST',
+        headers: {
+          apikey: APP_CONFIG.SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify(rows)
+      }).catch(() => {});
+    }
+
+    async function deleteTeknisiFromSupabase(nama) {
+      if (!isSupabaseConfigured() || !nama) return;
+      const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
+      const table = APP_CONFIG.SUPABASE_TEKNISI_TABLE || 'technicians';
+      await fetch(`${baseUrl}/rest/v1/${table}?nama=eq.${encodeURIComponent(nama)}`, {
+        method: 'DELETE',
+        headers: {
+          apikey: APP_CONFIG.SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`
+        }
+      }).catch(() => {});
+    }
+
+    async function syncMasterTeknisiFromSheetAndDb() {
+      const deletedSet = getDeletedTeknisiSet();
+      const map = new Map();
+
+      // 1. Cache lokal saat ini
+      loadMasterTeknisiList().forEach(t => {
+        if (t.nama && !deletedSet.has(t.nama)) map.set(t.nama, { ...t });
+      });
+
+      // 2. Tarik dari tabel Supabase `technicians`
+      const dbTek = await fetchTeknisiFromSupabase();
+      dbTek.forEach(t => {
+        if (!t.nama || deletedSet.has(t.nama)) return;
+        const prev = map.get(t.nama) || {};
+        map.set(t.nama, {
+          nama: t.nama,
+          phone: t.phone || prev.phone || '',
+          pin: t.pin || prev.pin || '1111'
+        });
+      });
+
+      // 3. Tarik dari Google Sheet (tab TEKNISI + kolom teknisi di TICKETING) lalu simpan ke Supabase
+      if (isGasConfigured()) {
+        try {
+          const gasTek = await callGasJsonp('GET_TEKNISI');
+          if (gasTek && gasTek.ok && Array.isArray(gasTek.teknisi)) {
+            gasTek.teknisi.forEach(t => {
+              const nama = String(t.nama || '').trim().toUpperCase();
+              if (!nama || deletedSet.has(nama)) return;
+              const prev = map.get(nama) || {};
+              map.set(nama, {
+                nama,
+                phone: normalizeIndoPhone(t.phone || '') || prev.phone || '',
+                pin: String(t.pin || '').trim() || prev.pin || '1111'
+              });
+            });
+          }
+        } catch (_) {}
+      }
+
+      // 4. Pastikan teknisi yang muncul di data tiket lokal juga terdaftar
+      rawTickets.forEach(t => {
+        const nama = String(t.penugasan_kepada || '').trim().toUpperCase();
+        if (nama && !deletedSet.has(nama) && !map.has(nama)) {
+          map.set(nama, { nama, phone: '', pin: '1111' });
+        }
+      });
+
+      const merged = Array.from(map.values()).sort((a, b) => a.nama.localeCompare(b.nama));
+      saveMasterTeknisiList(merged);
+      await bulkUpsertTeknisiToSupabase(merged);
+      refreshAllTeknisiReferences();
+    }
+
     function getDeletedTeknisiSet() {
       try {
-        return new Set(JSON.parse(localStorage.getItem(LOCAL_DELETED_TEKNISI_KEY) || '[]'));
-      } catch (_) { return new Set(); }
+        const arr = JSON.parse(localStorage.getItem(LOCAL_DELETED_TEKNISI_KEY) || '[]');
+        return new Set(Array.isArray(arr) ? arr.map(x => String(x).trim().toUpperCase()) : []);
+      } catch (_) {
+        return new Set();
+      }
     }
 
     function saveDeletedTeknisiSet(setObj) {
@@ -2583,6 +2722,80 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
 
     function saveWaBlastConfig(cfg) {
       try { localStorage.setItem(LOCAL_WA_CONFIG_KEY, JSON.stringify(cfg)); } catch (_) {}
+    }
+
+    async function fetchWaBlastConfigFromCentral() {
+      let centralCfg = null;
+
+      // 1. Prioritas ambil dari tabel Supabase `app_settings`
+      if (isSupabaseConfigured()) {
+        try {
+          const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
+          const table = APP_CONFIG.SUPABASE_SETTINGS_TABLE || 'app_settings';
+          const res = await fetch(`${baseUrl}/rest/v1/${table}?setting_key=eq.wa_blast_config&select=setting_value&limit=1`, {
+            headers: {
+              apikey: APP_CONFIG.SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`
+            }
+          });
+          if (res.ok) {
+            const rows = await res.json();
+            if (Array.isArray(rows) && rows.length && rows[0].setting_value && typeof rows[0].setting_value === 'object') {
+              centralCfg = rows[0].setting_value;
+            }
+          }
+        } catch (_) {}
+      }
+
+      // 2. Cadangan: ambil dari sheet CONFIG di Google Apps Script jika Supabase kosong
+      if (!centralCfg && isGasConfigured()) {
+        try {
+          const gasRes = await callGasJsonp('GET_WA_CONFIG');
+          if (gasRes && gasRes.ok && gasRes.config && typeof gasRes.config === 'object') {
+            centralCfg = gasRes.config;
+          }
+        } catch (_) {}
+      }
+
+      if (centralCfg) {
+        const merged = { ...APP_CONFIG.WA_BLAST_DEFAULT, ...centralCfg };
+        saveWaBlastConfig(merged);
+        if (!document.getElementById('viewMasterData')?.classList.contains('hidden')) {
+          renderMasterDataView();
+        }
+      }
+    }
+
+    async function saveWaBlastConfigToCentral(cfg) {
+      saveWaBlastConfig(cfg);
+      const tasks = [];
+
+      if (isSupabaseConfigured()) {
+        const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
+        const table = APP_CONFIG.SUPABASE_SETTINGS_TABLE || 'app_settings';
+        tasks.push(
+          fetch(`${baseUrl}/rest/v1/${table}?on_conflict=setting_key`, {
+            method: 'POST',
+            headers: {
+              apikey: APP_CONFIG.SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`,
+              'Content-Type': 'application/json',
+              Prefer: 'resolution=merge-duplicates,return=minimal'
+            },
+            body: JSON.stringify([{
+              setting_key: 'wa_blast_config',
+              setting_value: cfg,
+              updated_at: new Date().toISOString()
+            }])
+          })
+        );
+      }
+
+      if (isGasConfigured()) {
+        tasks.push(callGasJsonp('SAVE_WA_CONFIG', { config: cfg }));
+      }
+
+      await Promise.allSettled(tasks);
     }
 
     function getMasterListsFromTickets() {
@@ -2915,6 +3128,10 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
       del.add(nama);
       saveDeletedTeknisiSet(del);
       refreshAllTeknisiReferences();
+      deleteTeknisiFromSupabase(nama);
+      if (isGasConfigured()) {
+        callGasJsonp('DELETE_TEKNISI', { nama }).catch(() => {});
+      }
       showToast(`🗑️ Teknisi ${nama} dihapus.`, 'info');
     }
 
@@ -2946,23 +3163,80 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
     }
 
     // ==================== SUPABASE & GOOGLE APPS SCRIPT SYNC ====================
+    function loadPendingEditsMap() {
+      try {
+        const obj = JSON.parse(localStorage.getItem(LOCAL_PENDING_EDITS_KEY) || '{}');
+        return (obj && typeof obj === 'object') ? obj : {};
+      } catch (_) { return {}; }
+    }
+
+    function savePendingEditsMap(mapObj) {
+      try { localStorage.setItem(LOCAL_PENDING_EDITS_KEY, JSON.stringify(mapObj)); } catch (_) {}
+    }
+
+    function markTicketPendingSync(ticket) {
+      if (!ticket || !ticket.id_tiket) return;
+      const map = loadPendingEditsMap();
+      map[String(ticket.id_tiket).trim().toUpperCase()] = {
+        ...ticket,
+        _localUpdatedAt: Date.now()
+      };
+      savePendingEditsMap(map);
+    }
+
+    function clearTicketPendingSync(idTiket) {
+      if (!idTiket) return;
+      const map = loadPendingEditsMap();
+      const key = String(idTiket).trim().toUpperCase();
+      if (map[key]) {
+        delete map[key];
+        savePendingEditsMap(map);
+      }
+    }
+
+    function loadDeletedTicketIdsSet() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(LOCAL_DELETED_IDS_KEY) || '[]');
+        return new Set(Array.isArray(arr) ? arr.map(x => String(x).trim().toUpperCase()) : []);
+      } catch (_) { return new Set(); }
+    }
+
+    function addDeletedTicketId(idTiket) {
+      if (!idTiket) return;
+      const setObj = loadDeletedTicketIdsSet();
+      setObj.add(String(idTiket).trim().toUpperCase());
+      try { localStorage.setItem(LOCAL_DELETED_IDS_KEY, JSON.stringify(Array.from(setObj))); } catch (_) {}
+    }
+
     function deduplicateTickets(list) {
+      const deletedSet = loadDeletedTicketIdsSet();
+      const pendingMap = loadPendingEditsMap();
       const map = new Map();
+
       (Array.isArray(list) ? list : []).forEach((item, idx) => {
         const norm = item && item.dtLapor !== undefined ? item : normalizeTicketRecord(item, idx);
         const key = String(norm.id_tiket || '').trim().toUpperCase();
-        if (!key) return;
+        if (!key || deletedSet.has(key)) return;
+
         if (!map.has(key)) {
           map.set(key, norm);
         } else {
           const prev = map.get(key);
-          const prevScore = (prev.status === 'SELESAI' ? 10 : 0) + (prev.dtSelesai ? 5 : 0) + (prev.material_kabel_dc > 0 ? 2 : 0) + (prev.keterangan ? 1 : 0);
-          const nextScore = (norm.status === 'SELESAI' ? 10 : 0) + (norm.dtSelesai ? 5 : 0) + (norm.material_kabel_dc > 0 ? 2 : 0) + (norm.keterangan ? 1 : 0);
+          const prevScore = (prev.status === 'SELESAI' ? 10 : (prev.status === 'PENDING' ? 5 : 0)) + (prev.dtSelesai ? 5 : 0) + (prev.material_kabel_dc > 0 ? 2 : 0) + (prev.keterangan ? 1 : 0);
+          const nextScore = (norm.status === 'SELESAI' ? 10 : (norm.status === 'PENDING' ? 5 : 0)) + (norm.dtSelesai ? 5 : 0) + (norm.material_kabel_dc > 0 ? 2 : 0) + (norm.keterangan ? 1 : 0);
           if (nextScore >= prevScore) {
             map.set(key, norm);
           }
         }
       });
+
+      // Pastikan seluruh editan/tiket lokal yang belum terkirim ke server selalu menang & tidak pernah tertimpa
+      Object.entries(pendingMap).forEach(([key, rawPending]) => {
+        if (!key || deletedSet.has(key)) return;
+        const normPending = normalizeTicketRecord(rawPending, 0);
+        map.set(key, normPending);
+      });
+
       return Array.from(map.values()).sort((a, b) => {
         const ta = a.dtLapor ? a.dtLapor.getTime() : 0;
         const tb = b.dtLapor ? b.dtLapor.getTime() : 0;
@@ -2984,74 +3258,6 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
       } catch (_) {}
     }
 
-    function buildLeanGasTicketPayload(action, t) {
-      return {
-        action,
-        no_urut: Number(t.no_urut) || 0,
-        id_tiket: String(t.id_tiket || '').trim(),
-        nama_pelanggan: String(t.nama_pelanggan || '').trim(),
-        id_pelanggan: String(t.id_pelanggan || '-').trim(),
-        waktu_lapor: t.waktu_lapor || '',
-        dikirim_oleh: String(t.dikirim_oleh || '').trim(),
-        area: String(t.area || '').trim(),
-        keluhan_pelanggan: String(t.keluhan_pelanggan || '').slice(0, 280),
-        root_cause: String(t.root_cause || '').trim(),
-        solusi: String(t.solusi || t.keterangan || '').slice(0, 280),
-        material_kabel_dc: Number(t.material_kabel_dc) || 0,
-        prioritas: String(t.prioritas || 'MEDIUM').trim(),
-        penugasan_kepada: String(t.penugasan_kepada || '').trim(),
-        status: String(t.status || 'OPEN').trim(),
-        tanggal_selesai: t.tanggal_selesai || '',
-        keterangan: String(t.keterangan || '').slice(0, 280)
-      };
-    }
-
-    function callGasJsonp(action, payloadObj = null) {
-      return new Promise((resolve, reject) => {
-        if (!isGasConfigured()) return reject(new Error('GAS URL belum dikonfigurasi.'));
-        const cbName = 'rnGasCb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
-        const url = new URL(APP_CONFIG.GAS_WEBAPP_URL);
-        url.searchParams.set('action', action);
-        url.searchParams.set('callback', cbName);
-        if (payloadObj) url.searchParams.set('payload', JSON.stringify(payloadObj));
-
-        // Jika URL terlalu panjang (> 1900 karakter), fallback ke POST text/plain agar tidak gagal load script
-        if (url.toString().length > 1900 && payloadObj) {
-          fetch(APP_CONFIG.GAS_WEBAPP_URL, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ ...payloadObj, action })
-          })
-            .then(() => resolve({ ok: true, mode: 'POST_NO_CORS' }))
-            .catch(err => reject(err));
-          return;
-        }
-
-        const script = document.createElement('script');
-        const timeout = setTimeout(() => {
-          delete window[cbName];
-          script.remove();
-          reject(new Error('Timeout koneksi Google Apps Script.'));
-        }, 20000);
-
-        window[cbName] = (data) => {
-          clearTimeout(timeout);
-          delete window[cbName];
-          script.remove();
-          resolve(data);
-        };
-        script.onerror = () => {
-          clearTimeout(timeout);
-          delete window[cbName];
-          script.remove();
-          reject(new Error('Gagal memuat skrip Google Apps Script.'));
-        };
-        script.src = url.toString();
-        document.body.appendChild(script);
-      });
-    }
-
     async function fetchTicketsFromSupabase() {
       if (!isSupabaseConfigured()) return [];
       const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
@@ -3068,39 +3274,41 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
             Range: `${offset}-${offset + pageSize - 1}`
           }
         });
-        if (!res.ok) throw new Error(`Supabase HTTP ${res.status}`);
+        if (!res.ok) throw new Error(`Supabase fetch error ${res.status}`);
         const rows = await res.json();
         if (!Array.isArray(rows) || rows.length === 0) break;
         allRows = allRows.concat(rows);
         if (rows.length < pageSize) break;
         offset += pageSize;
       }
+      return deduplicateTickets(allRows.map((r, i) => normalizeTicketRecord(r, i)));
+    }
 
-      return allRows.map((r, i) => normalizeTicketRecord(r, i));
+    function ticketToDbRow(t) {
+      return {
+        no_urut: Number(t.no_urut) || 1,
+        id_tiket: t.id_tiket,
+        nama_pelanggan: t.nama_pelanggan,
+        id_pelanggan: t.id_pelanggan || '-',
+        waktu_lapor: t.waktu_lapor || new Date().toISOString(),
+        dikirim_oleh: t.dikirim_oleh || 'ADMIN WEB',
+        area: t.area || '',
+        keluhan_pelanggan: t.keluhan_pelanggan || '',
+        root_cause: t.root_cause || '',
+        solusi: t.solusi || t.keterangan || '',
+        material_kabel_dc: Number(t.material_kabel_dc) || 0,
+        prioritas: t.prioritas || 'MEDIUM',
+        penugasan_kepada: t.penugasan_kepada || '',
+        status: t.status || 'OPEN',
+        tanggal_selesai: t.tanggal_selesai || null,
+        keterangan: t.keterangan || ''
+      };
     }
 
     async function upsertTicketToSupabase(ticket) {
-      if (!isSupabaseConfigured()) return;
+      if (!isSupabaseConfigured() || !ticket?.id_tiket) return;
       const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
       const table = APP_CONFIG.SUPABASE_TABLE || 'tickets';
-      const payload = {
-        no_urut: ticket.no_urut,
-        id_tiket: ticket.id_tiket,
-        nama_pelanggan: ticket.nama_pelanggan,
-        id_pelanggan: ticket.id_pelanggan,
-        waktu_lapor: ticket.waktu_lapor || new Date().toISOString(),
-        dikirim_oleh: ticket.dikirim_oleh,
-        area: ticket.area,
-        keluhan_pelanggan: ticket.keluhan_pelanggan,
-        root_cause: ticket.root_cause,
-        solusi: ticket.solusi,
-        material_kabel_dc: Number(ticket.material_kabel_dc) || 0,
-        prioritas: ticket.prioritas,
-        penugasan_kepada: ticket.penugasan_kepada,
-        status: ticket.status,
-        tanggal_selesai: ticket.tanggal_selesai || null,
-        keterangan: ticket.keterangan
-      };
       const res = await fetch(`${baseUrl}/rest/v1/${table}?on_conflict=id_tiket`, {
         method: 'POST',
         headers: {
@@ -3109,13 +3317,13 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
           'Content-Type': 'application/json',
           Prefer: 'resolution=merge-duplicates,return=minimal'
         },
-        body: JSON.stringify([payload])
+        body: JSON.stringify([ticketToDbRow(ticket)])
       });
       if (!res.ok) throw new Error(`Supabase upsert ${res.status}`);
     }
 
     async function deleteTicketFromSupabase(idTiket) {
-      if (!isSupabaseConfigured()) return;
+      if (!isSupabaseConfigured() || !idTiket) return;
       const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
       const table = APP_CONFIG.SUPABASE_TABLE || 'tickets';
       await fetch(`${baseUrl}/rest/v1/${table}?id_tiket=eq.${encodeURIComponent(idTiket)}`, {
@@ -3124,6 +3332,78 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
           apikey: APP_CONFIG.SUPABASE_ANON_KEY,
           Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`
         }
+      });
+    }
+
+    function buildLeanGasTicketPayload(action, ticket) {
+      return {
+        action,
+        no_urut: Number(ticket.no_urut) || 1,
+        id_tiket: ticket.id_tiket,
+        nama_pelanggan: ticket.nama_pelanggan,
+        id_pelanggan: ticket.id_pelanggan || '-',
+        waktu_lapor: ticket.waktu_lapor || '',
+        dikirim_oleh: ticket.dikirim_oleh || 'ADMIN WEB',
+        area: ticket.area || '',
+        keluhan_pelanggan: ticket.keluhan_pelanggan || '',
+        root_cause: ticket.root_cause || '',
+        solusi: ticket.solusi || ticket.keterangan || '',
+        material_kabel_dc: Number(ticket.material_kabel_dc) || 0,
+        prioritas: ticket.prioritas || 'MEDIUM',
+        penugasan_kepada: ticket.penugasan_kepada || '',
+        status: ticket.status || 'OPEN',
+        tanggal_selesai: ticket.tanggal_selesai || '',
+        keterangan: ticket.keterangan || ''
+      };
+    }
+
+    function callGasJsonp(action, payloadObj = null) {
+      return new Promise((resolve, reject) => {
+        if (!isGasConfigured()) {
+          resolve({ ok: false, error: 'GAS URL belum dikonfigurasi.' });
+          return;
+        }
+        const gasUrl = APP_CONFIG.GAS_WEBAPP_URL.trim();
+        const encodedPayload = payloadObj ? encodeURIComponent(JSON.stringify(payloadObj)) : '';
+        if (encodedPayload.length > 1700) {
+          fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action, ...(payloadObj || {}) })
+          })
+            .then(() => resolve({ ok: true, mode: 'POST_NO_CORS' }))
+            .catch(reject);
+          return;
+        }
+
+        const cbName = `__rajasaGasCb_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
+        const script = document.createElement('script');
+        const timeoutId = setTimeout(() => {
+          delete window[cbName];
+          script.remove();
+          reject(new Error('Timeout menghubungi Google Apps Script.'));
+        }, 20000);
+
+        window[cbName] = (data) => {
+          clearTimeout(timeoutId);
+          delete window[cbName];
+          script.remove();
+          resolve(data);
+        };
+
+        const sep = gasUrl.includes('?') ? '&' : '?';
+        let fullUrl = `${gasUrl}${sep}action=${encodeURIComponent(action)}&callback=${cbName}`;
+        if (encodedPayload) fullUrl += `&payload=${encodedPayload}`;
+
+        script.src = fullUrl;
+        script.onerror = () => {
+          clearTimeout(timeoutId);
+          delete window[cbName];
+          script.remove();
+          reject(new Error('Gagal memuat skrip Google Apps Script.'));
+        };
+        document.body.appendChild(script);
       });
     }
 
@@ -3140,6 +3420,21 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
           applyFiltersAndRenderAll();
         }
 
+        // Kirim ulang antrean perubahan lokal yang belum sempat tersinkron ke cloud
+        const pendingMap = loadPendingEditsMap();
+        const pendingTickets = Object.values(pendingMap).map(r => normalizeTicketRecord(r, 0));
+        if (pendingTickets.length) {
+          for (const pt of pendingTickets) {
+            try {
+              if (isSupabaseConfigured()) await upsertTicketToSupabase(pt);
+              if (isGasConfigured()) await callGasJsonp('UPSERT', buildLeanGasTicketPayload('UPSERT', pt));
+              clearTicketPendingSync(pt.id_tiket);
+            } catch (_) {
+              // Tetap simpan di antrean lokal jika koneksi masih terputus
+            }
+          }
+        }
+
         let remoteTickets = [];
         let sourceLabel = 'Cache Lokal';
 
@@ -3154,18 +3449,26 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
           }
         }
 
-        if (remoteTickets.length) {
-          rawTickets = deduplicateTickets(remoteTickets);
-          saveLocalTicketsCache(rawTickets);
-        }
+        // Gabungkan data remote dengan data lokal + antrean pending agar tidak pernah ada update yang hilang
+        const combinedTickets = remoteTickets.length
+          ? [...remoteTickets, ...rawTickets]
+          : [...rawTickets];
+        rawTickets = deduplicateTickets(combinedTickets);
+        saveLocalTicketsCache(rawTickets);
 
         const dbCustomers = await fetchCustomersFromSupabase();
         mergeCustomersFromTicketsAndDb(dbCustomers);
+        await syncMasterTeknisiFromSheetAndDb();
+        await fetchWaBlastConfigFromCentral();
 
         populateGlobalFilterDropdowns();
         applyFiltersAndRenderAll();
 
-        updateConnectionPill('online', `Terhubung (${sourceLabel})`, `Sinkron sukses: ${rawTickets.length} tiket.`);
+        const remainingPending = Object.keys(loadPendingEditsMap()).length;
+        const diagMsg = remainingPending
+          ? `Sinkron: ${rawTickets.length} tiket (${remainingPending} menunggu upload).`
+          : `Sinkron sukses: ${rawTickets.length} tiket aman.`;
+        updateConnectionPill('online', `Terhubung (${sourceLabel})`, diagMsg);
         if (manualTrigger) showToast(`✅ Sinkronisasi selesai (${rawTickets.length} tiket).`, 'success');
       } catch (err) {
         updateConnectionPill('offline', 'Mode Offline / Lokal', err.message || 'Gagal terhubung ke server.');
@@ -3175,39 +3478,622 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
       }
     }
 
-    function startScheduledTimers() {
-      if (sheetBackupTimerId) clearInterval(sheetBackupTimerId);
-      const intervalMs = Number(APP_CONFIG.SHEET_BACKUP_INTERVAL_MS) || (30 * 60 * 1000);
-      let remainingSec = Math.floor(intervalMs / 1000);
+    // ==================== FILTERING, TABLE/CARD RENDERING & ANALYTICS ====================
+    function populateGlobalFilterDropdowns() {
+      const periodeSel = document.getElementById('filterPeriode');
+      const areaSel = document.getElementById('filterArea');
+      const tekSel = document.getElementById('filterTeknisi');
 
-      setInterval(() => {
-        remainingSec = Math.max(0, remainingSec - 1);
-        const mm = String(Math.floor(remainingSec / 60)).padStart(2, '0');
-        const ss = String(remainingSec % 60).padStart(2, '0');
-        setTextById('nextBackupBadge', `Backup 30m: ${mm}:${ss}`);
-        if (remainingSec === 0) {
-          remainingSec = Math.floor(intervalMs / 1000);
-          if (isGasConfigured() && rawTickets.length) {
-            callGasJsonp('BULK_SYNC', { tickets: rawTickets.slice(0, 300) }).catch(() => {});
-          }
+      const periodSet = new Set();
+      rawTickets.forEach(t => {
+        if (t.dtLapor && !isNaN(t.dtLapor)) {
+          const ym = `${t.dtLapor.getFullYear()}-${String(t.dtLapor.getMonth() + 1).padStart(2, '0')}`;
+          periodSet.add(ym);
         }
-      }, 1000);
+      });
+
+      if (periodeSel) {
+        const curP = periodeSel.value || 'ALL';
+        const sortedP = Array.from(periodSet).sort().reverse();
+        periodeSel.innerHTML = `<option value="ALL">Semua Periode</option>` +
+          sortedP.map(ym => {
+            const [y, m] = ym.split('-');
+            return `<option value="${ym}">${BULAN_ID[Number(m) - 1]} ${y}</option>`;
+          }).join('');
+        periodeSel.value = sortedP.includes(curP) ? curP : 'ALL';
+      }
+
+      const masters = getMasterListsFromTickets();
+      if (areaSel) {
+        const curA = areaSel.value || 'ALL';
+        areaSel.innerHTML = `<option value="ALL">Semua Area</option>` +
+          masters.areas.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
+        areaSel.value = masters.areas.includes(curA) ? curA : 'ALL';
+      }
+
+      if (tekSel) {
+        const curT = tekSel.value || 'ALL';
+        tekSel.innerHTML = `<option value="ALL">Semua Teknisi</option>` +
+          masters.teknisi.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+        tekSel.value = masters.teknisi.includes(curT) ? curT : 'ALL';
+      }
     }
 
-    // ==================== CREATE / UPDATE / DELETE TICKET HANDLERS ====================
-    function openCreateModal() {
+    function applyFiltersAndRenderAll() {
+      const periodeVal = document.getElementById('filterPeriode')?.value || 'ALL';
+      const areaVal = document.getElementById('filterArea')?.value || 'ALL';
+      const tekVal = document.getElementById('filterTeknisi')?.value || 'ALL';
+      const jenisVal = document.getElementById('filterJenis')?.value || 'ALL';
+      const isTech = currentSession?.role === 'TEKNISI';
+      const loggedTechName = isTech ? String(currentSession.name || '').trim().toUpperCase() : '';
+
+      filteredTickets = rawTickets.filter(t => {
+        if (isTech && loggedTechName && t.penugasan_kepada !== loggedTechName) return false;
+        if (!isTech && tekVal !== 'ALL' && t.penugasan_kepada !== tekVal) return false;
+        if (areaVal !== 'ALL' && t.area !== areaVal) return false;
+        if (jenisVal !== 'ALL' && t.jenis !== jenisVal) return false;
+        if (periodeVal !== 'ALL') {
+          if (!t.dtLapor || isNaN(t.dtLapor)) return false;
+          const ym = `${t.dtLapor.getFullYear()}-${String(t.dtLapor.getMonth() + 1).padStart(2, '0')}`;
+          if (ym !== periodeVal) return false;
+        }
+        return true;
+      });
+
+      const activeQueueCount = filteredTickets.filter(t => t.status !== 'SELESAI').length;
+      setTextById('badgeActiveQueueCount', fmtNum(activeQueueCount));
+
+      if (isTech) {
+        const openCnt = filteredTickets.filter(t => t.status === 'OPEN').length;
+        const pendingCnt = filteredTickets.filter(t => t.status === 'PENDING').length;
+        const doneCnt = filteredTickets.filter(t => t.status === 'SELESAI').length;
+        const cableSum = filteredTickets.reduce((acc, t) => acc + (Number(t.material_kabel_dc) || 0), 0);
+        setTextById('techStatOpen', fmtNum(openCnt));
+        setTextById('techStatPending', fmtNum(pendingCnt));
+        setTextById('techStatDone', fmtNum(doneCnt));
+        setTextById('techStatCable', `${fmtNum(cableSum)} M`);
+        setTextById('techQuickOpenBtnCount', fmtNum(openCnt + pendingCnt));
+      } else {
+        computeAndRenderExecutiveInsights();
+      }
+
+      renderOperationalTicketsView();
+    }
+
+    function quickFilterTechStatus(statusVal) {
+      const sel = document.getElementById('filterTableStatus');
+      if (sel) sel.value = statusVal;
+      currentPage = 1;
+      renderOperationalTicketsView();
+    }
+
+    function renderOperationalTicketsView() {
+      const searchQ = String(document.getElementById('searchTicketInput')?.value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('filterTableStatus')?.value || 'ACTIVE_ONLY';
+
+      tableFilteredTickets = filteredTickets.filter(t => {
+        if (statusFilter === 'ACTIVE_ONLY' && t.status === 'SELESAI') return false;
+        if (statusFilter !== 'ACTIVE_ONLY' && statusFilter !== 'ALL' && t.status !== statusFilter) return false;
+        if (searchQ) {
+          const hay = `${t.id_tiket} ${t.nama_pelanggan} ${t.id_pelanggan} ${t.area} ${t.keluhan_pelanggan} ${t.root_cause} ${t.penugasan_kepada}`.toLowerCase();
+          if (!hay.includes(searchQ)) return false;
+        }
+        return true;
+      });
+
+      const totalRows = tableFilteredTickets.length;
+      const totalPages = Math.max(1, Math.ceil(totalRows / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      const startIdx = (currentPage - 1) * PAGE_SIZE;
+      const pageItems = tableFilteredTickets.slice(startIdx, startIdx + PAGE_SIZE);
+
+      setTextById('tablePaginationInfo', `Menampilkan ${fmtNum(pageItems.length)} dari ${fmtNum(totalRows)} tiket (${PAGE_SIZE}/halaman)`);
+      setTextById('pageIndicatorText', `Halaman ${currentPage} dari ${totalPages}`);
+
+      const prevBtn = document.getElementById('btnPrevPage');
+      const nextBtn = document.getElementById('btnNextPage');
+      if (prevBtn) prevBtn.disabled = currentPage <= 1;
+      if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
+
+      const pageNumsEl = document.getElementById('paginationNumbersContainer');
+      if (pageNumsEl) {
+        const startP = Math.max(1, currentPage - 2);
+        const endP = Math.min(totalPages, startP + 4);
+        let btnsHtml = '';
+        for (let p = startP; p <= endP; p++) {
+          const activeCls = p === currentPage
+            ? 'bg-indigo-600 text-white font-extrabold'
+            : 'bg-slate-100 text-slate-700 hover:bg-slate-200 font-bold';
+          btnsHtml += `<button type="button" onclick="goToTicketPage(${p})" class="px-2.5 py-1 rounded-lg text-xs ${activeCls}">${p}</button>`;
+        }
+        pageNumsEl.innerHTML = btnsHtml;
+      }
+
+      const cardGrid = document.getElementById('operationalTicketsCardGrid');
+      const listWrap = document.getElementById('operationalTicketsListWrapper');
+      const tbody = document.getElementById('operationalTicketsTbody');
+
+      if (cardGrid) cardGrid.classList.toggle('hidden', ticketViewMode !== 'card');
+      if (listWrap) listWrap.classList.toggle('hidden', ticketViewMode !== 'list');
+
+      if (!pageItems.length) {
+        if (cardGrid) cardGrid.innerHTML = `<div class="col-span-full p-8 text-center text-xs text-slate-400">Tidak ada tiket operasional sesuai filter.</div>`;
+        if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400">Tidak ada tiket operasional sesuai filter.</td></tr>`;
+        return;
+      }
+
+      if (cardGrid) {
+        cardGrid.innerHTML = pageItems.map(t => {
+          const statusBadge = t.status === 'SELESAI'
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+            : (t.status === 'PENDING' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-rose-100 text-rose-800 border-rose-200');
+          const jenisBadge = t.jenis === 'PSB'
+            ? 'bg-cyan-100 text-cyan-800'
+            : (t.jenis === 'DISMANTLE' ? 'bg-purple-200 text-purple-900' : 'bg-indigo-50 text-indigo-800');
+          return `
+            <div class="p-3.5 rounded-2xl border border-slate-200 bg-white flex flex-col justify-between gap-2.5 hover:border-indigo-400 transition">
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span class="font-mono text-[11px] font-extrabold text-indigo-700">${escapeHtml(t.id_tiket)}</span>
+                  <span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${statusBadge}">${escapeHtml(t.status)}</span>
+                </div>
+                <div class="font-extrabold text-xs text-slate-900 line-clamp-1">${escapeHtml(t.nama_pelanggan)}</div>
+                <div class="flex items-center justify-between text-[10px] text-slate-500">
+                  <span>📍 ${escapeHtml(t.area)}</span>
+                  <span class="px-1.5 py-0.5 rounded font-bold ${jenisBadge}">${escapeHtml(t.jenis)}</span>
+                </div>
+                <p class="text-[11px] text-slate-600 line-clamp-2">${escapeHtml(t.keluhan_pelanggan || t.root_cause || '-')}</p>
+              </div>
+              <div class="pt-2 border-t border-slate-200 space-y-2">
+                <div class="flex items-center justify-between text-[10px] text-slate-500">
+                  <span>👷 ${escapeHtml(t.penugasan_kepada || 'Belum ada')}</span>
+                  <span class="font-mono font-bold text-sky-700">${fmtNum(t.material_kabel_dc)} M</span>
+                </div>
+                <div class="text-[10px] text-slate-400">${t.dtLapor ? formatDisplayDateTime(t.dtLapor) : '-'}</div>
+                <button type="button" onclick="openEditModal('${escapeHtml(t.id_tiket)}')" class="w-full py-1.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition">
+                  ✏️ Update / Selesaikan
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (tbody) {
+        tbody.innerHTML = pageItems.map(t => `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5">
+              <div class="font-mono font-extrabold text-indigo-700">${escapeHtml(t.id_tiket)}</div>
+              <div class="text-[10px] text-slate-500">${t.dtLapor ? formatDisplayDateTime(t.dtLapor) : '-'}</div>
+            </td>
+            <td class="p-2.5">
+              <div class="font-extrabold text-slate-900">${escapeHtml(t.nama_pelanggan)}</div>
+              <div class="text-[10px] text-slate-500">${escapeHtml(t.id_pelanggan)} • ${escapeHtml(t.area)}</div>
+            </td>
+            <td class="p-2.5">
+              <div class="font-extrabold text-xs">${escapeHtml(t.jenis)}</div>
+              <div class="text-[10px] text-slate-500">${escapeHtml(t.root_cause || '-')}</div>
+            </td>
+            <td class="p-2.5 max-w-xs">
+              <div class="line-clamp-2 text-slate-700">${escapeHtml(t.keluhan_pelanggan || '-')}</div>
+              ${t.keterangan ? `<div class="text-[10px] text-emerald-700 mt-0.5 line-clamp-1">Solusi: ${escapeHtml(t.keterangan)}</div>` : ''}
+            </td>
+            <td class="p-2.5 whitespace-nowrap">
+              <div class="font-bold text-slate-800">${escapeHtml(t.penugasan_kepada || '-')}</div>
+              <div class="font-mono text-[10px] text-sky-700">${fmtNum(t.material_kabel_dc)} M</div>
+            </td>
+            <td class="p-2.5 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${t.status === 'SELESAI' ? 'bg-emerald-100 text-emerald-800' : (t.status === 'PENDING' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800')}">${escapeHtml(t.status)}</span>
+              ${t.dtSelesai ? `<div class="text-[10px] text-slate-500 mt-0.5">${formatDisplayDateTime(t.dtSelesai)}</div>` : ''}
+            </td>
+            <td class="p-2.5 text-right no-print whitespace-nowrap">
+              <button type="button" onclick="openEditModal('${escapeHtml(t.id_tiket)}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px]">
+                ✏️ Update
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function goToTicketPage(p) {
+      currentPage = p;
+      renderOperationalTicketsView();
+    }
+
+    function computeAndRenderExecutiveInsights() {
+      const list = filteredTickets;
+      const total = list.length;
+      const completed = list.filter(t => t.status === 'SELESAI');
+      const active = list.filter(t => t.status !== 'SELESAI');
+      const psbList = list.filter(t => t.jenis === 'PSB');
+      const psbDone = psbList.filter(t => t.status === 'SELESAI');
+      const dismantleList = list.filter(t => t.jenis === 'DISMANTLE');
+      const gangguanList = list.filter(t => t.jenis === 'GANGGUAN');
+      const gangguanOpen = gangguanList.filter(t => t.status !== 'SELESAI');
+
+      const totalCable = list.reduce((s, t) => s + (Number(t.material_kabel_dc) || 0), 0);
+      const psbCable = psbList.reduce((s, t) => s + (Number(t.material_kabel_dc) || 0), 0);
+      const avgCablePsb = psbList.length ? Math.round(psbCable / psbList.length) : 0;
+
+      let mttrTotalHours = 0;
+      let mttrSamples = 0;
+      let slaWithin24 = 0;
+      completed.forEach(t => {
+        if (t.dtLapor && t.dtSelesai && t.dtSelesai >= t.dtLapor) {
+          const hrs = (t.dtSelesai - t.dtLapor) / 3600000;
+          mttrTotalHours += hrs;
+          mttrSamples++;
+          if (hrs <= 24) slaWithin24++;
+        }
+      });
+      const avgMttr = mttrSamples ? (mttrTotalHours / mttrSamples).toFixed(1) : '0.0';
+      const slaPct = mttrSamples ? Math.round((slaWithin24 / mttrSamples) * 100) : 100;
+
+      const now = Date.now();
+      const overdueList = active.filter(t => t.dtLapor && (now - t.dtLapor.getTime()) > 24 * 3600000);
+
+      setTextById('kpiTotalTickets', fmtNum(total));
+      setTextById('kpiCompletionPct', `${total ? Math.round((completed.length / total) * 100) : 0}% Selesai`);
+      setTextById('kpiActiveTickets', `${fmtNum(active.length)} Aktif`);
+
+      setTextById('kpiTotalPsb', fmtNum(psbList.length));
+      setTextById('kpiNetGrowthBadge', `Net: ${psbList.length - dismantleList.length}`);
+      setTextById('kpiPsbCompleted', `${fmtNum(psbDone.length)} Selesai`);
+      setTextById('kpiPsbRunRate', `Dismantle: ${fmtNum(dismantleList.length)} pelanggan`);
+
+      setTextById('kpiTotalGangguan', fmtNum(gangguanList.length));
+      setTextById('kpiGangguanRatio', `${total ? Math.round((gangguanList.length / total) * 100) : 0}% Beban`);
+      setTextById('kpiGangguanOpen', `${fmtNum(gangguanOpen.length)} Open/Pending`);
+
+      setTextById('kpiMttrHours', `${avgMttr} Jam`);
+      setTextById('kpiSlaPct', `${slaPct}% On-Time`);
+      setTextById('kpiAgingCount', `${fmtNum(overdueList.length)} Aging >24j`);
+
+      setTextById('kpiTotalCable', `${fmtNum(totalCable)} M`);
+      setTextById('kpiAvgCablePsb', `${fmtNum(avgCablePsb)} M/PSB`);
+      setTextById('kpiHasbelEst', `${(totalCable / 1000).toFixed(1)} Hasbel`);
+
+      // Material Breakdown: PSB Reguler vs PSB Hotspot vs Maintenance
+      const psbHotspot = psbList.filter(t => t.hotspot || String(t.root_cause).includes('HOTSPOT'));
+      const psbReguler = psbList.filter(t => !(t.hotspot || String(t.root_cause).includes('HOTSPOT')));
+      const regCable = psbReguler.reduce((s, t) => s + t.material_kabel_dc, 0);
+      const hotCable = psbHotspot.reduce((s, t) => s + t.material_kabel_dc, 0);
+      const maintCable = gangguanList.reduce((s, t) => s + t.material_kabel_dc, 0);
+
+      setTextById('matPsbRegulerCount', `${fmtNum(psbReguler.length)} Tiket`);
+      setTextById('matPsbRegulerCable', `${fmtNum(regCable)} M`);
+      setTextById('matPsbRegulerAvg', `Rata-rata: ${psbReguler.length ? Math.round(regCable / psbReguler.length) : 0} M/PSB • Porsi: ${psbList.length ? Math.round((psbReguler.length / psbList.length) * 100) : 0}%`);
+
+      setTextById('matPsbHotspotCount', `${fmtNum(psbHotspot.length)} Tiket`);
+      setTextById('matPsbHotspotCable', `${fmtNum(hotCable)} M`);
+      setTextById('matPsbHotspotAvg', `Rata-rata: ${psbHotspot.length ? Math.round(hotCable / psbHotspot.length) : 0} M/Hotspot • Porsi: ${psbList.length ? Math.round((psbHotspot.length / psbList.length) * 100) : 0}%`);
+
+      setTextById('matMaintCount', `${fmtNum(gangguanList.length)} Tiket`);
+      setTextById('matMaintCable', `${fmtNum(maintCable)} M`);
+      setTextById('matMaintAvg', `Rata-rata ganti kabel: ${gangguanList.length ? Math.round(maintCable / gangguanList.length) : 0} M/gangguan`);
+
+      const cutoff30d = now - 30 * 86400000;
+      const cable30d = rawTickets
+        .filter(t => t.dtLapor && t.dtLapor.getTime() >= cutoff30d)
+        .reduce((s, t) => s + t.material_kabel_dc, 0);
+      const rolls30d = Math.ceil(cable30d / 1000);
+      setTextById('matRunRate30d', `${fmtNum(cable30d)} M`);
+      setTextById('matHasbel30d', `${fmtNum(rolls30d)} Roll`);
+      setTextById('stockForecastBadge', `Estimasi Kebutuhan 30 Hari: ${fmtNum(rolls30d)} Roll Hasbel`);
+
+      // Audit Kualitas Data (Anti-GIGO)
+      const psbZero = psbDone.filter(t => t.material_kabel_dc <= 0);
+      const cableOutlier = list.filter(t => t.material_kabel_dc > 300);
+      const incomplete = list.filter(t => !t.dtLapor || t.area === 'AREA BELUM DIISI' || !t.root_cause);
+      const custCounts = {};
+      gangguanList.forEach(t => {
+        const k = t.nama_pelanggan;
+        if (k && k !== 'TANPA NAMA') custCounts[k] = (custCounts[k] || 0) + 1;
+      });
+      const repeatNames = new Set(Object.keys(custCounts).filter(k => custCounts[k] >= 2));
+      const repeatTickets = gangguanList.filter(t => repeatNames.has(t.nama_pelanggan));
+
+      setTextById('auditPsbZeroCount', fmtNum(psbZero.length));
+      setTextById('auditCableOutlierCount', fmtNum(cableOutlier.length));
+      setTextById('auditIncompleteCount', fmtNum(incomplete.length));
+      setTextById('auditRepeatCount', fmtNum(repeatNames.size));
+
+      const badCount = new Set([...psbZero, ...cableOutlier, ...incomplete].map(t => t.id_tiket)).size;
+      const healthPct = total ? Math.max(0, Math.round(((total - badCount) / total) * 100)) : 100;
+      setTextById('dataHealthScoreBadge', `Skor Kesehatan Data: ${healthPct}%`);
+
+      window.__auditBuckets = {
+        PSB_ZERO: { title: '⚠️ Tiket PSB Selesai dengan Kabel 0 Meter', items: psbZero },
+        OUTLIER: { title: '📏 Tiket Pemakaian Kabel > 300 Meter', items: cableOutlier },
+        INCOMPLETE: { title: '📅 Tiket dengan Tanggal / Area / Root Cause Belum Lengkap', items: incomplete },
+        REPEAT: { title: '🔁 Pelanggan Repeat Offender (Gangguan ≥ 2x)', items: repeatTickets }
+      };
+
+      // Aging Table
+      setTextById('badgeOverdueTotal', `${fmtNum(overdueList.length)} Overdue`);
+      const agingTbody = document.getElementById('agingTicketsTbody');
+      if (agingTbody) {
+        const topOverdue = overdueList
+          .slice()
+          .sort((a, b) => a.dtLapor - b.dtLapor)
+          .slice(0, 10);
+        agingTbody.innerHTML = topOverdue.length
+          ? topOverdue.map(t => {
+              const hrs = Math.round((now - t.dtLapor.getTime()) / 3600000);
+              return `
+                <tr>
+                  <td class="p-2 font-mono font-bold text-rose-700">${escapeHtml(t.id_tiket)}</td>
+                  <td class="p-2"><div class="font-bold">${escapeHtml(t.nama_pelanggan)}</div><div class="text-[10px] text-slate-500">${escapeHtml(t.area)}</div></td>
+                  <td class="p-2 font-extrabold text-rose-600">${hrs} Jam</td>
+                  <td class="p-2">${escapeHtml(t.penugasan_kepada || '-')}</td>
+                  <td class="p-2 text-right"><button type="button" onclick="openEditModal('${escapeHtml(t.id_tiket)}')" class="px-2 py-0.5 rounded bg-indigo-600 text-white font-bold text-[10px]">Tindak</button></td>
+                </tr>
+              `;
+            }).join('')
+          : `<tr><td colspan="5" class="p-4 text-center text-slate-400">Tidak ada tiket overdue &gt; 24 jam.</td></tr>`;
+      }
+
+      // Monthly Trend & PSB Growth Table
+      const monthMap = {};
+      list.forEach(t => {
+        if (!t.dtLapor || isNaN(t.dtLapor)) return;
+        const ym = `${t.dtLapor.getFullYear()}-${String(t.dtLapor.getMonth() + 1).padStart(2, '0')}`;
+        if (!monthMap[ym]) monthMap[ym] = { psb: 0, gangguan: 0, dismantle: 0, psbCable: 0 };
+        if (t.jenis === 'PSB') {
+          monthMap[ym].psb++;
+          monthMap[ym].psbCable += t.material_kabel_dc;
+        } else if (t.jenis === 'DISMANTLE') {
+          monthMap[ym].dismantle++;
+        } else {
+          monthMap[ym].gangguan++;
+        }
+      });
+      const sortedMonths = Object.keys(monthMap).sort();
+      const growthTbody = document.getElementById('psbGrowthTbody');
+      if (growthTbody) {
+        growthTbody.innerHTML = sortedMonths.slice().reverse().map(ym => {
+          const m = monthMap[ym];
+          const [y, mo] = ym.split('-');
+          const net = m.psb - m.dismantle;
+          return `
+            <tr>
+              <td class="p-2 font-bold">${BULAN_ID[Number(mo) - 1]} ${y}</td>
+              <td class="p-2 text-right font-extrabold text-emerald-700">+${fmtNum(m.psb)}</td>
+              <td class="p-2 text-right text-rose-600">-${fmtNum(m.dismantle)}</td>
+              <td class="p-2 text-right font-black ${net >= 0 ? 'text-indigo-700' : 'text-rose-700'}">${net >= 0 ? '+' : ''}${fmtNum(net)}</td>
+              <td class="p-2 text-right font-mono">${fmtNum(m.psbCable)} M</td>
+            </tr>
+          `;
+        }).join('') || `<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada data bulanan.</td></tr>`;
+      }
+
+      // Hotspot Distribution
+      const hotspotMap = {};
+      psbHotspot.forEach(t => {
+        const key = t.hotspot || t.area || 'HOTSPOT UMUM';
+        if (!hotspotMap[key]) hotspotMap[key] = { count: 0, cable: 0 };
+        hotspotMap[key].count++;
+        hotspotMap[key].cable += t.material_kabel_dc;
+      });
+      const hotspotKeys = Object.keys(hotspotMap);
+      setTextById('hotspotSummaryBadge', `${hotspotKeys.length} Titik Aktif • ${fmtNum(psbHotspot.length)} PSB Hotspot`);
+      const hotspotGrid = document.getElementById('hotspotDistributionGrid');
+      if (hotspotGrid) {
+        hotspotGrid.innerHTML = hotspotKeys.length
+          ? hotspotKeys.map(k => `
+              <div class="p-3 rounded-xl bg-cyan-50/70 border border-cyan-200">
+                <div class="text-xs font-extrabold text-cyan-900 truncate">${escapeHtml(k)}</div>
+                <div class="mt-1 flex items-baseline justify-between">
+                  <span class="text-lg font-black text-cyan-800">${fmtNum(hotspotMap[k].count)} PSB</span>
+                  <span class="font-mono text-xs font-bold text-slate-600">${fmtNum(hotspotMap[k].cable)} M</span>
+                </div>
+              </div>
+            `).join('')
+          : `<div class="col-span-full text-xs text-slate-400">Belum ada data pemasangan titik hotspot pada periode terpilih.</div>`;
+      }
+
+      // Technician Scorecard
+      const tekStats = {};
+      list.forEach(t => {
+        const name = t.penugasan_kepada || 'BELUM DITUGASKAN';
+        if (!tekStats[name]) tekStats[name] = { total: 0, done: 0, mttrSum: 0, mttrCnt: 0, psbCnt: 0, psbCable: 0 };
+        tekStats[name].total++;
+        if (t.status === 'SELESAI') {
+          tekStats[name].done++;
+          if (t.dtLapor && t.dtSelesai && t.dtSelesai >= t.dtLapor) {
+            tekStats[name].mttrSum += (t.dtSelesai - t.dtLapor) / 3600000;
+            tekStats[name].mttrCnt++;
+          }
+        }
+        if (t.jenis === 'PSB') {
+          tekStats[name].psbCnt++;
+          tekStats[name].psbCable += t.material_kabel_dc;
+        }
+      });
+      const techTbody = document.getElementById('techScorecardTbody');
+      if (techTbody) {
+        const rows = Object.entries(tekStats).sort((a, b) => b[1].done - a[1].done);
+        techTbody.innerHTML = rows.map(([name, s]) => {
+          const avgH = s.mttrCnt ? (s.mttrSum / s.mttrCnt).toFixed(1) : '-';
+          const avgK = s.psbCnt ? Math.round(s.psbCable / s.psbCnt) : 0;
+          return `
+            <tr>
+              <td class="p-2 font-extrabold">${escapeHtml(name)}</td>
+              <td class="p-2 text-right font-bold">${fmtNum(s.done)} / ${fmtNum(s.total)}</td>
+              <td class="p-2 text-right font-mono">${avgH} Jam</td>
+              <td class="p-2 text-right text-emerald-700 font-bold">100%</td>
+              <td class="p-2 text-right font-mono">${fmtNum(avgK)} M</td>
+            </tr>
+          `;
+        }).join('') || `<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada data teknisi.</td></tr>`;
+      }
+
+      // Area Health
+      const areaStats = {};
+      list.forEach(t => {
+        const a = t.area || 'AREA BELUM DIISI';
+        if (!areaStats[a]) areaStats[a] = { psb: 0, gangguan: 0, cable: 0 };
+        if (t.jenis === 'PSB') areaStats[a].psb++;
+        if (t.jenis === 'GANGGUAN') areaStats[a].gangguan++;
+        areaStats[a].cable += t.material_kabel_dc;
+      });
+      const areaTbody = document.getElementById('areaHealthTbody');
+      if (areaTbody) {
+        areaTbody.innerHTML = Object.entries(areaStats)
+          .sort((a, b) => (b[1].gangguan + b[1].psb) - (a[1].gangguan + a[1].psb))
+          .map(([area, s]) => {
+            const healthy = s.gangguan <= Math.max(3, s.psb * 2);
+            return `
+              <tr>
+                <td class="p-2 font-extrabold">${escapeHtml(area)}</td>
+                <td class="p-2 text-right text-emerald-700 font-bold">${fmtNum(s.psb)}</td>
+                <td class="p-2 text-right text-rose-600 font-bold">${fmtNum(s.gangguan)}</td>
+                <td class="p-2 text-right font-mono">${fmtNum(s.cable)}</td>
+                <td class="p-2 text-right"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${healthy ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${healthy ? 'Stabil' : 'Perlu Audit'}</span></td>
+              </tr>
+            `;
+          }).join('');
+      }
+
+      // Priority SLA & Admin Activity
+      const prioBox = document.getElementById('prioritySlaContainer');
+      if (prioBox) {
+        prioBox.innerHTML = ['HIGH', 'MEDIUM', 'LOW'].map(p => {
+          const sub = list.filter(t => t.prioritas === p);
+          const subDone = sub.filter(t => t.status === 'SELESAI').length;
+          const pct = sub.length ? Math.round((subDone / sub.length) * 100) : 0;
+          return `
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div class="flex justify-between text-xs font-extrabold">
+                <span>${p}</span>
+                <span>${subDone}/${sub.length} (${pct}%)</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                <div class="h-full bg-indigo-600" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const adminBox = document.getElementById('adminActivityContainer');
+      if (adminBox) {
+        const admMap = {};
+        list.forEach(t => {
+          const adm = t.dikirim_oleh || 'ADMIN';
+          admMap[adm] = (admMap[adm] || 0) + 1;
+        });
+        adminBox.innerHTML = Object.entries(admMap)
+          .sort((a, b) => b[1] - a[1])
+          .map(([adm, cnt]) => `
+            <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+              <span class="font-bold">${escapeHtml(adm)}</span>
+              <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-800 font-extrabold">${fmtNum(cnt)} tiket</span>
+            </div>
+          `).join('');
+      }
+
+      renderExecutiveCharts(sortedMonths, monthMap, list);
+    }
+
+    function renderExecutiveCharts(sortedMonths, monthMap, list) {
+      if (!window.Chart) return;
+
+      const ctxTrend = document.getElementById('chartMonthlyTrend');
+      if (ctxTrend) {
+        if (chartMonthlyInstance) chartMonthlyInstance.destroy();
+        const labels = sortedMonths.map(ym => {
+          const [y, m] = ym.split('-');
+          return `${BULAN_ID[Number(m) - 1]} ${y}`;
+        });
+        chartMonthlyInstance = new Chart(ctxTrend, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Gangguan', data: sortedMonths.map(k => monthMap[k].gangguan), backgroundColor: '#f43f5e', borderRadius: 6 },
+              { label: 'PSB Baru', data: sortedMonths.map(k => monthMap[k].psb), backgroundColor: '#10b981', borderRadius: 6 },
+              { label: 'Dismantle', data: sortedMonths.map(k => monthMap[k].dismantle), backgroundColor: '#8b5cf6', borderRadius: 6 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+      }
+
+      const ctxRc = document.getElementById('chartRootCause');
+      if (ctxRc) {
+        if (chartRootCauseInstance) chartRootCauseInstance.destroy();
+        const rcMap = {};
+        list.forEach(t => {
+          const k = t.root_cause || 'LAINNYA';
+          rcMap[k] = (rcMap[k] || 0) + 1;
+        });
+        const topRc = Object.entries(rcMap).sort((a, b) => b[1] - a[1]).slice(0, 6);
+        chartRootCauseInstance = new Chart(ctxRc, {
+          type: 'doughnut',
+          data: {
+            labels: topRc.map(x => x[0]),
+            datasets: [{
+              data: topRc.map(x => x[1]),
+              backgroundColor: ['#6366f1', '#f43f5e', '#10b981', '#f59e0b', '#06b6d4', '#8b5cf6']
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+      }
+
+      const ctxDow = document.getElementById('chartDayOfWeek');
+      if (ctxDow) {
+        if (chartDayOfWeekInstance) chartDayOfWeekInstance.destroy();
+        const days = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+        const dowCounts = [0, 0, 0, 0, 0, 0, 0];
+        const hourCounts = new Array(24).fill(0);
+        list.forEach(t => {
+          if (t.dtLapor && !isNaN(t.dtLapor)) {
+            dowCounts[t.dtLapor.getDay()]++;
+            hourCounts[t.dtLapor.getHours()]++;
+          }
+        });
+        const maxHour = hourCounts.indexOf(Math.max(...hourCounts));
+        setTextById('peakHourBadge', `Puncak: ${String(maxHour).padStart(2, '0')}:00`);
+        setTextById('peakSampleCountBadge', `${fmtNum(list.length)} tiket`);
+
+        chartDayOfWeekInstance = new Chart(ctxDow, {
+          type: 'line',
+          data: {
+            labels: days,
+            datasets: [{
+              label: 'Volume Tiket',
+              data: dowCounts,
+              borderColor: '#6366f1',
+              backgroundColor: 'rgba(99, 102, 241, 0.18)',
+              fill: true,
+              tension: 0.35
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+      }
+    }
+
+    // ==================== MODAL & FORM ACTION HANDLERS ====================
+    function openCreateTicketModal(prefillCustomer = null) {
       const modal = document.getElementById('createTicketModal');
       if (!modal) return;
       document.getElementById('createTicketForm')?.reset();
 
       const now = new Date();
       const pad = n => String(n).padStart(2, '0');
-      document.getElementById('createIdTiket').value = `RN-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${Math.floor(100 + Math.random() * 900)}`;
+      const autoId = `RN-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${Math.floor(100 + Math.random() * 900)}`;
+      document.getElementById('createIdTiket').value = autoId;
       document.getElementById('createWaktuLapor').value = toDatetimeLocalString(now);
 
-      const custSel = document.getElementById('createCustomerLookupSelect');
-      if (custSel) {
-        custSel.innerHTML = `<option value="">-- Ketik Manual atau Pilih Pelanggan Terdaftar (${customersList.length}) --</option>` +
+      const lookupSel = document.getElementById('createCustomerLookupSelect');
+      if (lookupSel) {
+        lookupSel.innerHTML = `<option value="">-- Ketik Manual atau Pilih Pelanggan Terdaftar --</option>` +
           customersList.map(c => `<option value="${escapeHtml(c.id_pelanggan)}">${escapeHtml(c.id_pelanggan)} — ${escapeHtml(c.nama_pelanggan)} (${escapeHtml(c.area || '-')})</option>`).join('');
       }
 
@@ -3217,6 +4103,15 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
       syncIndicatorDropdownForJenis('create', 'GANGGUAN', '');
       syncHotspotVisibility('create', 'GANGGUAN', '');
 
+      if (prefillCustomer) {
+        if (lookupSel) lookupSel.value = prefillCustomer.id_pelanggan;
+        document.getElementById('createNamaPelanggan').value = prefillCustomer.nama_pelanggan;
+        document.getElementById('createIdPelanggan').value = prefillCustomer.id_pelanggan;
+        if (prefillCustomer.area) {
+          populateMasterDropdown('createAreaSelect', 'createAreaCustom', masters.areas, prefillCustomer.area);
+        }
+      }
+
       const pinBox = document.getElementById('createPinContainer');
       if (pinBox) pinBox.classList.toggle('hidden', !isPinRequired());
 
@@ -3224,71 +4119,56 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
     }
 
     function createTicketForCustomer(idPelanggan) {
-      openCreateModal();
-      const custSel = document.getElementById('createCustomerLookupSelect');
-      if (custSel) {
-        custSel.value = idPelanggan;
-        custSel.dispatchEvent(new Event('change'));
-      }
+      const cust = customersList.find(c => c.id_pelanggan === idPelanggan) || null;
+      openCreateTicketModal(cust);
     }
 
-    async function submitCreateTicket(e) {
+    async function handleCreateTicketSubmit(e) {
       e.preventDefault();
-      const submitBtn = e.target?.querySelector('button[type="submit"]');
-      if (submitBtn && submitBtn.disabled) return;
-
       if (isPinRequired()) {
         const pin = String(document.getElementById('createAdminPin')?.value || '').trim();
         if (pin !== getAdminPin()) {
-          showToast('❌ PIN Admin salah!', 'error');
+          showToast('❌ PIN Admin salah.', 'error');
           return;
         }
       }
 
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = '⏳ Menyimpan...';
-      }
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
 
       try {
-        const idTiket = String(document.getElementById('createIdTiket')?.value || '').trim().toUpperCase();
-        const jenis = String(document.getElementById('createJenisTiket')?.value || 'GANGGUAN').toUpperCase();
-        const nama = String(document.getElementById('createNamaPelanggan')?.value || '').trim().toUpperCase();
-        const idPel = String(document.getElementById('createIdPelanggan')?.value || '-').trim().toUpperCase();
-        const laporVal = document.getElementById('createWaktuLapor')?.value;
-        const selesaiVal = document.getElementById('createTanggalSelesai')?.value;
+        const jenis = document.getElementById('createJenisTiket')?.value || 'GANGGUAN';
         const area = readMasterDropdownValue('createAreaSelect', 'createAreaCustom') || 'AREA BELUM DIISI';
         const teknisi = readMasterDropdownValue('createTeknisiSelect', 'createTeknisiCustom');
         const rootCause = readMasterDropdownValue('createRootCauseSelect', 'createRootCauseCustom');
         const hotspot = jenis === 'PSB' ? readMasterDropdownValue('createHotspotSelect', 'createHotspotCustom') : '';
-        const status = String(document.getElementById('createStatus')?.value || 'OPEN').toUpperCase();
-        const prioritas = String(document.getElementById('createPrioritas')?.value || 'MEDIUM').toUpperCase();
-        const kabel = Math.max(0, Number(document.getElementById('createKabel')?.value) || 0);
-        const keluhan = String(document.getElementById('createKeluhan')?.value || '').trim();
-        const keterangan = String(document.getElementById('createKeterangan')?.value || '').trim();
+        const status = document.getElementById('createStatus')?.value || 'OPEN';
+        const waktuLaporVal = document.getElementById('createWaktuLapor')?.value;
+        const tanggalSelesaiVal = document.getElementById('createTanggalSelesai')?.value;
 
         const newTicket = normalizeTicketRecord({
           no_urut: rawTickets.length + 1,
-          id_tiket: idTiket,
-          nama_pelanggan: nama,
-          id_pelanggan: idPel,
-          waktu_lapor: laporVal ? new Date(laporVal).toISOString() : new Date().toISOString(),
+          id_tiket: document.getElementById('createIdTiket')?.value,
+          nama_pelanggan: document.getElementById('createNamaPelanggan')?.value,
+          id_pelanggan: document.getElementById('createIdPelanggan')?.value || '-',
+          waktu_lapor: waktuLaporVal ? new Date(waktuLaporVal).toISOString() : new Date().toISOString(),
           dikirim_oleh: currentSession?.name || 'ADMIN',
           area,
-          keluhan_pelanggan: keluhan,
-          root_cause: hotspot || rootCause,
-          solusi: keterangan,
-          material_kabel_dc: kabel,
-          prioritas,
+          keluhan_pelanggan: document.getElementById('createKeluhan')?.value || '',
+          root_cause: rootCause || hotspot,
+          solusi: document.getElementById('createKeterangan')?.value || '',
+          material_kabel_dc: Number(document.getElementById('createKabel')?.value) || 0,
+          prioritas: document.getElementById('createPrioritas')?.value || 'MEDIUM',
           penugasan_kepada: teknisi,
           status,
-          tanggal_selesai: status === 'SELESAI' ? (selesaiVal ? new Date(selesaiVal).toISOString() : new Date().toISOString()) : '',
-          keterangan,
+          tanggal_selesai: tanggalSelesaiVal ? new Date(tanggalSelesaiVal).toISOString() : (status === 'SELESAI' ? new Date().toISOString() : ''),
+          keterangan: document.getElementById('createKeterangan')?.value || '',
           jenis,
           hotspot
-        });
+        }, 0);
 
         rawTickets = deduplicateTickets([newTicket, ...rawTickets]);
+        markTicketPendingSync(newTicket);
         saveLocalTicketsCache(rawTickets);
         mergeCustomersFromTicketsAndDb([]);
         populateGlobalFilterDropdowns();
@@ -3297,182 +4177,137 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
         document.getElementById('createTicketModal')?.classList.add('hidden');
         showToast(`✅ Tiket ${newTicket.id_tiket} tersimpan di aplikasi!`, 'success');
 
+        const syncTasks = [];
         if (isSupabaseConfigured()) {
-          upsertTicketToSupabase(newTicket).catch(err => showToast(`⚠️ Supabase: ${err.message}`, 'warning'));
+          syncTasks.push(
+            upsertTicketToSupabase(newTicket).catch(err => {
+              showToast(`⚠️ Supabase (tersimpan di antrean lokal): ${err.message}`, 'warning');
+              throw err;
+            })
+          );
         }
         if (isGasConfigured()) {
-          callGasJsonp('UPSERT', buildLeanGasTicketPayload('UPSERT', newTicket))
-            .then(res => {
-              if (res && res.ok === false) showToast(`⚠️ Google Sheet: ${res.error}`, 'warning');
+          syncTasks.push(
+            callGasJsonp('UPSERT', buildLeanGasTicketPayload('UPSERT', newTicket)).then(res => {
+              if (res && res.ok === false) {
+                showToast(`⚠️ Google Sheet: ${res.error}`, 'warning');
+                throw new Error(res.error);
+              }
+            }).catch(err => {
+              showToast(`⚠️ Google Sheet (tersimpan di antrean lokal): ${err.message}`, 'warning');
+              throw err;
             })
-            .catch(err => showToast(`⚠️ Google Sheet: ${err.message}`, 'warning'));
+          );
         }
+        Promise.all(syncTasks).then(() => clearTicketPendingSync(newTicket.id_tiket)).catch(() => {});
 
         if (document.getElementById('createSendWaCheck')?.checked && teknisi) {
           const tekObj = loadMasterTeknisiList().find(t => t.nama === teknisi);
-          if (tekObj && tekObj.phone) {
-            const waRes = await sendWaBlastMessage(tekObj.phone, buildAssignmentWaText(newTicket), false);
-            if (waRes.ok) showToast(`📲 Notifikasi WA terkirim ke ${teknisi}!`, 'success');
+          if (tekObj?.phone) {
+            const msg = buildAssignmentWaText(newTicket);
+            const waRes = await sendWaBlastMessage(tekObj.phone, msg);
+            if (waRes.ok) showToast(`📲 Penugasan WA terkirim ke ${teknisi}.`, 'success');
             else showToast(`⚠️ WA Blast gagal: ${waRes.reason}`, 'warning');
           }
         }
       } finally {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = '💾 Simpan & Proses Tiket';
-        }
+        if (submitBtn) submitBtn.disabled = false;
       }
     }
 
-    async function submitEditTicket(e) {
+    async function handleEditTicketSubmit(e) {
       e.preventDefault();
       if (!editingTicket) return;
-      const submitBtn = e.target?.querySelector('button[type="submit"]');
-      if (submitBtn && submitBtn.disabled) return;
 
       if (isPinRequired()) {
         const pin = String(document.getElementById('editAdminPin')?.value || '').trim();
         if (pin !== getAdminPin()) {
-          showToast('❌ PIN Admin salah!', 'error');
+          showToast('❌ PIN Admin salah.', 'error');
           return;
         }
       }
 
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.textContent = '⏳ Menyimpan...';
-      }
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
 
       try {
-        const status = String(document.getElementById('editStatus')?.value || 'OPEN').toUpperCase();
-        const jenis = String(document.getElementById('editJenisTiket')?.value || 'GANGGUAN').toUpperCase();
-        const prioritas = String(document.getElementById('editPrioritas')?.value || 'MEDIUM').toUpperCase();
-        const laporVal = document.getElementById('editWaktuLapor')?.value;
-        const selesaiVal = document.getElementById('editTanggalSelesai')?.value;
-        const teknisi = currentSession?.role === 'TEKNISI'
-          ? currentSession.name
-          : readMasterDropdownValue('editTeknisiSelect', 'editTeknisiCustom');
+        const status = document.getElementById('editStatus')?.value || 'OPEN';
+        const jenis = document.getElementById('editJenisTiket')?.value || 'GANGGUAN';
+        const teknisi = readMasterDropdownValue('editTeknisiSelect', 'editTeknisiCustom');
         const area = readMasterDropdownValue('editAreaSelect', 'editAreaCustom') || editingTicket.area;
         const rootCause = readMasterDropdownValue('editRootCauseSelect', 'editRootCauseCustom');
         const hotspot = jenis === 'PSB' ? readMasterDropdownValue('editHotspotSelect', 'editHotspotCustom') : '';
-        const kabel = Math.max(0, Number(document.getElementById('editKabel')?.value) || 0);
-        const keterangan = String(document.getElementById('editKeterangan')?.value || '').trim();
+        const laporVal = document.getElementById('editWaktuLapor')?.value;
+        const selesaiVal = document.getElementById('editTanggalSelesai')?.value;
+        const ketVal = document.getElementById('editKeterangan')?.value || '';
 
         const updated = normalizeTicketRecord({
           ...editingTicket,
           status,
           jenis,
-          prioritas,
+          prioritas: document.getElementById('editPrioritas')?.value || editingTicket.prioritas,
           waktu_lapor: laporVal ? new Date(laporVal).toISOString() : editingTicket.waktu_lapor,
-          tanggal_selesai: status === 'SELESAI' ? (selesaiVal ? new Date(selesaiVal).toISOString() : new Date().toISOString()) : '',
+          tanggal_selesai: selesaiVal ? new Date(selesaiVal).toISOString() : (status === 'SELESAI' ? new Date().toISOString() : ''),
           penugasan_kepada: teknisi,
           area,
-          root_cause: hotspot || rootCause,
+          root_cause: rootCause || hotspot,
           hotspot,
-          material_kabel_dc: kabel,
-          solusi: keterangan,
-          keterangan
-        });
+          material_kabel_dc: Number(document.getElementById('editKabel')?.value) || 0,
+          solusi: ketVal,
+          keterangan: ketVal
+        }, 0);
 
         rawTickets = deduplicateTickets(rawTickets.map(t => t.id_tiket === editingTicket.id_tiket ? updated : t));
+        markTicketPendingSync(updated);
         saveLocalTicketsCache(rawTickets);
         applyFiltersAndRenderAll();
 
         document.getElementById('editTicketModal')?.classList.add('hidden');
         showToast(`✅ Tiket ${updated.id_tiket} berhasil diperbarui!`, 'success');
 
+        const updateTasks = [];
         if (isSupabaseConfigured()) {
-          upsertTicketToSupabase(updated).catch(err => showToast(`⚠️ Supabase: ${err.message}`, 'warning'));
+          updateTasks.push(
+            upsertTicketToSupabase(updated).catch(err => {
+              showToast(`⚠️ Supabase (tersimpan di antrean lokal): ${err.message}`, 'warning');
+              throw err;
+            })
+          );
         }
         if (isGasConfigured()) {
-          callGasJsonp('UPSERT', buildLeanGasTicketPayload('UPSERT', updated))
-            .then(res => {
-              if (res && res.ok === false) showToast(`⚠️ Google Sheet: ${res.error}`, 'warning');
+          updateTasks.push(
+            callGasJsonp('UPSERT', buildLeanGasTicketPayload('UPSERT', updated)).then(res => {
+              if (res && res.ok === false) {
+                showToast(`⚠️ Google Sheet: ${res.error}`, 'warning');
+                throw new Error(res.error);
+              }
+            }).catch(err => {
+              showToast(`⚠️ Google Sheet (tersimpan di antrean lokal): ${err.message}`, 'warning');
+              throw err;
             })
-            .catch(err => showToast(`⚠️ Google Sheet: ${err.message}`, 'warning'));
+          );
         }
+        Promise.all(updateTasks).then(() => clearTicketPendingSync(updated.id_tiket)).catch(() => {});
 
         if (document.getElementById('editSendWaCheck')?.checked && teknisi) {
           const tekObj = loadMasterTeknisiList().find(t => t.nama === teknisi);
-          if (tekObj && tekObj.phone) {
-            const waRes = await sendWaBlastMessage(tekObj.phone, buildAssignmentWaText(updated), false);
-            if (waRes.ok) showToast(`📲 Update WA terkirim ke ${teknisi}!`, 'success');
+          if (tekObj?.phone) {
+            const msg = buildAssignmentWaText(updated);
+            const waRes = await sendWaBlastMessage(tekObj.phone, msg);
+            if (waRes.ok) showToast(`📲 Update WA terkirim ke ${teknisi}.`, 'success');
+            else showToast(`⚠️ WA Blast gagal: ${waRes.reason}`, 'warning');
           }
         }
       } finally {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.textContent = '💾 Simpan Perubahan';
-        }
-      }
-    }
-
-    async function submitEditTicket(e) {
-      e.preventDefault();
-      if (!editingTicket) return;
-      if (isPinRequired()) {
-        const pin = String(document.getElementById('editAdminPin')?.value || '').trim();
-        if (pin !== getAdminPin()) {
-          showToast('❌ PIN Admin salah!', 'error');
-          return;
-        }
-      }
-
-      const status = String(document.getElementById('editStatus')?.value || 'OPEN').toUpperCase();
-      const jenis = String(document.getElementById('editJenisTiket')?.value || 'GANGGUAN').toUpperCase();
-      const prioritas = String(document.getElementById('editPrioritas')?.value || 'MEDIUM').toUpperCase();
-      const laporVal = document.getElementById('editWaktuLapor')?.value;
-      const selesaiVal = document.getElementById('editTanggalSelesai')?.value;
-      const teknisi = currentSession?.role === 'TEKNISI'
-        ? currentSession.name
-        : readMasterDropdownValue('editTeknisiSelect', 'editTeknisiCustom');
-      const area = readMasterDropdownValue('editAreaSelect', 'editAreaCustom') || editingTicket.area;
-      const rootCause = readMasterDropdownValue('editRootCauseSelect', 'editRootCauseCustom');
-      const hotspot = jenis === 'PSB' ? readMasterDropdownValue('editHotspotSelect', 'editHotspotCustom') : '';
-      const kabel = Math.max(0, Number(document.getElementById('editKabel')?.value) || 0);
-      const keterangan = String(document.getElementById('editKeterangan')?.value || '').trim();
-
-      const updated = normalizeTicketRecord({
-        ...editingTicket,
-        status,
-        jenis,
-        prioritas,
-        waktu_lapor: laporVal ? new Date(laporVal).toISOString() : editingTicket.waktu_lapor,
-        tanggal_selesai: status === 'SELESAI' ? (selesaiVal ? new Date(selesaiVal).toISOString() : new Date().toISOString()) : '',
-        penugasan_kepada: teknisi,
-        area,
-        root_cause: hotspot || rootCause,
-        hotspot,
-        material_kabel_dc: kabel,
-        solusi: keterangan,
-        keterangan
-      });
-
-      const idx = rawTickets.findIndex(t => t.id_tiket === editingTicket.id_tiket);
-      if (idx !== -1) rawTickets[idx] = updated;
-      saveLocalTicketsCache(rawTickets);
-      applyFiltersAndRenderAll();
-
-      document.getElementById('editTicketModal')?.classList.add('hidden');
-      showToast(`✅ Tiket ${updated.id_tiket} berhasil diperbarui!`, 'success');
-
-      upsertTicketToSupabase(updated).catch(err => showToast(`⚠️ Supabase: ${err.message}`, 'warning'));
-      if (isGasConfigured()) {
-        callGasJsonp('UPDATE', updated).catch(() => {});
-      }
-
-      if (document.getElementById('editSendWaCheck')?.checked && teknisi) {
-        const tekObj = loadMasterTeknisiList().find(t => t.nama === teknisi);
-        if (tekObj && tekObj.phone) {
-          const waRes = await sendWaBlastMessage(tekObj.phone, buildAssignmentWaText(updated), false);
-          if (waRes.ok) showToast(`📲 Update WA terkirim ke ${teknisi}!`, 'success');
-        }
+        if (submitBtn) submitBtn.disabled = false;
       }
     }
 
     async function deleteCurrentEditingTicket() {
       if (!editingTicket) return;
       const targetId = editingTicket.id_tiket;
+      addDeletedTicketId(targetId);
+      clearTicketPendingSync(targetId);
       rawTickets = rawTickets.filter(t => t.id_tiket !== targetId);
       saveLocalTicketsCache(rawTickets);
       applyFiltersAndRenderAll();
@@ -3485,484 +4320,73 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
       }
     }
 
-    function exportTicketsToCsvSheet() {
+    function exportTicketsToCsv() {
       const headers = [
-        'NO', 'ID_TIKET', 'NAMA_PELANGGAN', 'ID_PELANGGAN', 'WAKTU_LAPOR',
-        'DIKIRIM_OLEH', 'AREA', 'KELUHAN_PELANGGAN', 'ROOT_CAUSE', 'SOLUSI',
-        'MATERIAL_KABEL_DC', 'PRIORITAS', 'PENUGASAN_KEPADA', 'STATUS',
-        'TANGGAL_SELESAI', 'KETERANGAN', 'JENIS'
+        'NO', 'ID TIKET', 'NAMA PELANGGAN', 'ID PELANGGAN', 'WAKTU LAPOR', 'DIKIRIM OLEH',
+        'AREA', 'KELUHAN PELANGGAN', 'ROOT CAUSE', 'SOLUSI', 'MATERIAL KABEL DC',
+        'PRIORITAS', 'PENUGASAN KEPADA', 'STATUS', 'TANGGAL SELESAI', 'KETERANGAN'
       ];
       const rows = filteredTickets.map((t, idx) => [
-        idx + 1, t.id_tiket, t.nama_pelanggan, t.id_pelanggan,
-        t.dtLapor ? formatDisplayDateTime(t.dtLapor) : t.waktu_lapor,
-        t.dikirim_oleh, t.area, t.keluhan_pelanggan, t.root_cause, t.solusi,
-        t.material_kabel_dc, t.prioritas, t.penugasan_kepada, t.status,
-        t.dtSelesai ? formatDisplayDateTime(t.dtSelesai) : '',
-        t.keterangan, t.jenis
-      ]);
-      const csv = [headers, ...rows]
-        .map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
-        .join('\n');
-      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        idx + 1, t.id_tiket, t.nama_pelanggan, t.id_pelanggan, t.waktu_lapor, t.dikirim_oleh,
+        t.area, t.keluhan_pelanggan, t.root_cause, t.solusi, t.material_kabel_dc,
+        t.prioritas, t.penugasan_kepada, t.status, t.tanggal_selesai, t.keterangan
+      ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `Rajasa_Network_Tickets_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
-      showToast('📊 File CSV siap dibuka di Excel / Google Sheet!', 'success');
     }
 
-    // ==================== FILTERING & OPERATIONAL RENDERING ====================
-    function populateGlobalFilterDropdowns() {
-      const periodSel = document.getElementById('filterPeriode');
-      const areaSel = document.getElementById('filterArea');
-      const tekSel = document.getElementById('filterTeknisi');
+    // ==================== INITIALIZATION & EVENT WIRING ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'dark';
+      applyNebulaTheme(savedTheme);
 
-      const periods = new Set();
-      const masters = getMasterListsFromTickets();
+      document.getElementById('btnThemeToggle')?.addEventListener('click', toggleNebulaTheme);
+      document.getElementById('btnLoginThemeToggle')?.addEventListener('click', toggleNebulaTheme);
 
-      rawTickets.forEach(t => {
-        if (t.dtLapor && !isNaN(t.dtLapor)) {
-          const ym = `${t.dtLapor.getFullYear()}-${String(t.dtLapor.getMonth() + 1).padStart(2, '0')}`;
-          periods.add(ym);
-        }
-      });
+      // Login Role Switching
+      const btnRoleTek = document.getElementById('loginRoleBtnTeknisi');
+      const btnRoleAdm = document.getElementById('loginRoleBtnAdmin');
+      const tekGroup = document.getElementById('loginTeknisiSelectGroup');
+      const pinLabel = document.getElementById('loginPinLabel');
+      const pinHint = document.getElementById('loginPinHint');
 
-      if (periodSel) {
-        const cur = periodSel.value || 'ALL';
-        const sortedP = Array.from(periods).sort().reverse();
-        periodSel.innerHTML = `<option value="ALL">Semua Periode</option>` +
-          sortedP.map(ym => {
-            const [y, m] = ym.split('-');
-            return `<option value="${ym}">${BULAN_ID[Number(m) - 1]} ${y}</option>`;
-          }).join('');
-        if (sortedP.includes(cur)) periodSel.value = cur;
-      }
-
-      if (areaSel) {
-        const cur = areaSel.value || 'ALL';
-        areaSel.innerHTML = `<option value="ALL">Semua Area</option>` +
-          masters.areas.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join('');
-        if (masters.areas.includes(cur)) areaSel.value = cur;
-      }
-
-      if (tekSel) {
-        const cur = tekSel.value || 'ALL';
-        tekSel.innerHTML = `<option value="ALL">Semua Teknisi</option>` +
-          masters.teknisi.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
-        if (masters.teknisi.includes(cur)) tekSel.value = cur;
-      }
-    }
-
-    function applyFiltersAndRenderAll() {
-      const periodVal = document.getElementById('filterPeriode')?.value || 'ALL';
-      const areaVal = document.getElementById('filterArea')?.value || 'ALL';
-      const tekVal = currentSession?.role === 'TEKNISI'
-        ? currentSession.name
-        : (document.getElementById('filterTeknisi')?.value || 'ALL');
-      const jenisVal = document.getElementById('filterJenis')?.value || 'ALL';
-
-      filteredTickets = rawTickets.filter(t => {
-        if (periodVal !== 'ALL') {
-          if (!t.dtLapor || isNaN(t.dtLapor)) return false;
-          const ym = `${t.dtLapor.getFullYear()}-${String(t.dtLapor.getMonth() + 1).padStart(2, '0')}`;
-          if (ym !== periodVal) return false;
-        }
-        if (areaVal !== 'ALL' && t.area !== areaVal) return false;
-        if (tekVal !== 'ALL' && t.penugasan_kepada !== tekVal) return false;
-        if (jenisVal !== 'ALL' && t.jenis !== jenisVal) return false;
-        return true;
-      });
-
-      const activeQueueCount = filteredTickets.filter(t => t.status !== 'SELESAI').length;
-      setTextById('badgeActiveQueueCount', fmtNum(activeQueueCount));
-
-      if (currentSession?.role === 'TEKNISI') {
-        const myAll = rawTickets.filter(t => t.penugasan_kepada === currentSession.name);
-        const myOpen = myAll.filter(t => t.status === 'OPEN').length;
-        const myPending = myAll.filter(t => t.status === 'PENDING').length;
-        const myDone = myAll.filter(t => t.status === 'SELESAI').length;
-        const myCable = myAll.reduce((acc, t) => acc + (Number(t.material_kabel_dc) || 0), 0);
-        setTextById('techStatOpen', fmtNum(myOpen));
-        setTextById('techStatPending', fmtNum(myPending));
-        setTextById('techStatDone', fmtNum(myDone));
-        setTextById('techStatCable', `${fmtNum(myCable)} M`);
-        setTextById('techQuickOpenBtnCount', fmtNum(myOpen + myPending));
-      } else {
-        computeAndRenderExecutiveInsights();
-      }
-
-      renderOperationalTicketsTable();
-    }
-
-    function quickFilterTechStatus(statusMode) {
-      const sel = document.getElementById('filterTableStatus');
-      if (sel) sel.value = statusMode;
-      currentPage = 1;
-      renderOperationalTicketsTable();
-    }
-
-    function renderOperationalTicketsTable() {
-      const searchQ = String(document.getElementById('searchTicketInput')?.value || '').trim().toLowerCase();
-      const statusFilter = document.getElementById('filterTableStatus')?.value || 'ACTIVE_ONLY';
-
-      tableFilteredTickets = filteredTickets.filter(t => {
-        if (statusFilter === 'ACTIVE_ONLY' && t.status === 'SELESAI') return false;
-        if (statusFilter !== 'ALL' && statusFilter !== 'ACTIVE_ONLY' && t.status !== statusFilter) return false;
-        if (searchQ) {
-          const hay = `${t.id_tiket} ${t.nama_pelanggan} ${t.id_pelanggan} ${t.area} ${t.keluhan_pelanggan} ${t.root_cause} ${t.penugasan_kepada} ${t.keterangan}`.toLowerCase();
-          if (!hay.includes(searchQ)) return false;
-        }
-        return true;
-      });
-
-      const total = tableFilteredTickets.length;
-      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
-      if (currentPage > totalPages) currentPage = totalPages;
-      if (currentPage < 1) currentPage = 1;
-
-      const start = (currentPage - 1) * PAGE_SIZE;
-      const pageItems = tableFilteredTickets.slice(start, start + PAGE_SIZE);
-
-      setTextById('tablePaginationInfo', `Menampilkan ${fmtNum(pageItems.length)} dari ${fmtNum(total)} tiket (${PAGE_SIZE}/halaman)`);
-      setTextById('pageIndicatorText', `Halaman ${currentPage} dari ${totalPages}`);
-
-      const prevBtn = document.getElementById('btnPrevPage');
-      const nextBtn = document.getElementById('btnNextPage');
-      if (prevBtn) prevBtn.disabled = currentPage <= 1;
-      if (nextBtn) nextBtn.disabled = currentPage >= totalPages;
-
-      const cardGrid = document.getElementById('operationalTicketsCardGrid');
-      const listWrap = document.getElementById('operationalTicketsListWrapper');
-      const tbody = document.getElementById('operationalTicketsTbody');
-
-      if (ticketViewMode === 'card') {
-        cardGrid?.classList.remove('hidden');
-        listWrap?.classList.add('hidden');
-        if (cardGrid) {
-          cardGrid.innerHTML = pageItems.length ? pageItems.map(t => {
-            const statusBadge = t.status === 'SELESAI'
-              ? 'bg-emerald-100 text-emerald-800'
-              : (t.status === 'PENDING' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800');
-            const jenisBadge = t.jenis === 'PSB'
-              ? 'bg-cyan-100 text-cyan-800'
-              : (t.jenis === 'DISMANTLE' ? 'bg-purple-200 text-purple-900' : 'bg-indigo-50 text-indigo-800');
-            return `
-              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col justify-between gap-2.5 hover:border-indigo-400 transition">
-                <div class="space-y-1.5">
-                  <div class="flex items-center justify-between gap-1.5">
-                    <span class="font-mono text-[11px] font-extrabold text-sky-700">${escapeHtml(t.id_tiket)}</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${statusBadge}">${escapeHtml(t.status)}</span>
-                  </div>
-                  <div>
-                    <div class="text-xs font-extrabold text-slate-900 line-clamp-1">${escapeHtml(t.nama_pelanggan)}</div>
-                    <div class="text-[10px] text-slate-500">${escapeHtml(t.id_pelanggan)} • ${escapeHtml(t.area)}</div>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-1">
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${jenisBadge}">${escapeHtml(t.jenis)}</span>
-                    ${t.material_kabel_dc > 0 ? `<span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[10px] font-bold">🔌 ${t.material_kabel_dc} M</span>` : ''}
-                  </div>
-                  <p class="text-[11px] text-slate-600 line-clamp-2">${escapeHtml(t.keluhan_pelanggan || t.root_cause || '-')}</p>
-                </div>
-                <div class="pt-2 border-t border-slate-200 flex items-center justify-between gap-2">
-                  <span class="text-[10px] font-bold text-slate-500 truncate">👷 ${escapeHtml(t.penugasan_kepada || 'Belum di-assign')}</span>
-                  <button type="button" onclick="openEditModal('${escapeHtml(t.id_tiket)}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-extrabold">
-                    Update
-                  </button>
-                </div>
-              </div>
-            `;
-          }).join('') : `<div class="col-span-full p-8 text-center text-xs text-slate-400">Tidak ada tiket yang sesuai filter.</div>`;
-        }
-      } else {
-        cardGrid?.classList.add('hidden');
-        listWrap?.classList.remove('hidden');
-        if (tbody) {
-          tbody.innerHTML = pageItems.length ? pageItems.map(t => `
-            <tr class="hover:bg-slate-50">
-              <td class="p-2.5 whitespace-nowrap">
-                <div class="font-mono font-extrabold text-sky-700">${escapeHtml(t.id_tiket)}</div>
-                <div class="text-[10px] text-slate-500">${t.dtLapor ? formatDisplayDateTime(t.dtLapor) : '-'}</div>
-              </td>
-              <td class="p-2.5">
-                <div class="font-extrabold text-slate-900">${escapeHtml(t.nama_pelanggan)}</div>
-                <div class="text-[10px] text-slate-500">${escapeHtml(t.id_pelanggan)} • ${escapeHtml(t.area)}</div>
-              </td>
-              <td class="p-2.5">
-                <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-800 font-extrabold text-[10px]">${escapeHtml(t.jenis)}</span>
-                <div class="text-[10px] text-slate-600 mt-0.5">${escapeHtml(t.root_cause || '-')}</div>
-              </td>
-              <td class="p-2.5 max-w-xs">
-                <div class="line-clamp-2 text-slate-700">${escapeHtml(t.keluhan_pelanggan || '-')}</div>
-                ${t.keterangan ? `<div class="text-[10px] text-emerald-700 mt-0.5 line-clamp-1">Hasil: ${escapeHtml(t.keterangan)}</div>` : ''}
-              </td>
-              <td class="p-2.5 whitespace-nowrap">
-                <div class="font-bold text-slate-800">${escapeHtml(t.penugasan_kepada || '-')}</div>
-                <div class="text-[10px] font-mono text-sky-700">${t.material_kabel_dc} M</div>
-              </td>
-              <td class="p-2.5 whitespace-nowrap">
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${t.status === 'SELESAI' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(t.status)}</span>
-              </td>
-              <td class="p-2.5 text-right no-print">
-                <button type="button" onclick="openEditModal('${escapeHtml(t.id_tiket)}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-extrabold">
-                  Update
-                </button>
-              </td>
-            </tr>
-          `).join('') : `<tr><td colspan="7" class="p-6 text-center text-slate-400">Tidak ada tiket yang sesuai filter.</td></tr>`;
-        }
-      }
-    }
-
-    // ==================== EXECUTIVE KPI & CHARTS ====================
-    function computeAndRenderExecutiveInsights() {
-      const total = filteredTickets.length;
-      const doneList = filteredTickets.filter(t => t.status === 'SELESAI');
-      const activeList = filteredTickets.filter(t => t.status !== 'SELESAI');
-      const psbList = filteredTickets.filter(t => t.jenis === 'PSB');
-      const dismantleList = filteredTickets.filter(t => t.jenis === 'DISMANTLE');
-      const gangguanList = filteredTickets.filter(t => t.jenis === 'GANGGUAN');
-
-      const pctDone = total ? Math.round((doneList.length / total) * 100) : 0;
-      setTextById('kpiCompletionPct', `${pctDone}% Selesai`);
-      setTextById('kpiTotalTickets', fmtNum(total));
-      setTextById('kpiActiveTickets', `${fmtNum(activeList.length)} Aktif`);
-
-      const netGrowth = psbList.length - dismantleList.length;
-      setTextById('kpiNetGrowthBadge', `Net: ${netGrowth >= 0 ? '+' : ''}${fmtNum(netGrowth)}`);
-      setTextById('kpiTotalPsb', fmtNum(psbList.length));
-      setTextById('kpiPsbCompleted', `${fmtNum(psbList.filter(t => t.status === 'SELESAI').length)} Selesai`);
-      setTextById('kpiPsbRunRate', `Dismantle: ${fmtNum(dismantleList.length)} pelanggan`);
-
-      const gangguanPct = total ? Math.round((gangguanList.length / total) * 100) : 0;
-      setTextById('kpiGangguanRatio', `${gangguanPct}% Beban`);
-      setTextById('kpiTotalGangguan', fmtNum(gangguanList.length));
-      setTextById('kpiGangguanOpen', `${fmtNum(gangguanList.filter(t => t.status !== 'SELESAI').length)} Open/Pending`);
-
-      let totalHours = 0;
-      let validDurCount = 0;
-      let onTimeCount = 0;
-      doneList.forEach(t => {
-        if (t.dtLapor && t.dtSelesai && t.dtSelesai >= t.dtLapor) {
-          const hrs = (t.dtSelesai - t.dtLapor) / 3600000;
-          totalHours += hrs;
-          validDurCount++;
-          if (hrs <= 24) onTimeCount++;
-        }
-      });
-      const mttr = validDurCount ? (totalHours / validDurCount).toFixed(1) : '0';
-      const slaPct = validDurCount ? Math.round((onTimeCount / validDurCount) * 100) : 100;
-
-      const nowMs = Date.now();
-      const agingList = activeList.filter(t => t.dtLapor && (nowMs - t.dtLapor.getTime()) > 24 * 3600000);
-      setTextById('kpiMttrHours', `${mttr} Jam`);
-      setTextById('kpiSlaPct', `${slaPct}% On-Time`);
-      setTextById('kpiAgingCount', `${fmtNum(agingList.length)} Aging >24j`);
-
-      const totalCable = filteredTickets.reduce((s, t) => s + t.material_kabel_dc, 0);
-      const psbCable = psbList.reduce((s, t) => s + t.material_kabel_dc, 0);
-      const avgPsbCable = psbList.length ? Math.round(psbCable / psbList.length) : 0;
-      setTextById('kpiTotalCable', `${fmtNum(totalCable)} M`);
-      setTextById('kpiAvgCablePsb', `${fmtNum(avgPsbCable)} M/PSB`);
-      setTextById('kpiHasbelEst', `${(totalCable / 1000).toFixed(1)} Hasbel`);
-
-      // Material breakdown
-      const hotspotPsb = psbList.filter(t => t.hotspot || t.root_cause.includes('HOTSPOT'));
-      const regulerPsb = psbList.filter(t => !t.hotspot && !t.root_cause.includes('HOTSPOT'));
-      const regCable = regulerPsb.reduce((s, t) => s + t.material_kabel_dc, 0);
-      const hotCable = hotspotPsb.reduce((s, t) => s + t.material_kabel_dc, 0);
-      const maintCable = gangguanList.reduce((s, t) => s + t.material_kabel_dc, 0);
-
-      setTextById('matPsbRegulerCount', `${fmtNum(regulerPsb.length)} Tiket`);
-      setTextById('matPsbRegulerCable', `${fmtNum(regCable)} M`);
-      setTextById('matPsbRegulerAvg', `Rata-rata: ${regulerPsb.length ? Math.round(regCable / regulerPsb.length) : 0} M/PSB`);
-
-      setTextById('matPsbHotspotCount', `${fmtNum(hotspotPsb.length)} Tiket`);
-      setTextById('matPsbHotspotCable', `${fmtNum(hotCable)} M`);
-      setTextById('matPsbHotspotAvg', `Rata-rata: ${hotspotPsb.length ? Math.round(hotCable / hotspotPsb.length) : 0} M/Hotspot`);
-
-      setTextById('matMaintCount', `${fmtNum(gangguanList.length)} Tiket`);
-      setTextById('matMaintCable', `${fmtNum(maintCable)} M`);
-      setTextById('matMaintAvg', `Rata-rata: ${gangguanList.length ? Math.round(maintCable / gangguanList.length) : 0} M/gangguan`);
-
-      const cutoff30d = nowMs - 30 * 86400000;
-      const cable30d = rawTickets
-        .filter(t => t.dtLapor && t.dtLapor.getTime() >= cutoff30d)
-        .reduce((s, t) => s + t.material_kabel_dc, 0);
-      const rolls30d = Math.max(1, Math.ceil(cable30d / 1000));
-      setTextById('matRunRate30d', `${fmtNum(cable30d)} M`);
-      setTextById('matHasbel30d', `${rolls30d} Roll`);
-      setTextById('stockForecastBadge', `Estimasi Kebutuhan 30 Hari: ${rolls30d} Roll Hasbel`);
-
-      // Audit counts
-      const psbZero = psbList.filter(t => t.status === 'SELESAI' && t.material_kabel_dc === 0);
-      const outliers = filteredTickets.filter(t => t.material_kabel_dc > 300);
-      const incomplete = filteredTickets.filter(t => !t.dtLapor || t.area === 'AREA BELUM DIISI' || !t.root_cause);
-      const custCounts = {};
-      gangguanList.forEach(t => {
-        const k = t.nama_pelanggan;
-        if (k && k !== 'TANPA NAMA') custCounts[k] = (custCounts[k] || 0) + 1;
-      });
-      const repeatNames = new Set(Object.keys(custCounts).filter(k => custCounts[k] >= 2));
-      const repeats = gangguanList.filter(t => repeatNames.has(t.nama_pelanggan));
-
-      setTextById('auditPsbZeroCount', fmtNum(psbZero.length));
-      setTextById('auditCableOutlierCount', fmtNum(outliers.length));
-      setTextById('auditIncompleteCount', fmtNum(incomplete.length));
-      setTextById('auditRepeatCount', fmtNum(repeatNames.size));
-
-      const healthScore = total ? Math.max(0, Math.round(100 - ((psbZero.length + outliers.length + incomplete.length) / total) * 100)) : 100;
-      setTextById('dataHealthScoreBadge', `Skor Kesehatan Data: ${healthScore}%`);
-
-      // Aging table
-      setTextById('badgeOverdueTotal', `${fmtNum(agingList.length)} Overdue`);
-      const agingTbody = document.getElementById('agingTicketsTbody');
-      if (agingTbody) {
-        agingTbody.innerHTML = agingList.slice(0, 10).map(t => {
-          const hrs = Math.round((nowMs - t.dtLapor.getTime()) / 3600000);
-          return `
-            <tr>
-              <td class="p-2 font-mono font-bold text-rose-700">${escapeHtml(t.id_tiket)}</td>
-              <td class="p-2"><div class="font-bold">${escapeHtml(t.nama_pelanggan)}</div><div class="text-[10px] text-slate-500">${escapeHtml(t.area)}</div></td>
-              <td class="p-2 font-extrabold text-rose-600">${hrs} Jam</td>
-              <td class="p-2 text-[11px]">${escapeHtml(t.penugasan_kepada || '-')}</td>
-              <td class="p-2 text-right"><button type="button" onclick="openEditModal('${escapeHtml(t.id_tiket)}')" class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">Tindak</button></td>
-            </tr>
-          `;
-        }).join('') || `<tr><td colspan="5" class="p-4 text-center text-slate-400">Tidak ada tiket overdue &gt; 24 jam.</td></tr>`;
-      }
-
-      // Monthly trend & growth table
-      const monthlyMap = {};
-      filteredTickets.forEach(t => {
-        if (!t.dtLapor) return;
-        const ym = `${t.dtLapor.getFullYear()}-${String(t.dtLapor.getMonth() + 1).padStart(2, '0')}`;
-        if (!monthlyMap[ym]) monthlyMap[ym] = { psb: 0, gangguan: 0, dismantle: 0, psbCable: 0 };
-        if (t.jenis === 'PSB') {
-          monthlyMap[ym].psb++;
-          monthlyMap[ym].psbCable += t.material_kabel_dc;
-        } else if (t.jenis === 'DISMANTLE') {
-          monthlyMap[ym].dismantle++;
-        } else {
-          monthlyMap[ym].gangguan++;
-        }
-      });
-      const sortedMonths = Object.keys(monthlyMap).sort();
-
-      const psbGrowthTbody = document.getElementById('psbGrowthTbody');
-      if (psbGrowthTbody) {
-        psbGrowthTbody.innerHTML = [...sortedMonths].reverse().slice(0, 12).map(ym => {
-          const m = monthlyMap[ym];
-          const net = m.psb - m.dismantle;
-          const [y, mo] = ym.split('-');
-          return `
-            <tr>
-              <td class="p-2 font-bold">${BULAN_ID[Number(mo) - 1]} ${y}</td>
-              <td class="p-2 text-right font-bold text-emerald-700">${m.psb}</td>
-              <td class="p-2 text-right text-rose-700">${m.dismantle}</td>
-              <td class="p-2 text-right font-extrabold ${net >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${net >= 0 ? '+' : ''}${net}</td>
-              <td class="p-2 text-right font-mono">${fmtNum(m.psbCable)} M</td>
-            </tr>
-          `;
-        }).join('') || `<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada data bulanan.</td></tr>`;
-      }
-
-      renderExecutiveCharts(sortedMonths, monthlyMap, filteredTickets);
-    }
-
-    function renderExecutiveCharts(sortedMonths, monthlyMap, tickets) {
-      if (!window.Chart) return;
-      const ctxMonthly = document.getElementById('chartMonthlyTrend');
-      if (ctxMonthly) {
-        if (chartMonthlyInstance) chartMonthlyInstance.destroy();
-        chartMonthlyInstance = new Chart(ctxMonthly, {
-          type: 'bar',
-          data: {
-            labels: sortedMonths.map(ym => {
-              const [y, m] = ym.split('-');
-              return `${BULAN_ID[Number(m) - 1]} ${y}`;
-            }),
-            datasets: [
-              { label: 'Gangguan', data: sortedMonths.map(ym => monthlyMap[ym].gangguan), backgroundColor: '#f43f5e', borderRadius: 6 },
-              { label: 'PSB Baru', data: sortedMonths.map(ym => monthlyMap[ym].psb), backgroundColor: '#10b981', borderRadius: 6 },
-              { label: 'Dismantle', data: sortedMonths.map(ym => monthlyMap[ym].dismantle), backgroundColor: '#8b5cf6', borderRadius: 6 }
-            ]
-          },
-          options: { responsive: true, maintainAspectRatio: false }
-        });
-      }
-
-      const ctxRc = document.getElementById('chartRootCause');
-      if (ctxRc) {
-        const rcCounts = {};
-        tickets.forEach(t => {
-          const k = t.root_cause || 'BELUM DIISI';
-          rcCounts[k] = (rcCounts[k] || 0) + 1;
-        });
-        const topRc = Object.entries(rcCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
-        if (chartRootCauseInstance) chartRootCauseInstance.destroy();
-        chartRootCauseInstance = new Chart(ctxRc, {
-          type: 'doughnut',
-          data: {
-            labels: topRc.map(x => x[0]),
-            datasets: [{
-              data: topRc.map(x => x[1]),
-              backgroundColor: ['#6366f1', '#10b981', '#f43f5e', '#f59e0b', '#06b6d4', '#8b5cf6']
-            }]
-          },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
-        });
-      }
-    }
-
-    // ==================== INITIALIZATION & EVENT BINDINGS ====================
-    function initExecutiveDashboard() {
-      const on = (id, evt, fn) => {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener(evt, fn);
-      };
-
-      on('btnThemeToggle', 'click', toggleNebulaTheme);
-      on('btnLoginThemeToggle', 'click', toggleNebulaTheme);
-
-      on('loginRoleBtnTeknisi', 'click', () => {
+      btnRoleTek?.addEventListener('click', () => {
         selectedLoginRole = 'TEKNISI';
-        document.getElementById('loginTeknisiSelectGroup')?.classList.remove('hidden');
-        setTextById('loginPinLabel', 'PIN Akses Teknisi *');
-        const hintEl = document.getElementById('loginPinHint');
-        if (hintEl) hintEl.innerHTML = 'Default PIN teknisi baru: <span class="font-mono font-bold text-cyan-300">1111</span> (dapat diubah Admin di Master Data).';
-        document.getElementById('loginRoleBtnTeknisi').className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md transition';
-        document.getElementById('loginRoleBtnAdmin').className = 'py-2.5 px-3 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition';
+        tekGroup?.classList.remove('hidden');
+        if (pinLabel) pinLabel.textContent = 'PIN Akses Teknisi *';
+        if (pinHint) pinHint.innerHTML = 'Default PIN teknisi baru: <span class="font-mono font-bold text-cyan-300">1111</span> (dapat diubah Admin di Master Data).';
+        btnRoleTek.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md transition';
+        if (btnRoleAdm) btnRoleAdm.className = 'py-2.5 px-3 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition';
       });
 
-      on('loginRoleBtnAdmin', 'click', () => {
+      btnRoleAdm?.addEventListener('click', () => {
         selectedLoginRole = 'ADMIN';
-        document.getElementById('loginTeknisiSelectGroup')?.classList.add('hidden');
-        setTextById('loginPinLabel', 'PIN Akses Admin / NOC *');
-        const hintEl = document.getElementById('loginPinHint');
-        if (hintEl) hintEl.innerHTML = 'Default PIN Admin / NOC: <span class="font-mono font-bold text-cyan-300">1234</span>';
-        document.getElementById('loginRoleBtnAdmin').className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md transition';
-        document.getElementById('loginRoleBtnTeknisi').className = 'py-2.5 px-3 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition';
+        tekGroup?.classList.add('hidden');
+        if (pinLabel) pinLabel.textContent = 'PIN Akses Admin / NOC *';
+        if (pinHint) pinHint.innerHTML = 'PIN default Admin / NOC: <span class="font-mono font-bold text-cyan-300">1234</span>';
+        btnRoleAdm.className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md transition';
+        if (btnRoleTek) btnRoleTek.className = 'py-2.5 px-3 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition';
       });
 
-      on('multiUserLoginForm', 'submit', (e) => {
+      document.getElementById('multiUserLoginForm')?.addEventListener('submit', (e) => {
         e.preventDefault();
-        const pinInput = String(document.getElementById('loginPinInput')?.value || '').trim();
+        const pin = String(document.getElementById('loginPinInput')?.value || '').trim();
         if (selectedLoginRole === 'ADMIN') {
-          const validAdminPins = [
-            String(APP_CONFIG.ADMIN_LOGIN_PIN || '1234').trim(),
-            String(APP_CONFIG.ADMIN_PIN || '').trim()
-          ].filter(Boolean);
-          if (!validAdminPins.includes(pinInput)) {
-            showToast('❌ PIN Admin salah! (Default: 1234)', 'error');
+          if (pin !== String(APP_CONFIG.ADMIN_LOGIN_PIN || '1234')) {
+            showToast('❌ PIN Admin / NOC salah (default: 1234).', 'error');
             return;
           }
           saveSession({ role: 'ADMIN', name: 'ADMIN NOC' });
         } else {
           const tekName = String(document.getElementById('loginTeknisiNameSelect')?.value || '').trim().toUpperCase();
           const tekObj = loadMasterTeknisiList().find(t => t.nama === tekName);
-          const expectedPin = String(tekObj?.pin || APP_CONFIG.DEFAULT_TEKNISI_PIN || '1111');
-          if (pinInput !== expectedPin) {
-            showToast('❌ PIN Teknisi salah!', 'error');
+          const expectedPin = String(tekObj?.pin || APP_CONFIG.DEFAULT_TEKNISI_PIN || '1111').trim();
+          if (pin !== expectedPin) {
+            showToast(`❌ PIN untuk ${tekName} salah.`, 'error');
             return;
           }
           saveSession({ role: 'TEKNISI', name: tekName });
@@ -3972,27 +4396,31 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
         applyUserRolePermissions();
       });
 
-      on('btnSwitchUserLogout', 'click', openMultiUserLoginModal);
-      on('btnSyncNow', 'click', () => reconcileSupabaseAndSheet(true));
-      on('btnExportSheet', 'click', exportTicketsToCsvSheet);
-      on('btnOpenCreateTicket', 'click', openCreateModal);
+      document.getElementById('btnSwitchUserLogout')?.addEventListener('click', openMultiUserLoginModal);
 
-      on('tabBtnOverview', 'click', () => switchMainView('overview'));
-      on('tabBtnOperational', 'click', () => switchMainView('operational'));
-      on('tabBtnCustomers', 'click', () => switchMainView('customers'));
-      on('tabBtnMasterData', 'click', () => switchMainView('master'));
-      on('btnBackToOverview', 'click', () => switchMainView('overview'));
-      on('btnBackFromCustomers', 'click', () => switchMainView('overview'));
-      on('btnBackFromMasterToOverview', 'click', () => switchMainView('overview'));
+      // Navigation Tabs
+      document.getElementById('tabBtnOverview')?.addEventListener('click', () => switchMainView('overview'));
+      document.getElementById('tabBtnOperational')?.addEventListener('click', () => switchMainView('operational'));
+      document.getElementById('tabBtnCustomers')?.addEventListener('click', () => switchMainView('customers'));
+      document.getElementById('tabBtnMasterData')?.addEventListener('click', () => switchMainView('master'));
+      document.getElementById('btnBackToOverview')?.addEventListener('click', () => switchMainView('overview'));
+      document.getElementById('btnBackFromCustomers')?.addEventListener('click', () => switchMainView('overview'));
+      document.getElementById('btnBackFromMasterToOverview')?.addEventListener('click', () => switchMainView('overview'));
 
+      // Header Actions
+      document.getElementById('btnSyncNow')?.addEventListener('click', () => reconcileSupabaseAndSheet(true));
+      document.getElementById('btnExportSheet')?.addEventListener('click', exportTicketsToCsv);
+      document.getElementById('btnOpenCreateTicket')?.addEventListener('click', () => openCreateTicketModal());
+      document.getElementById('connectionStatusPill')?.addEventListener('click', () => showToast(lastConnectionDiagnostic, 'info'));
+
+      // Global Filters
       ['filterPeriode', 'filterArea', 'filterTeknisi', 'filterJenis'].forEach(id => {
-        on(id, 'change', () => {
+        document.getElementById(id)?.addEventListener('change', () => {
           currentPage = 1;
           applyFiltersAndRenderAll();
         });
       });
-
-      on('btnResetFilters', 'click', () => {
+      document.getElementById('btnResetFilters')?.addEventListener('click', () => {
         ['filterPeriode', 'filterArea', 'filterTeknisi', 'filterJenis'].forEach(id => {
           const el = document.getElementById(id);
           if (el) el.value = 'ALL';
@@ -4001,50 +4429,111 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
         applyFiltersAndRenderAll();
       });
 
-      on('searchTicketInput', 'input', () => {
+      // Operational View Controls
+      document.getElementById('btnViewModeCard')?.addEventListener('click', () => {
+        ticketViewMode = 'card';
+        renderOperationalTicketsView();
+      });
+      document.getElementById('btnViewModeList')?.addEventListener('click', () => {
+        ticketViewMode = 'list';
+        renderOperationalTicketsView();
+      });
+      document.getElementById('searchTicketInput')?.addEventListener('input', () => {
         clearTimeout(searchFilterDebounceTimer);
         searchFilterDebounceTimer = setTimeout(() => {
           currentPage = 1;
-          renderOperationalTicketsTable();
-        }, 180);
+          renderOperationalTicketsView();
+        }, 200);
       });
-      on('filterTableStatus', 'change', () => {
+      document.getElementById('filterTableStatus')?.addEventListener('change', () => {
         currentPage = 1;
-        renderOperationalTicketsTable();
+        renderOperationalTicketsView();
       });
-      on('btnPrevPage', 'click', () => { currentPage--; renderOperationalTicketsTable(); });
-      on('btnNextPage', 'click', () => { currentPage++; renderOperationalTicketsTable(); });
+      document.getElementById('btnPrevPage')?.addEventListener('click', () => goToTicketPage(currentPage - 1));
+      document.getElementById('btnNextPage')?.addEventListener('click', () => goToTicketPage(currentPage + 1));
 
-      on('btnViewModeCard', 'click', () => {
-        ticketViewMode = 'card';
-        renderOperationalTicketsTable();
+      // Audit Cards
+      const auditBindings = [
+        ['cardAuditPsbZeroCable', 'PSB_ZERO'],
+        ['cardAuditCableOutlier', 'OUTLIER'],
+        ['cardAuditInvalidDate', 'INCOMPLETE'],
+        ['cardAuditRepeatOffender', 'REPEAT']
+      ];
+      auditBindings.forEach(([btnId, bucketKey]) => {
+        document.getElementById(btnId)?.addEventListener('click', () => {
+          const bucket = window.__auditBuckets?.[bucketKey];
+          const panel = document.getElementById('anomalyDetailPanel');
+          const tbody = document.getElementById('anomalyDetailTbody');
+          if (!bucket || !panel || !tbody) return;
+          setTextById('anomalyDetailTitle', `${bucket.title} (${bucket.items.length} tiket)`);
+          tbody.innerHTML = bucket.items.length
+            ? bucket.items.map(t => `
+                <tr>
+                  <td class="p-2 font-mono font-bold">${escapeHtml(t.id_tiket)}</td>
+                  <td class="p-2 font-bold">${escapeHtml(t.nama_pelanggan)}</td>
+                  <td class="p-2">${escapeHtml(t.area)}</td>
+                  <td class="p-2">${t.dtLapor ? formatDisplayDateTime(t.dtLapor) : '-'}</td>
+                  <td class="p-2 text-amber-800">${escapeHtml(t.root_cause || 'Perlu dilengkapi')}</td>
+                  <td class="p-2">${escapeHtml(t.penugasan_kepada || '-')}</td>
+                  <td class="p-2 text-right"><button type="button" onclick="openEditModal('${escapeHtml(t.id_tiket)}')" class="px-2 py-0.5 rounded bg-indigo-600 text-white font-bold text-[10px]">Perbaiki</button></td>
+                </tr>
+              `).join('')
+            : `<tr><td colspan="7" class="p-4 text-center text-slate-400">Tidak ditemukan anomali pada kategori ini.</td></tr>`;
+          panel.classList.remove('hidden');
+        });
       });
-      on('btnViewModeList', 'click', () => {
-        ticketViewMode = 'list';
-        renderOperationalTicketsTable();
+      document.getElementById('btnCloseAnomalyPanel')?.addEventListener('click', () => {
+        document.getElementById('anomalyDetailPanel')?.classList.add('hidden');
       });
 
-      // Customer modal & filters
-      on('btnOpenCustomerModal', 'click', () => openCustomerModal(''));
-      on('btnCloseCustomerModal', 'click', () => document.getElementById('customerFormModal')?.classList.add('hidden'));
-      on('btnCancelCustomerModal', 'click', () => document.getElementById('customerFormModal')?.classList.add('hidden'));
-      on('searchCustomerInput', 'input', () => {
+      // Customers View & Modal
+      document.getElementById('btnOpenCustomerModal')?.addEventListener('click', () => openCustomerModal(''));
+      document.getElementById('btnCloseCustomerModal')?.addEventListener('click', () => document.getElementById('customerFormModal')?.classList.add('hidden'));
+      document.getElementById('btnCancelCustomerModal')?.addEventListener('click', () => document.getElementById('customerFormModal')?.classList.add('hidden'));
+      document.getElementById('searchCustomerInput')?.addEventListener('input', () => {
         clearTimeout(customerSearchDebounceTimer);
         customerSearchDebounceTimer = setTimeout(() => {
           customerCurrentPage = 1;
           renderCustomersDatabaseView();
-        }, 180);
+        }, 200);
       });
-      on('filterCustomerCompleteness', 'change', () => {
+      document.getElementById('filterCustomerCompleteness')?.addEventListener('change', () => {
         customerCurrentPage = 1;
         renderCustomersDatabaseView();
       });
-      on('btnCustPrevPage', 'click', () => { customerCurrentPage--; renderCustomersDatabaseView(); });
-      on('btnCustNextPage', 'click', () => { customerCurrentPage++; renderCustomersDatabaseView(); });
+      document.getElementById('btnCustPrevPage')?.addEventListener('click', () => {
+        customerCurrentPage--;
+        renderCustomersDatabaseView();
+      });
+      document.getElementById('btnCustNextPage')?.addEventListener('click', () => {
+        customerCurrentPage++;
+        renderCustomersDatabaseView();
+      });
 
-      on('customerForm', 'submit', async (e) => {
+      document.getElementById('btnGrabCurrentGps')?.addEventListener('click', () => {
+        if (!navigator.geolocation) {
+          showToast('⚠️ Browser tidak mendukung GPS.', 'warning');
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            const val = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+            document.getElementById('custTikor').value = val;
+            showToast(`📍 Koordinat GPS diambil: ${val}`, 'success');
+          },
+          err => showToast(`⚠️ Gagal ambil GPS: ${err.message}`, 'warning')
+        );
+      });
+
+      document.getElementById('btnPreviewCustomerMap')?.addEventListener('click', () => {
+        const url = buildGoogleMapsUrl(document.getElementById('custTikor')?.value, document.getElementById('custAlamat')?.value);
+        if (url) window.open(url, '_blank', 'noopener');
+        else showToast('⚠️ Isi tikor atau alamat terlebih dahulu.', 'warning');
+      });
+
+      document.getElementById('customerForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const origId = document.getElementById('custEditOriginalId')?.value || '';
+        const origId = document.getElementById('custEditOriginalId')?.value;
         const rec = normalizeCustomerRecord({
           id_pelanggan: document.getElementById('custIdPelanggan')?.value,
           nama_pelanggan: document.getElementById('custNamaPelanggan')?.value,
@@ -4056,8 +4545,7 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
           tikor: document.getElementById('custTikor')?.value
         });
         customersList = customersList.filter(c => c.id_pelanggan !== origId && c.id_pelanggan !== rec.id_pelanggan);
-        customersList.push(rec);
-        customersList.sort((a, b) => a.nama_pelanggan.localeCompare(b.nama_pelanggan));
+        customersList.unshift(rec);
         saveLocalCustomersCache(customersList);
         setTextById('badgeCustomersTotalCount', fmtNum(customersList.length));
         renderCustomersDatabaseView();
@@ -4066,219 +4554,155 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
         upsertCustomerToSupabase(rec).catch(() => {});
       });
 
-      on('btnDeleteCustomerRecord', 'click', async () => {
-        const origId = document.getElementById('custEditOriginalId')?.value || '';
-        if (!origId) return;
-        customersList = customersList.filter(c => c.id_pelanggan !== origId);
+      document.getElementById('btnDeleteCustomerRecord')?.addEventListener('click', async () => {
+        const idPel = document.getElementById('custEditOriginalId')?.value;
+        if (!idPel) return;
+        customersList = customersList.filter(c => c.id_pelanggan !== idPel);
         saveLocalCustomersCache(customersList);
         setTextById('badgeCustomersTotalCount', fmtNum(customersList.length));
         renderCustomersDatabaseView();
         document.getElementById('customerFormModal')?.classList.add('hidden');
-        showToast(`🗑️ Data pelanggan ${origId} dihapus.`, 'info');
-        deleteCustomerFromSupabase(origId).catch(() => {});
+        showToast(`🗑️ Pelanggan ${idPel} dihapus.`, 'info');
+        deleteCustomerFromSupabase(idPel).catch(() => {});
       });
 
-      on('btnGrabCurrentGps', 'click', () => {
-        if (!navigator.geolocation) {
-          showToast('Browser tidak mendukung GPS.', 'warning');
-          return;
-        }
-        navigator.geolocation.getCurrentPosition(
-          pos => {
-            const val = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
-            document.getElementById('custTikor').value = val;
-            showToast(`📍 Koordinat GPS berhasil diambil: ${val}`, 'success');
-          },
-          () => showToast('⚠️ Gagal mengakses lokasi GPS perangkat.', 'warning')
-        );
+      // Create Ticket Modal Wiring
+      document.getElementById('btnCloseCreateModal')?.addEventListener('click', () => document.getElementById('createTicketModal')?.classList.add('hidden'));
+      document.getElementById('btnCancelCreateModal')?.addEventListener('click', () => document.getElementById('createTicketModal')?.classList.add('hidden'));
+      document.getElementById('createJenisTiket')?.addEventListener('change', (e) => {
+        const j = e.target.value;
+        syncIndicatorDropdownForJenis('create', j, '');
+        syncHotspotVisibility('create', j, '');
       });
-
-      on('btnPreviewCustomerMap', 'click', () => {
-        const url = buildGoogleMapsUrl(
-          document.getElementById('custTikor')?.value,
-          document.getElementById('custAlamat')?.value
-        );
-        if (url) window.open(url, '_blank', 'noopener');
-        else showToast('Isi Tikor atau Alamat terlebih dahulu.', 'warning');
-      });
-
-      // Create & Edit modal bindings
-      on('btnCloseCreateModal', 'click', () => document.getElementById('createTicketModal')?.classList.add('hidden'));
-      on('btnCancelCreateModal', 'click', () => document.getElementById('createTicketModal')?.classList.add('hidden'));
-      on('createTicketForm', 'submit', submitCreateTicket);
-      on('createJenisTiket', 'change', (e) => {
-        syncIndicatorDropdownForJenis('create', e.target.value);
-        syncHotspotVisibility('create', e.target.value);
-      });
-      on('createCustomerLookupSelect', 'change', (e) => {
+      document.getElementById('createCustomerLookupSelect')?.addEventListener('change', (e) => {
         const cust = customersList.find(c => c.id_pelanggan === e.target.value);
         if (!cust) return;
         document.getElementById('createNamaPelanggan').value = cust.nama_pelanggan;
         document.getElementById('createIdPelanggan').value = cust.id_pelanggan;
         const masters = getMasterListsFromTickets();
-        if (cust.area && cust.area !== 'AREA BELUM DIISI') {
-          populateMasterDropdown('createAreaSelect', 'createAreaCustom', masters.areas, cust.area);
-        }
+        if (cust.area) populateMasterDropdown('createAreaSelect', 'createAreaCustom', masters.areas, cust.area);
       });
+      document.getElementById('createTicketForm')?.addEventListener('submit', handleCreateTicketSubmit);
 
-      on('btnCloseEditModal', 'click', () => document.getElementById('editTicketModal')?.classList.add('hidden'));
-      on('btnCancelEditModal', 'click', () => document.getElementById('editTicketModal')?.classList.add('hidden'));
-      on('editTicketForm', 'submit', submitEditTicket);
-      on('btnDeleteTicket', 'click', deleteCurrentEditingTicket);
-
-      on('editJenisTiket', 'change', (e) => {
+      // Edit Ticket Modal Wiring
+      document.getElementById('btnCloseEditModal')?.addEventListener('click', () => document.getElementById('editTicketModal')?.classList.add('hidden'));
+      document.getElementById('btnCancelEditModal')?.addEventListener('click', () => document.getElementById('editTicketModal')?.classList.add('hidden'));
+      document.getElementById('btnDeleteTicket')?.addEventListener('click', deleteCurrentEditingTicket);
+      document.getElementById('editTicketForm')?.addEventListener('submit', handleEditTicketSubmit);
+      document.getElementById('editJenisTiket')?.addEventListener('change', (e) => {
         const j = e.target.value;
-        syncIndicatorDropdownForJenis('edit', j);
-        syncHotspotVisibility('edit', j);
+        syncIndicatorDropdownForJenis('edit', j, '');
+        syncHotspotVisibility('edit', j, '');
         refreshEditResolutionResumePreview();
       });
-      on('editStatus', 'change', (e) => {
-        const selesaiEl = document.getElementById('editTanggalSelesai');
-        if (e.target.value === 'SELESAI' && selesaiEl && !selesaiEl.value) {
-          selesaiEl.value = toDatetimeLocalString(new Date());
-        }
-        refreshEditResolutionResumePreview();
+      ['editStatus', 'editKabel', 'editKeterangan', 'editWaktuLapor', 'editTanggalSelesai'].forEach(id => {
+        document.getElementById(id)?.addEventListener('input', refreshEditResolutionResumePreview);
+        document.getElementById(id)?.addEventListener('change', refreshEditResolutionResumePreview);
       });
-      ['editWaktuLapor', 'editTanggalSelesai', 'editTeknisiSelect', 'editTeknisiCustom', 'editAreaSelect', 'editAreaCustom', 'editRootCauseSelect', 'editRootCauseCustom', 'editHotspotSelect', 'editHotspotCustom'].forEach(id => {
-        on(id, 'change', refreshEditResolutionResumePreview);
-        on(id, 'input', refreshEditResolutionResumePreview);
-      });
-      on('editKabel', 'input', refreshEditResolutionResumePreview);
-      on('editKeterangan', 'input', refreshEditResolutionResumePreview);
 
-      on('btnCopyResolutionResume', 'click', async () => {
-        const text = document.getElementById('editResolutionResumeText')?.value || buildResolutionResumeText();
+      document.getElementById('btnCopyResolutionResume')?.addEventListener('click', async () => {
+        const text = document.getElementById('editResolutionResumeText')?.value || '';
         if (!text) return;
         try {
           await navigator.clipboard.writeText(text);
-          showToast('📋 Template resume laporan berhasil disalin ke clipboard!', 'success');
+          showToast('📋 Resume laporan berhasil disalin ke clipboard!', 'success');
         } catch (_) {
-          const box = document.getElementById('editResolutionResumeText');
-          if (box) {
-            box.select();
-            document.execCommand('copy');
-            showToast('📋 Template resume laporan berhasil disalin!', 'success');
-          }
+          showToast('⚠️ Gagal menyalin otomatis, silakan salin manual dari kotak teks.', 'warning');
         }
       });
 
-      on('btnSendCustomerResumeWa', 'click', async () => {
+      document.getElementById('btnSendCustomerResumeWa')?.addEventListener('click', async () => {
         if (!editingTicket) return;
-        const text = document.getElementById('editResolutionResumeText')?.value || buildResolutionResumeText();
         const cust = findCustomerForTicket(editingTicket);
-        const rawPhone = cust?.pic_phone || '';
-        const phone = normalizeIndoPhone(rawPhone);
-        if (!phone) {
-          showToast('⚠️ Nomor HP/WA pelanggan belum terdata. Lengkapi di Database Pelanggan atau salin resume manual.', 'warning');
+        const text = document.getElementById('editResolutionResumeText')?.value || '';
+        if (!cust?.pic_phone) {
+          showToast('⚠️ Nomor WhatsApp pelanggan belum terdaftar di Database Pelanggan.', 'warning');
           return;
         }
-        const res = await sendWaBlastMessage(phone, text, false);
-        if (res.ok) {
-          showToast(`📲 Resume laporan terkirim ke WA Pelanggan (+${res.phone})!`, 'success');
-        } else {
-          showToast(`❌ Gagal kirim ke WA Pelanggan: ${res.reason}`, 'error');
-        }
+        const res = await sendWaBlastMessage(cust.pic_phone, text);
+        if (res.ok) showToast(`💬 Resume laporan terkirim ke WA pelanggan (+${res.phone})!`, 'success');
+        else showToast(`⚠️ Gagal kirim WA pelanggan: ${res.reason}`, 'warning');
       });
 
-      on('formAddOrUpdateTeknisi', 'submit', (e) => {
+      // Master Data & WA Blast Forms
+      document.getElementById('formAddOrUpdateTeknisi')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const nama = String(document.getElementById('inputMasterTekNama')?.value || '').trim().toUpperCase();
         const phone = normalizeIndoPhone(document.getElementById('inputMasterTekPhone')?.value || '');
-        const pin = String(document.getElementById('inputMasterTekPin')?.value || '').trim() || String(APP_CONFIG.DEFAULT_TEKNISI_PIN || '1111');
+        const pin = String(document.getElementById('inputMasterTekPin')?.value || '1111').trim() || '1111';
         if (!nama) return;
 
-        const deletedSet = getDeletedTeknisiSet();
-        if (deletedSet.has(nama)) {
-          deletedSet.delete(nama);
-          saveDeletedTeknisiSet(deletedSet);
+        const delSet = getDeletedTeknisiSet();
+        if (delSet.has(nama)) {
+          delSet.delete(nama);
+          saveDeletedTeknisiSet(delSet);
         }
 
-        const list = loadMasterTeknisiList();
-        const idx = list.findIndex(t => t.nama === nama);
-        if (idx !== -1) {
-          list[idx].phone = phone;
-          list[idx].pin = pin;
-        } else {
-          list.push({ nama, phone, pin });
-        }
+        const list = loadMasterTeknisiList().filter(t => t.nama !== nama);
+        const tekObj = { nama, phone, pin };
+        list.push(tekObj);
+        list.sort((a, b) => a.nama.localeCompare(b.nama));
         saveMasterTeknisiList(list);
-
-        document.getElementById('formAddOrUpdateTeknisi')?.reset();
+        e.target.reset();
         refreshAllTeknisiReferences();
-        showToast(`✅ Data teknisi ${nama} berhasil disimpan!`, 'success');
+        showToast(`✅ Data teknisi ${nama} disimpan!`, 'success');
+
+        upsertTeknisiToSupabase(tekObj).catch(() => {});
+        if (isGasConfigured()) callGasJsonp('UPSERT_TEKNISI', tekObj).catch(() => {});
       });
 
-      on('formWaBlastConfig', 'submit', (e) => {
+      document.getElementById('formWaBlastConfig')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const cfg = {
           enabled: Boolean(document.getElementById('cfgWaEnabled')?.checked),
-          provider: String(document.getElementById('cfgWaProvider')?.value || 'STARSENDER'),
+          provider: document.getElementById('cfgWaProvider')?.value || 'STARSENDER',
           endpointUrl: String(document.getElementById('cfgWaEndpoint')?.value || '').trim(),
           apiKey: String(document.getElementById('cfgWaApiKey')?.value || '').trim(),
           deviceKey: String(document.getElementById('cfgWaDeviceKey')?.value || '').trim(),
-          template: String(document.getElementById('cfgWaTemplate')?.value || APP_CONFIG.WA_BLAST_DEFAULT.template)
+          template: String(document.getElementById('cfgWaTemplate')?.value || '').trim()
         };
-        saveWaBlastConfig(cfg);
-        showToast('✅ Konfigurasi WA Blast berhasil disimpan!', 'success');
+        await saveWaBlastConfigToCentral(cfg);
+        showToast('💾 Konfigurasi WA Blast tersimpan terpusat!', 'success');
       });
 
-      on('btnTestWaBlast', 'click', async () => {
-        const testPhone = String(document.getElementById('testWaPhoneInput')?.value || '').trim();
+      document.getElementById('btnTestWaBlast')?.addEventListener('click', async () => {
+        const testPhone = document.getElementById('testWaPhoneInput')?.value;
         if (!testPhone) {
-          showToast('Masukkan nomor WA tujuan uji coba terlebih dahulu.', 'warning');
+          showToast('⚠️ Masukkan nomor WA uji coba terlebih dahulu.', 'warning');
           return;
         }
-        const msg = '✅ *TES KONEKSI WA BLAST - RAJASA NETWORK*\nIntegrasi notifikasi penugasan tiket teknisi berhasil terhubung.';
-        const res = await sendWaBlastMessage(testPhone, msg, false);
-        if (res.ok) {
-          const info = res.detail ? ` — ${String(res.detail).slice(0, 80)}` : '';
-          showToast(`📲 Pesan uji coba dikirim ke +${res.phone} (${res.mode})${info}`, 'success');
-        } else {
-          showToast(`❌ Gagal uji kirim WA: ${res.reason}`, 'error');
-        }
+        const res = await sendWaBlastMessage(testPhone, '✅ Uji coba koneksi WA Blast Rajasa Network berhasil!');
+        if (res.ok) showToast(`📲 Pesan uji coba terkirim ke +${res.phone} (${res.mode})!`, 'success');
+        else showToast(`❌ Uji coba WA gagal: ${res.reason}`, 'error');
       });
 
-      on('masterCategoryGroupSelect', 'change', renderMasterCategoryItemsGrid);
-
-      on('formAddMasterCategoryItem', 'submit', (e) => {
+      document.getElementById('masterCategoryGroupSelect')?.addEventListener('change', renderMasterCategoryItemsGrid);
+      document.getElementById('formAddMasterCategoryItem')?.addEventListener('submit', (e) => {
         e.preventDefault();
         const group = document.getElementById('masterCategoryGroupSelect')?.value || 'GANGGUAN';
         const val = String(document.getElementById('inputNewMasterCategoryItem')?.value || '').trim().toUpperCase();
         if (!val) return;
         const cats = loadMasterCategories();
-        if (!Array.isArray(cats[group])) cats[group] = [];
-        if (!cats[group].includes(val)) {
-          cats[group].push(val);
-          saveMasterCategories(cats);
-        }
-        const inp = document.getElementById('inputNewMasterCategoryItem');
-        if (inp) inp.value = '';
+        if (!cats[group].includes(val)) cats[group].push(val);
+        saveMasterCategories(cats);
+        e.target.reset();
         renderMasterCategoryItemsGrid();
-        showToast(`✅ "${val}" ditambahkan ke master ${group}.`, 'success');
+        showToast(`✅ Kategori "${val}" ditambahkan.`, 'success');
       });
 
-      let savedTheme = 'dark';
-      try { savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'dark'; } catch (_) {}
-      applyNebulaTheme(savedTheme);
-
-      currentSession = loadSavedSession();
+      // Boot Session & Initial Sync
       populateLoginTeknisiDropdown();
-      mergeCustomersFromTicketsAndDb([]);
-      if (currentSession) {
+      const savedSession = loadSavedSession();
+      if (savedSession) {
+        currentSession = savedSession;
+        document.getElementById('multiUserLoginModal')?.classList.add('hidden');
         applyUserRolePermissions();
       } else {
         openMultiUserLoginModal();
       }
 
       reconcileSupabaseAndSheet(false);
-      startScheduledTimers();
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', initExecutiveDashboard);
-    } else {
-      initExecutiveDashboard();
-    }
+    });
   </script>
 </body>
 </html>
