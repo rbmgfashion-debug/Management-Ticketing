@@ -20,6 +20,7 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
 
       // 2. KONFIGURASI GOOGLE APPS SCRIPT (/exec) UNTUK SINKRONISASI & BACKUP SHEET
       GAS_WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxrYG60JMj2Nkq40YReWelc5j25m4qhTonLi3ILVNH-hsiHtoxYLg28O0_S01qU0Ano/exec',
+
       // 3. PIN LOGIN MULTI-USER (Admin NOC & PIN Default Teknisi)
       ADMIN_LOGIN_PIN: '1234',
       DEFAULT_TEKNISI_PIN: '1111',
@@ -87,32 +88,14 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
         'DISMANTLE - CABUT PERANGKAT ONT',
         'DISMANTLE - TUNGGAKAN PEMBAYARAN'
       ],
-    async function fetchCustomersFromSupabase() {
-      if (!isSupabaseConfigured()) return [];
-      const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
-      const table = APP_CONFIG.SUPABASE_CUSTOMERS_TABLE || 'customers';
-      const cols = 'id_pelanggan,nama_pelanggan,alamat,area,pic_phone,paket,tikor,sn_ont,updated_at';
-      const pageSize = 1000;
-      let allRows = [];
-      let offset = 0;
-
-      while (true) {
-        const res = await fetch(`${baseUrl}/rest/v1/${table}?select=${cols}&order=nama_pelanggan.asc`, {
-          headers: {
-            apikey: APP_CONFIG.SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`,
-            Range: `${offset}-${offset + pageSize - 1}`
-          }
-        });
-        if (!res.ok) break;
-        const rows = await res.json();
-        if (!Array.isArray(rows) || rows.length === 0) break;
-        allRows = allRows.concat(rows);
-        if (rows.length < pageSize) break;
-        offset += pageSize;
+      WA_BLAST_DEFAULT: {
+        enabled: false,
+        provider: 'STARSENDER',
+        endpointUrl: 'https://api.starsender.online/api/send',
+        apiKey: '',
+        deviceKey: '',
+        template: '📋 *PENUGASAN TIKET RAJASA NETWORK*\nNo. Tiket: {id_tiket}\nJenis: {jenis}\nPelanggan: {nama_pelanggan} ({id_pelanggan})\nArea: {area}\nAlamat: {alamat}\nPIC/WA: {pic_phone}\nPaket: {paket} | SN ONT: {sn_ont}\nMaps: {maps_url}\nIndikator: {root_cause}\nKeluhan: {keluhan}\nCatatan: {keterangan}\nWaktu Lapor: {waktu_lapor}'
       }
-      return allRows.map((r, i) => normalizeCustomerRecord(r, i));
-    }
     };
   </script>
   <style>
@@ -2098,10 +2081,7 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
         },
         body: JSON.stringify([row])
       });
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`Supabase Customers ${res.status}: ${errText}`);
-      }
+      if (!res.ok) throw new Error(`Supabase customer upsert ${res.status}`);
     }
 
     async function deleteCustomerFromSupabase(idPelanggan) {
@@ -2115,6 +2095,33 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
           Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`
         }
       });
+    }
+
+    async function fetchCustomersFromSupabase() {
+      if (!isSupabaseConfigured()) return [];
+      const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
+      const table = APP_CONFIG.SUPABASE_CUSTOMERS_TABLE || 'customers';
+      const cols = 'id_pelanggan,nama_pelanggan,alamat,area,pic_phone,paket,tikor,sn_ont,updated_at';
+      const pageSize = 1000;
+      let allRows = [];
+      let offset = 0;
+
+      while (true) {
+        const res = await fetch(`${baseUrl}/rest/v1/${table}?select=${cols}&order=nama_pelanggan.asc`, {
+          headers: {
+            apikey: APP_CONFIG.SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`,
+            Range: `${offset}-${offset + pageSize - 1}`
+          }
+        });
+        if (!res.ok) break;
+        const rows = await res.json();
+        if (!Array.isArray(rows) || rows.length === 0) break;
+        allRows = allRows.concat(rows);
+        if (rows.length < pageSize) break;
+        offset += pageSize;
+      }
+      return allRows.map((r, i) => normalizeCustomerRecord(r, i));
     }
 
     function renderCustomersDatabaseView() {
@@ -2994,11 +3001,6 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
       }
 
       return allRows.map((r, i) => normalizeTicketRecord(r, i));
-    }
-      });
-      if (!res.ok) throw new Error(`Supabase HTTP ${res.status}`);
-      const rows = await res.json();
-      return Array.isArray(rows) ? rows.map((r, i) => normalizeTicketRecord(r, i)) : [];
     }
 
     async function upsertTicketToSupabase(ticket) {
