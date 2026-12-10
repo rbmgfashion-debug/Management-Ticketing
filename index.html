@@ -12,7 +12,6 @@
   <script>
     const APP_CONFIG = {
       // 1. KONFIGURASI SUPABASE (Wajib diisi untuk operasional lintas perangkat)
-      // 1. KONFIGURASI SUPABASE (Wajib diisi untuk operasional lintas perangkat)
 SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30',
       SUPABASE_TABLE: 'tickets',
@@ -21,7 +20,6 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
 
       // 2. KONFIGURASI GOOGLE APPS SCRIPT (/exec) UNTUK SINKRONISASI & BACKUP SHEET
       GAS_WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxrYG60JMj2Nkq40YReWelc5j25m4qhTonLi3ILVNH-hsiHtoxYLg28O0_S01qU0Ano/exec',
-
       // 3. PIN LOGIN MULTI-USER (Admin NOC & PIN Default Teknisi)
       ADMIN_LOGIN_PIN: '1234',
       DEFAULT_TEKNISI_PIN: '1111',
@@ -89,31 +87,32 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
         'DISMANTLE - CABUT PERANGKAT ONT',
         'DISMANTLE - TUNGGAKAN PEMBAYARAN'
       ],
+    async function fetchCustomersFromSupabase() {
+      if (!isSupabaseConfigured()) return [];
+      const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
+      const table = APP_CONFIG.SUPABASE_CUSTOMERS_TABLE || 'customers';
+      const cols = 'id_pelanggan,nama_pelanggan,alamat,area,pic_phone,paket,tikor,sn_ont,updated_at';
+      const pageSize = 1000;
+      let allRows = [];
+      let offset = 0;
 
-      // 6. DEFAULT KONFIGURASI WA BLAST
-      WA_BLAST_DEFAULT: {
-        enabled: true,
-        provider: 'STARSENDER',
-        endpointUrl: 'https://api.starsender.online/api/send',
-        apiKey: '',
-        deviceKey: '',
-        template:
-`*[PENUGASAN TIKET - RAJASA NETWORK]*
-No. Tiket : {id_tiket}
-Jenis : {jenis}
-Pelanggan : {nama_pelanggan} ({id_pelanggan})
-Area : {area}
-Alamat : {alamat}
-PIC / WA Plg : {pic_phone}
-Paket / SN ONT : {paket} | {sn_ont}
-Lokasi Maps : {maps_url}
-Indikator : {root_cause}
-Keluhan : {keluhan}
-Catatan : {keterangan}
-Waktu Lapor : {waktu_lapor}
-
-Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
+      while (true) {
+        const res = await fetch(`${baseUrl}/rest/v1/${table}?select=${cols}&order=nama_pelanggan.asc`, {
+          headers: {
+            apikey: APP_CONFIG.SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`,
+            Range: `${offset}-${offset + pageSize - 1}`
+          }
+        });
+        if (!res.ok) break;
+        const rows = await res.json();
+        if (!Array.isArray(rows) || rows.length === 0) break;
+        allRows = allRows.concat(rows);
+        if (rows.length < pageSize) break;
+        offset += pageSize;
       }
+      return allRows.map((r, i) => normalizeCustomerRecord(r, i));
+    }
     };
   </script>
   <style>
@@ -2974,11 +2973,28 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
       if (!isSupabaseConfigured()) return [];
       const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
       const table = APP_CONFIG.SUPABASE_TABLE || 'tickets';
-      const res = await fetch(`${baseUrl}/rest/v1/${table}?select=*&order=waktu_lapor.desc&limit=2500`, {
-        headers: {
-          apikey: APP_CONFIG.SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`
-        }
+      const pageSize = 1000;
+      let allRows = [];
+      let offset = 0;
+
+      while (true) {
+        const res = await fetch(`${baseUrl}/rest/v1/${table}?select=*&order=waktu_lapor.desc`, {
+          headers: {
+            apikey: APP_CONFIG.SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`,
+            Range: `${offset}-${offset + pageSize - 1}`
+          }
+        });
+        if (!res.ok) throw new Error(`Supabase HTTP ${res.status}`);
+        const rows = await res.json();
+        if (!Array.isArray(rows) || rows.length === 0) break;
+        allRows = allRows.concat(rows);
+        if (rows.length < pageSize) break;
+        offset += pageSize;
+      }
+
+      return allRows.map((r, i) => normalizeTicketRecord(r, i));
+    }
       });
       if (!res.ok) throw new Error(`Supabase HTTP ${res.status}`);
       const rows = await res.json();
