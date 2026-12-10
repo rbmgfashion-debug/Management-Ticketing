@@ -1177,11 +1177,12 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
         <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
           <input id="searchTicketInput" type="text" placeholder="Cari ID Tiket, Nama Pelanggan, Area, Keluhan..." class="w-full sm:w-80 px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500" />
           <select id="filterTableStatus" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 bg-white">
-            <option value="ACTIVE_ONLY">Status: OPEN &amp; PENDING (Belum Selesai)</option>
+            <option value="ACTIVE_ONLY">Status: OPEN, PENDING &amp; MENUNGGU VALIDASI</option>
             <option value="ALL">Status: Semua Status</option>
             <option value="OPEN">OPEN</option>
             <option value="PENDING">PENDING</option>
-            <option value="SELESAI">SELESAI</option>
+            <option value="MENUNGGU_VALIDASI">MENUNGGU VALIDASI (Supervisor)</option>
+            <option value="SELESAI">SELESAI (Tervalidasi)</option>
           </select>
         </div>
         <div id="tablePaginationInfo" class="text-xs font-semibold text-slate-500">
@@ -1708,7 +1709,8 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
             <select id="editStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-extrabold">
               <option value="OPEN">OPEN</option>
               <option value="PENDING">PENDING</option>
-              <option value="SELESAI">SELESAI</option>
+              <option value="MENUNGGU_VALIDASI">MENUNGGU VALIDASI (Selesai Teknisi)</option>
+              <option value="SELESAI">SELESAI (Tervalidasi)</option>
             </select>
           </div>
           <div>
@@ -1777,6 +1779,56 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
           <textarea id="editKeterangan" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
         </div>
 
+        <!-- UPLOAD & GALERI BUKTI FOTO PENYELESAIAN (3 - 8 FOTO PER TIKET) -->
+        <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <label class="block text-[11px] font-extrabold text-amber-900">📸 Foto Dokumentasi Penyelesaian (Wajib 3–8 Foto jika Selesai)</label>
+              <p class="text-[10px] text-amber-800">Contoh: Foto Redaman OPM, Splicing/ODP, ONT Terpasang, &amp; Lokasi Pelanggan</p>
+            </div>
+            <span id="editPhotoCountBadge" class="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-black">
+              0 / 8 Foto
+            </span>
+          </div>
+
+          <div id="editPhotoUploadControls" class="flex flex-wrap items-center gap-2">
+            <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs transition">
+              <span>📷 Pilih / Ambil Foto (Max 8)</span>
+              <input id="editPhotoFileInput" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+            <span class="text-[10px] text-slate-500">Otomatis dikompres agar hemat kuota &amp; cepat tersimpan.</span>
+          </div>
+
+          <div id="editPhotosPreviewGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        </div>
+
+        <!-- PANEL VALIDASI SUPERVISOR / MANAGER -->
+        <div id="supervisorValidationPanel" class="hidden p-3.5 rounded-xl bg-sky-50 border border-sky-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-extrabold text-sky-900">🛡️ Validasi Keabsahan Tiket (Supervisor / Manager)</h4>
+              <p id="supervisorValidationStatusInfo" class="text-[11px] text-sky-800">Periksa kelengkapan 3–8 foto bukti sebelum mengesahkan tiket.</p>
+            </div>
+            <span id="supervisorValidationBadge" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold">
+              MENUNGGU VALIDASI
+            </span>
+          </div>
+
+          <div id="supervisorReopenReasonInfo" class="hidden p-2 rounded-lg bg-rose-100 border border-rose-200 text-[11px] font-bold text-rose-900"></div>
+
+          <div class="admin-only-control space-y-2 pt-1 border-t border-sky-200">
+            <input id="supervisorReopenReasonInput" type="text" placeholder="Catatan alasan jika tiket di-Re-Open (misal: Foto redaman OPM buram / kurang)..." class="w-full px-3 py-1.5 rounded-xl border border-sky-300 bg-white text-xs" />
+            <div class="flex flex-wrap items-center justify-end gap-2">
+              <button id="btnReopenTicketBySupervisor" type="button" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow-xs transition">
+                🔄 Tidak Valid (Re-Open Tiket)
+              </button>
+              <button id="btnApproveTicketBySupervisor" type="button" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-xs transition">
+                ✅ Validasi &amp; Sahkan Selesai
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- RESUME LAPORAN PERBAIKAN / PEMASANGAN (AUTO-GENERATED) -->
         <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1826,9 +1878,21 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
   <!-- TOAST NOTIFICATION -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm pointer-events-none"></div>
 
+  <!-- PHOTO LIGHTBOX MODAL -->
+  <div id="photoLightboxModal" class="hidden fixed inset-0 z-[60] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+    <div class="max-w-3xl w-full space-y-2 text-center" onclick="event.stopPropagation()">
+      <div class="flex justify-between items-center text-white text-xs font-bold px-1">
+        <span id="photoLightboxCaption">Foto Bukti Lapangan</span>
+        <button type="button" onclick="document.getElementById('photoLightboxModal').classList.add('hidden')" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold">✕ Tutup</button>
+      </div>
+      <img id="photoLightboxImg" src="" alt="Bukti Foto" class="max-h-[80vh] mx-auto rounded-2xl border border-white/20 shadow-2xl object-contain" />
+    </div>
+  </div>
+
   <script>
     // ==================== STORAGE KEYS & CONSTANTS ====================
     const LOCAL_CACHE_KEY = 'rajasa_tickets_cache_v3';
+    const LOCAL_EVIDENCES_KEY = 'rajasa_ticket_evidences_v1';
     const LOCAL_CUSTOMERS_KEY = 'rajasa_customers_db_v1';
     const LOCAL_PENDING_EDITS_KEY = 'rajasa_pending_edits_v3';
     const LOCAL_DELETED_IDS_KEY = 'rajasa_deleted_ids_v3';
@@ -2329,8 +2393,23 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       document.getElementById('editTicketId').value = ticket.id_tiket;
       setTextById('editModalSubtitle', `${ticket.id_tiket} — ${ticket.nama_pelanggan} (${ticket.id_pelanggan || '-'})`);
 
+      const isTech = currentSession?.role === 'TEKNISI';
       const statusEl = document.getElementById('editStatus');
-      if (statusEl) statusEl.value = ticket.status || 'OPEN';
+      if (statusEl) {
+        statusEl.innerHTML = isTech
+          ? `
+            <option value="OPEN">OPEN</option>
+            <option value="PENDING">PENDING</option>
+            <option value="MENUNGGU_VALIDASI">SELESAI (Ajukan Validasi Supervisor)</option>
+          `
+          : `
+            <option value="OPEN">OPEN</option>
+            <option value="PENDING">PENDING</option>
+            <option value="MENUNGGU_VALIDASI">MENUNGGU VALIDASI (Selesai Teknisi)</option>
+            <option value="SELESAI">SELESAI (Tervalidasi Supervisor)</option>
+          `;
+        statusEl.value = (isTech && ticket.status === 'SELESAI') ? 'MENUNGGU_VALIDASI' : (ticket.status || 'OPEN');
+      }
 
       const jenisEl = document.getElementById('editJenisTiket');
       if (jenisEl) jenisEl.value = ticket.jenis || 'GANGGUAN';
@@ -2396,8 +2475,206 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       const pinBox = document.getElementById('editPinContainer');
       if (pinBox) pinBox.classList.toggle('hidden', !isPinRequired());
 
+      const ev = getTicketEvidence(ticket.id_tiket);
+      currentEditingPhotos = Array.isArray(ev.photos) ? [...ev.photos] : [];
+      renderEditPhotosGrid();
+      renderSupervisorValidationPanel(ticket, ev);
+
       refreshEditResolutionResumePreview();
       modal.classList.remove('hidden');
+    }
+
+    // ==================== BUKTI FOTO (3-8 FOTO) & VALIDASI SUPERVISOR ====================
+    let currentEditingPhotos = [];
+
+    function loadAllTicketEvidencesMap() {
+      try {
+        const obj = JSON.parse(localStorage.getItem(LOCAL_EVIDENCES_KEY) || '{}');
+        return (obj && typeof obj === 'object') ? obj : {};
+      } catch (_) { return {}; }
+    }
+
+    function saveAllTicketEvidencesMap(mapObj) {
+      try { localStorage.setItem(LOCAL_EVIDENCES_KEY, JSON.stringify(mapObj)); } catch (_) {}
+    }
+
+    function getTicketEvidence(idTiket) {
+      const key = String(idTiket || '').trim().toUpperCase();
+      const map = loadAllTicketEvidencesMap();
+      return map[key] || { photos: [], validation_status: 'NONE', validated_by: '', validated_at: '', reopen_reason: '' };
+    }
+
+    async function saveTicketEvidence(idTiket, evidenceData) {
+      const key = String(idTiket || '').trim().toUpperCase();
+      if (!key) return;
+      const map = loadAllTicketEvidencesMap();
+      const record = {
+        ...getTicketEvidence(key),
+        ...evidenceData,
+        updated_at: new Date().toISOString()
+      };
+      map[key] = record;
+      saveAllTicketEvidencesMap(map);
+
+      if (isSupabaseConfigured()) {
+        const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
+        fetch(`${baseUrl}/rest/v1/ticket_evidences?on_conflict=id_tiket`, {
+          method: 'POST',
+          headers: {
+            apikey: APP_CONFIG.SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+            Prefer: 'resolution=merge-duplicates,return=minimal'
+          },
+          body: JSON.stringify([{
+            id_tiket: key,
+            photos_json: record.photos || [],
+            validation_status: record.validation_status || 'NONE',
+            validated_by: record.validated_by || '',
+            validated_at: record.validated_at || null,
+            reopen_reason: record.reopen_reason || '',
+            updated_at: record.updated_at
+          }])
+        }).catch(() => {});
+      }
+    }
+
+    async function fetchTicketEvidencesFromSupabase() {
+      if (!isSupabaseConfigured()) return;
+      const baseUrl = APP_CONFIG.SUPABASE_URL.replace(/\/$/, '');
+      try {
+        const res = await fetch(`${baseUrl}/rest/v1/ticket_evidences?select=id_tiket,photos_json,validation_status,validated_by,validated_at,reopen_reason`, {
+          headers: {
+            apikey: APP_CONFIG.SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`
+          }
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        if (!Array.isArray(rows)) return;
+        const map = loadAllTicketEvidencesMap();
+        rows.forEach(r => {
+          const k = String(r.id_tiket || '').trim().toUpperCase();
+          if (!k) return;
+          map[k] = {
+            photos: Array.isArray(r.photos_json) ? r.photos_json : [],
+            validation_status: r.validation_status || 'NONE',
+            validated_by: r.validated_by || '',
+            validated_at: r.validated_at || '',
+            reopen_reason: r.reopen_reason || ''
+          };
+        });
+        saveAllTicketEvidencesMap(map);
+      } catch (_) {}
+    }
+
+    function compressImageFileToDataUrl(file, maxDim = 960, quality = 0.68) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function openPhotoLightbox(dataUrl, caption = 'Bukti Foto Lapangan') {
+      const modal = document.getElementById('photoLightboxModal');
+      const img = document.getElementById('photoLightboxImg');
+      if (!modal || !img) return;
+      img.src = dataUrl;
+      setTextById('photoLightboxCaption', caption);
+      modal.classList.remove('hidden');
+    }
+
+    function removeEditPhotoAtIndex(idx) {
+      currentEditingPhotos.splice(idx, 1);
+      renderEditPhotosGrid();
+    }
+
+    function renderEditPhotosGrid() {
+      const grid = document.getElementById('editPhotosPreviewGrid');
+      const count = currentEditingPhotos.length;
+      setTextById('editPhotoCountBadge', `${count} / 8 Foto ${count >= 3 ? '✓' : '(Min 3)'}`);
+      if (!grid) return;
+
+      if (!count) {
+        grid.innerHTML = `<div class="col-span-full py-3 text-center text-[11px] text-slate-400 border border-dashed border-slate-300 rounded-xl">Belum ada foto dokumentasi dilampirkan.</div>`;
+        return;
+      }
+
+      grid.innerHTML = currentEditingPhotos.map((src, idx) => `
+        <div class="relative group rounded-xl overflow-hidden border border-slate-300 bg-slate-900 aspect-video">
+          <img src="${src}" alt="Bukti ${idx + 1}" onclick="openPhotoLightbox('${src}', 'Bukti Foto #${idx + 1} — ${escapeHtml(editingTicket?.id_tiket || '')}')" class="w-full h-full object-cover cursor-zoom-in" />
+          <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-white text-[9px] font-bold">#${idx + 1}</span>
+          <button type="button" onclick="removeEditPhotoAtIndex(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center shadow" title="Hapus Foto">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function renderSupervisorValidationPanel(ticket, ev) {
+      const panel = document.getElementById('supervisorValidationPanel');
+      if (!panel) return;
+      const isPendingVal = ticket.status === 'MENUNGGU_VALIDASI';
+      const isValidated = ticket.status === 'SELESAI' && ev.validation_status === 'APPROVED';
+      const wasReopened = ev.validation_status === 'REOPENED' && ev.reopen_reason;
+
+      panel.classList.toggle('hidden', !isPendingVal && !isValidated && !wasReopened && currentSession?.role !== 'ADMIN');
+
+      const badge = document.getElementById('supervisorValidationBadge');
+      const info = document.getElementById('supervisorValidationStatusInfo');
+      const reopenBox = document.getElementById('supervisorReopenReasonInfo');
+
+      if (isValidated) {
+        if (badge) {
+          badge.textContent = '✅ TERVALIDASI';
+          badge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold';
+        }
+        if (info) info.textContent = `Disahkan oleh ${ev.validated_by || 'Supervisor'} pada ${ev.validated_at ? formatDisplayDateTime(new Date(ev.validated_at)) : '-'}`;
+      } else if (isPendingVal) {
+        if (badge) {
+          badge.textContent = '⏳ MENUNGGU VALIDASI';
+          badge.className = 'px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold';
+        }
+        if (info) info.textContent = `Teknisi mengajukan penyelesaian (${currentEditingPhotos.length} foto). Periksa foto lalu Validasi atau Re-Open.`;
+      } else {
+        if (badge) {
+          badge.textContent = wasReopened ? '🔄 DI-REOPEN' : 'BELUM DIAJUKAN';
+          badge.className = 'px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold';
+        }
+        if (info) info.textContent = 'Menunggu teknisi mengunggah minimal 3 foto & mengajukan penyelesaian.';
+      }
+
+      if (reopenBox) {
+        if (wasReopened) {
+          reopenBox.textContent = `⚠️ Catatan Re-Open Supervisor: "${ev.reopen_reason}"`;
+          reopenBox.classList.remove('hidden');
+        } else {
+          reopenBox.classList.add('hidden');
+        }
+      }
     }
 
     // ==================== CORE DATA, SYNC, WA BLAST & CHART HELPERS ====================
@@ -2486,7 +2763,9 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       const statusRaw = String(raw.status || 'OPEN').trim().toUpperCase();
       const status = (statusRaw === 'DONE' || statusRaw === 'CLOSED' || statusRaw === 'SELESAI')
         ? 'SELESAI'
-        : (statusRaw === 'PENDING' || statusRaw === 'PROSES' ? 'PENDING' : 'OPEN');
+        : ((statusRaw === 'MENUNGGU_VALIDASI' || statusRaw === 'MENUNGGU VALIDASI' || statusRaw === 'REVIEW')
+          ? 'MENUNGGU_VALIDASI'
+          : (statusRaw === 'PENDING' || statusRaw === 'PROSES' ? 'PENDING' : 'OPEN'));
       const jenis = inferTicketJenis(raw);
       const rootCause = String(raw.root_cause || '').trim().toUpperCase();
       let hotspot = String(raw.hotspot || '').trim().toUpperCase();
@@ -3456,6 +3735,7 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
         rawTickets = deduplicateTickets(combinedTickets);
         saveLocalTicketsCache(rawTickets);
 
+        await fetchTicketEvidencesFromSupabase();
         const dbCustomers = await fetchCustomersFromSupabase();
         mergeCustomersFromTicketsAndDb(dbCustomers);
         await syncMasterTeknisiFromSheetAndDb();
@@ -3545,7 +3825,7 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
 
       if (isTech) {
         const openCnt = filteredTickets.filter(t => t.status === 'OPEN').length;
-        const pendingCnt = filteredTickets.filter(t => t.status === 'PENDING').length;
+        const pendingCnt = filteredTickets.filter(t => t.status === 'PENDING' || t.status === 'MENUNGGU_VALIDASI').length;
         const doneCnt = filteredTickets.filter(t => t.status === 'SELESAI').length;
         const cableSum = filteredTickets.reduce((acc, t) => acc + (Number(t.material_kabel_dc) || 0), 0);
         setTextById('techStatOpen', fmtNum(openCnt));
@@ -3626,9 +3906,14 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
 
       if (cardGrid) {
         cardGrid.innerHTML = pageItems.map(t => {
+          const ev = getTicketEvidence(t.id_tiket);
+          const photoCnt = Array.isArray(ev.photos) ? ev.photos.length : 0;
           const statusBadge = t.status === 'SELESAI'
             ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-            : (t.status === 'PENDING' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-rose-100 text-rose-800 border-rose-200');
+            : (t.status === 'MENUNGGU_VALIDASI'
+              ? 'bg-sky-100 text-sky-900 border-sky-300'
+              : (t.status === 'PENDING' ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-rose-100 text-rose-800 border-rose-200'));
+          const statusLabel = t.status === 'MENUNGGU_VALIDASI' ? 'MENUNGGU VALIDASI' : t.status;
           const jenisBadge = t.jenis === 'PSB'
             ? 'bg-cyan-100 text-cyan-800'
             : (t.jenis === 'DISMANTLE' ? 'bg-purple-200 text-purple-900' : 'bg-indigo-50 text-indigo-800');
@@ -3637,7 +3922,7 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between gap-1.5">
                   <span class="font-mono text-[11px] font-extrabold text-indigo-700">${escapeHtml(t.id_tiket)}</span>
-                  <span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${statusBadge}">${escapeHtml(t.status)}</span>
+                  <span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${statusBadge}">${escapeHtml(statusLabel)}</span>
                 </div>
                 <div class="font-extrabold text-xs text-slate-900 line-clamp-1">${escapeHtml(t.nama_pelanggan)}</div>
                 <div class="flex items-center justify-between text-[10px] text-slate-500">
@@ -3645,15 +3930,16 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
                   <span class="px-1.5 py-0.5 rounded font-bold ${jenisBadge}">${escapeHtml(t.jenis)}</span>
                 </div>
                 <p class="text-[11px] text-slate-600 line-clamp-2">${escapeHtml(t.keluhan_pelanggan || t.root_cause || '-')}</p>
+                ${ev.reopen_reason && t.status !== 'SELESAI' ? `<div class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-1 rounded-lg">🔄 Re-Open: ${escapeHtml(ev.reopen_reason)}</div>` : ''}
               </div>
               <div class="pt-2 border-t border-slate-200 space-y-2">
                 <div class="flex items-center justify-between text-[10px] text-slate-500">
                   <span>👷 ${escapeHtml(t.penugasan_kepada || 'Belum ada')}</span>
-                  <span class="font-mono font-bold text-sky-700">${fmtNum(t.material_kabel_dc)} M</span>
+                  <span class="font-mono font-bold text-sky-700">${fmtNum(t.material_kabel_dc)} M • 📸 ${photoCnt}</span>
                 </div>
                 <div class="text-[10px] text-slate-400">${t.dtLapor ? formatDisplayDateTime(t.dtLapor) : '-'}</div>
                 <button type="button" onclick="openEditModal('${escapeHtml(t.id_tiket)}')" class="w-full py-1.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition">
-                  ✏️ Update / Selesaikan
+                  ${t.status === 'MENUNGGU_VALIDASI' && currentSession?.role === 'ADMIN' ? '🛡️ Cek Foto & Validasi' : '✏️ Update / Selesaikan'}
                 </button>
               </div>
             </div>
@@ -3662,7 +3948,15 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       }
 
       if (tbody) {
-        tbody.innerHTML = pageItems.map(t => `
+        tbody.innerHTML = pageItems.map(t => {
+          const ev = getTicketEvidence(t.id_tiket);
+          const photoCnt = Array.isArray(ev.photos) ? ev.photos.length : 0;
+          const badgeCls = t.status === 'SELESAI'
+            ? 'bg-emerald-100 text-emerald-800'
+            : (t.status === 'MENUNGGU_VALIDASI'
+              ? 'bg-sky-100 text-sky-900'
+              : (t.status === 'PENDING' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'));
+          return `
           <tr class="hover:bg-slate-50">
             <td class="p-2.5">
               <div class="font-mono font-extrabold text-indigo-700">${escapeHtml(t.id_tiket)}</div>
@@ -3682,19 +3976,20 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
             </td>
             <td class="p-2.5 whitespace-nowrap">
               <div class="font-bold text-slate-800">${escapeHtml(t.penugasan_kepada || '-')}</div>
-              <div class="font-mono text-[10px] text-sky-700">${fmtNum(t.material_kabel_dc)} M</div>
+              <div class="font-mono text-[10px] text-sky-700">${fmtNum(t.material_kabel_dc)} M • 📸 ${photoCnt} Foto</div>
             </td>
             <td class="p-2.5 whitespace-nowrap">
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${t.status === 'SELESAI' ? 'bg-emerald-100 text-emerald-800' : (t.status === 'PENDING' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800')}">${escapeHtml(t.status)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badgeCls}">${escapeHtml(t.status === 'MENUNGGU_VALIDASI' ? 'MENUNGGU VALIDASI' : t.status)}</span>
               ${t.dtSelesai ? `<div class="text-[10px] text-slate-500 mt-0.5">${formatDisplayDateTime(t.dtSelesai)}</div>` : ''}
             </td>
             <td class="p-2.5 text-right no-print whitespace-nowrap">
               <button type="button" onclick="openEditModal('${escapeHtml(t.id_tiket)}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px]">
-                ✏️ Update
+                ${t.status === 'MENUNGGU_VALIDASI' && currentSession?.role === 'ADMIN' ? '🛡️ Validasi' : '✏️ Update'}
               </button>
             </td>
           </tr>
-        `).join('');
+        `;
+        }).join('');
       }
     }
 
@@ -4231,7 +4526,24 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       if (submitBtn) submitBtn.disabled = true;
 
       try {
-        const status = document.getElementById('editStatus')?.value || 'OPEN';
+        const isTech = currentSession?.role === 'TEKNISI';
+        let status = document.getElementById('editStatus')?.value || 'OPEN';
+        if (isTech && status === 'SELESAI') {
+          status = 'MENUNGGU_VALIDASI';
+        }
+
+        // Validasi wajib 3-8 foto jika tiket diajukan selesai / diselesaikan
+        if ((status === 'MENUNGGU_VALIDASI' || status === 'SELESAI') && isTech) {
+          if (currentEditingPhotos.length < 3) {
+            showToast(`⚠️ Wajib melampirkan minimal 3 foto dokumentasi lapangan sebelum menyelesaikan tiket (saat ini baru ${currentEditingPhotos.length} foto).`, 'warning');
+            return;
+          }
+          if (currentEditingPhotos.length > 8) {
+            showToast('⚠️ Maksimal 8 foto dokumentasi per tiket.', 'warning');
+            return;
+          }
+        }
+
         const jenis = document.getElementById('editJenisTiket')?.value || 'GANGGUAN';
         const teknisi = readMasterDropdownValue('editTeknisiSelect', 'editTeknisiCustom');
         const area = readMasterDropdownValue('editAreaSelect', 'editAreaCustom') || editingTicket.area;
@@ -4241,13 +4553,14 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
         const selesaiVal = document.getElementById('editTanggalSelesai')?.value;
         const ketVal = document.getElementById('editKeterangan')?.value || '';
 
+        const isClosing = status === 'SELESAI' || status === 'MENUNGGU_VALIDASI';
         const updated = normalizeTicketRecord({
           ...editingTicket,
           status,
           jenis,
           prioritas: document.getElementById('editPrioritas')?.value || editingTicket.prioritas,
           waktu_lapor: laporVal ? new Date(laporVal).toISOString() : editingTicket.waktu_lapor,
-          tanggal_selesai: selesaiVal ? new Date(selesaiVal).toISOString() : (status === 'SELESAI' ? new Date().toISOString() : ''),
+          tanggal_selesai: selesaiVal ? new Date(selesaiVal).toISOString() : (isClosing ? new Date().toISOString() : ''),
           penugasan_kepada: teknisi,
           area,
           root_cause: rootCause || hotspot,
@@ -4257,13 +4570,27 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
           keterangan: ketVal
         }, 0);
 
+        const prevEv = getTicketEvidence(updated.id_tiket);
+        await saveTicketEvidence(updated.id_tiket, {
+          photos: currentEditingPhotos,
+          validation_status: status === 'MENUNGGU_VALIDASI'
+            ? 'PENDING_APPROVAL'
+            : (status === 'SELESAI' ? 'APPROVED' : prevEv.validation_status),
+          validated_by: status === 'SELESAI' ? (currentSession?.name || 'SUPERVISOR') : prevEv.validated_by,
+          validated_at: status === 'SELESAI' ? new Date().toISOString() : prevEv.validated_at
+        });
+
         rawTickets = deduplicateTickets(rawTickets.map(t => t.id_tiket === editingTicket.id_tiket ? updated : t));
         markTicketPendingSync(updated);
         saveLocalTicketsCache(rawTickets);
         applyFiltersAndRenderAll();
 
         document.getElementById('editTicketModal')?.classList.add('hidden');
-        showToast(`✅ Tiket ${updated.id_tiket} berhasil diperbarui!`, 'success');
+        if (status === 'MENUNGGU_VALIDASI') {
+          showToast(`📸 Tiket ${updated.id_tiket} dikirim ke Supervisor/Manager untuk validasi (${currentEditingPhotos.length} foto)!`, 'success');
+        } else {
+          showToast(`✅ Tiket ${updated.id_tiket} berhasil diperbarui!`, 'success');
+        }
 
         const updateTasks = [];
         if (isSupabaseConfigured()) {
@@ -4598,6 +4925,71 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       ['editStatus', 'editKabel', 'editKeterangan', 'editWaktuLapor', 'editTanggalSelesai'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', refreshEditResolutionResumePreview);
         document.getElementById(id)?.addEventListener('change', refreshEditResolutionResumePreview);
+      });
+
+      // Upload 3-8 Foto Dokumentasi Lapangan
+      document.getElementById('editPhotoFileInput')?.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        const remaining = 8 - currentEditingPhotos.length;
+        if (remaining <= 0) {
+          showToast('⚠️ Maksimal 8 foto per tiket sudah tercapai.', 'warning');
+          e.target.value = '';
+          return;
+        }
+        const slice = files.slice(0, remaining);
+        for (const f of slice) {
+          try {
+            const compressed = await compressImageFileToDataUrl(f, 960, 0.68);
+            currentEditingPhotos.push(compressed);
+          } catch (_) {}
+        }
+        e.target.value = '';
+        renderEditPhotosGrid();
+        showToast(`📸 ${slice.length} foto berhasil ditambahkan (${currentEditingPhotos.length}/8).`, 'success');
+      });
+
+      // Validasi & Sahkan Selesai oleh Supervisor / Manager
+      document.getElementById('btnApproveTicketBySupervisor')?.addEventListener('click', async () => {
+        if (!editingTicket || currentSession?.role !== 'ADMIN') return;
+        if (currentEditingPhotos.length < 3) {
+          showToast(`⚠️ Foto bukti baru ${currentEditingPhotos.length} foto (minimal 3 foto untuk validasi sah).`, 'warning');
+          return;
+        }
+        document.getElementById('editStatus').value = 'SELESAI';
+        if (!document.getElementById('editTanggalSelesai').value) {
+          document.getElementById('editTanggalSelesai').value = toDatetimeLocalString(new Date());
+        }
+        await saveTicketEvidence(editingTicket.id_tiket, {
+          photos: currentEditingPhotos,
+          validation_status: 'APPROVED',
+          validated_by: currentSession?.name || 'SUPERVISOR',
+          validated_at: new Date().toISOString(),
+          reopen_reason: ''
+        });
+        document.getElementById('editTicketForm')?.requestSubmit();
+      });
+
+      // Re-Open Tiket jika Foto / Pekerjaan Tidak Valid
+      document.getElementById('btnReopenTicketBySupervisor')?.addEventListener('click', async () => {
+        if (!editingTicket || currentSession?.role !== 'ADMIN') return;
+        const reason = String(document.getElementById('supervisorReopenReasonInput')?.value || '').trim();
+        if (!reason) {
+          showToast('⚠️ Tuliskan alasan Re-Open terlebih dahulu agar teknisi tahu bagian mana yang harus diperbaiki.', 'warning');
+          document.getElementById('supervisorReopenReasonInput')?.focus();
+          return;
+        }
+        document.getElementById('editStatus').value = 'OPEN';
+        document.getElementById('editTanggalSelesai').value = '';
+        await saveTicketEvidence(editingTicket.id_tiket, {
+          photos: currentEditingPhotos,
+          validation_status: 'REOPENED',
+          validated_by: currentSession?.name || 'SUPERVISOR',
+          validated_at: new Date().toISOString(),
+          reopen_reason: reason
+        });
+        showToast(`🔄 Tiket ${editingTicket.id_tiket} di-Re-Open kembali ke teknisi!`, 'warning');
+        document.getElementById('editTicketForm')?.requestSubmit();
       });
 
       document.getElementById('btnCopyResolutionResume')?.addEventListener('click', async () => {
