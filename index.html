@@ -12,7 +12,6 @@
   <script>
     const APP_CONFIG = {
       // 1. KONFIGURASI SUPABASE (Wajib diisi untuk operasional lintas perangkat)
-      // 1. KONFIGURASI SUPABASE (Wajib diisi untuk operasional lintas perangkat)
 SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30',
       SUPABASE_TABLE: 'tickets',
@@ -547,64 +546,118 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
     html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
     html[data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.30); }
 
+    /* ==================== MOBILE / HANDPHONE RESPONSIVE FIXES ==================== */
+    html, body {
+      max-width: 100vw;
+      overflow-x: hidden;
+    }
+
+    @media (max-width: 639px) {
+      #headerSubtitleText {
+        display: none;
+      }
+
+      header .max-w-\[1440px\] {
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+      }
+
+      main.max-w-\[1440px\] {
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+        padding-top: 0.75rem !important;
+        padding-bottom: 4.5rem !important;
+      }
+
+      /* Pastikan seluruh card dan section tidak meluber lebar layar HP */
+      main section,
+      main > div > section,
+      #viewExecutiveOverview > section > div {
+        max-width: 100%;
+        min-width: 0;
+        padding: 0.875rem !important;
+        border-radius: 1rem !important;
+      }
+
+      /* Font 16px di HP mencegah auto-zoom browser mobile saat kolom fokus */
+      input:not([type="checkbox"]):not([type="radio"]),
+      select,
+      textarea {
+        font-size: 16px !important;
+        min-height: 42px;
+      }
+
+      button {
+        min-height: 38px;
+      }
+
+      /* Modal bottom-sheet nyaman di layar HP */
+      #editTicketModal,
+      #createTicketModal,
+      #customerFormModal,
+      #multiUserLoginModal {
+        padding: 0.5rem !important;
+        align-items: flex-end !important;
+      }
+
+      #multiUserLoginModal {
+        align-items: center !important;
+      }
+
+      #editTicketModal > div,
+      #createTicketModal > div,
+      #customerFormModal > div {
+        border-radius: 1.25rem !important;
+        max-height: 92vh;
+      }
+
+      #editTicketModal .p-5,
+      #createTicketModal .p-5,
+      #customerFormModal .p-5 {
+        padding: 0.875rem !important;
+      }
+    }
+
     @media print {
       .no-print { display: none !important; }
       body { background: #fff !important; color: #000 !important; }
     }
   </style>
 </head>
-<body class="text-slate-100 antialiased min-h-screen flex flex-col selection:bg-violet-500 selection:text-white">
+<body class="text-slate-100 antialiased min-h-screen flex flex-col selection:bg-violet-500 selection:text-white overflow-x-hidden">
 
-  <!-- ==================== MULTI-USER LOGIN GATE MODAL ==================== -->
-  <div id="multiUserLoginModal" class="fixed inset-0 z-50 bg-[#05030f]/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-    <div class="max-w-lg w-full my-auto space-y-5 relative">
-      <div class="flex justify-end">
-        <button id="btnLoginThemeToggle" type="button" class="px-3 py-1.5 rounded-xl bg-[#130f30]/90 hover:bg-[#1c1645] border border-violet-500/30 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition">
+  <!-- ==================== MULTI-USER LOGIN MODAL ==================== -->
+  <div id="multiUserLoginModal" class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md rounded-3xl bg-[#11131f] border border-violet-500/30 shadow-[0_25px_70px_-15px_rgba(0,0,0,0.85)] overflow-hidden my-auto">
+      <div class="p-5 sm:p-6 bg-gradient-to-br from-indigo-950 via-[#15182b] to-violet-950 border-b border-violet-500/25 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-violet-600 via-fuchsia-500 to-cyan-400 p-0.5 shadow-lg">
+            <div class="w-full h-full rounded-2xl bg-[#120d2e] flex items-center justify-center font-black text-sm text-white">RN</div>
+          </div>
+          <div>
+            <h2 class="text-base font-black tracking-tight text-white">RAJASA NETWORK</h2>
+            <p class="text-[11px] text-cyan-300 font-semibold">Portal Operasional &amp; Teknisi Lapangan</p>
+          </div>
+        </div>
+        <button id="btnLoginThemeToggle" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-slate-200 flex items-center gap-1">
           <span class="theme-toggle-icon">☀️</span>
-          <span class="theme-toggle-label">Light Mode</span>
         </button>
       </div>
-      <div class="text-center space-y-2">
-        <div class="inline-flex items-center gap-3.5 justify-center">
-          <div class="relative w-14 h-14 rounded-full bg-gradient-to-tr from-indigo-700 via-violet-600 to-cyan-400 p-0.5 shadow-[0_0_30px_rgba(139,92,246,0.65)]">
-            <div class="w-full h-full rounded-full bg-[#120d2e] flex items-center justify-center relative overflow-hidden">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-violet-600 via-fuchsia-500 to-emerald-300 opacity-90 blur-[0.5px]"></div>
-              <span class="absolute font-black text-xs tracking-wider text-white drop-shadow">RN</span>
-            </div>
-          </div>
-          <div class="text-left">
-            <div class="flex items-center gap-2">
-              <h2 class="text-xl font-black tracking-wide text-white">RAJASA <span class="text-violet-300">NEBULA</span></h2>
-              <span class="px-2 py-0.5 rounded-full bg-violet-500/25 text-violet-200 border border-violet-400/40 text-[9px] font-extrabold uppercase tracking-wider">NOC v4</span>
-            </div>
-            <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-300">Network Operations &amp; Field Portal</p>
-          </div>
-        </div>
-        <h3 class="text-2xl font-extrabold text-white pt-1">Selamat Datang!</h3>
-        <p class="text-xs text-slate-300">Kelola tiket jaringan, database pelanggan &amp; penugasan lapangan dengan cepat.</p>
-      </div>
 
-      <div class="bg-[#16113a]/80 backdrop-blur-2xl rounded-3xl border border-violet-400/30 shadow-[0_25px_65px_-12px_rgba(76,29,149,0.65)] p-6 sm:p-7 space-y-5 relative overflow-hidden">
-        <div class="flex items-center justify-between">
-          <span class="px-3 py-1 rounded-full bg-violet-600/35 border border-violet-400/40 text-[10px] font-extrabold uppercase tracking-wider text-violet-200">
-            ✦ Akses Sistem Terpadu
-          </span>
-          <span class="text-[11px] font-semibold text-cyan-300">Supabase + Sheet Sync</span>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2 bg-[#0b0822]/90 p-1.5 rounded-2xl border border-violet-500/30">
+      <div class="p-5 sm:p-6 space-y-4">
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-950/90 border border-violet-500/25">
           <button id="loginRoleBtnTeknisi" type="button" class="py-2.5 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md transition">
-            👷 Login Teknisi
+            👷 Teknisi Lapangan
           </button>
           <button id="loginRoleBtnAdmin" type="button" class="py-2.5 px-3 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition">
             🛡️ Admin / NOC
           </button>
         </div>
 
-        <form id="multiUserLoginForm" class="space-y-4">
+        <form id="multiUserLoginForm" class="space-y-3.5">
           <div id="loginTeknisiSelectGroup">
             <label class="block text-xs font-extrabold text-violet-200 mb-1.5">Pilih Nama Teknisi *</label>
-            <select id="loginTeknisiNameSelect" class="w-full px-3.5 py-2.5 rounded-xl text-xs font-extrabold"></select>
+            <select id="loginTeknisiNameSelect" class="w-full px-3.5 py-2.5 rounded-xl font-bold text-sm"></select>
           </div>
 
           <div>
@@ -624,17 +677,17 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
 
   <!-- TOP NAVIGATION BAR -->
   <header class="bg-[#09061d]/85 backdrop-blur-2xl text-white border-b border-violet-500/25 sticky top-0 z-30 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.7)]">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3.5">
-        <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-violet-600 via-fuchsia-500 to-cyan-400 p-0.5 shadow-[0_0_20px_rgba(139,92,246,0.5)]">
-          <div class="w-full h-full rounded-full bg-[#120d2e] flex items-center justify-center font-black text-sm text-white">
+    <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+      <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 rounded-full bg-gradient-to-tr from-violet-600 via-fuchsia-500 to-cyan-400 p-0.5 shadow-[0_0_20px_rgba(139,92,246,0.5)]">
+          <div class="w-full h-full rounded-full bg-[#120d2e] flex items-center justify-center font-black text-xs sm:text-sm text-white">
             RN
           </div>
         </div>
-        <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-sm sm:text-base font-extrabold tracking-tight bg-gradient-to-r from-white via-violet-200 to-cyan-300 bg-clip-text text-transparent">RAJASA NETWORK</h1>
-            <span id="activeUserRoleBadge" class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-violet-500/25 text-violet-200 border border-violet-400/35">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            <h1 class="text-xs sm:text-base font-extrabold tracking-tight bg-gradient-to-r from-white via-violet-200 to-cyan-300 bg-clip-text text-transparent truncate">RAJASA NETWORK</h1>
+            <span id="activeUserRoleBadge" class="px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-violet-500/25 text-violet-200 border border-violet-400/35 truncate max-w-[135px] sm:max-w-none">
               ADMIN / NOC
             </span>
           </div>
@@ -642,81 +695,84 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2 no-print">
-        <button id="connectionStatusPill" type="button" title="Klik untuk melihat detail status koneksi" class="px-3 py-1.5 rounded-xl bg-[#130f30]/90 hover:bg-[#1c1645] border border-violet-500/30 text-[11px] flex items-center gap-2 transition">
-          <span id="connectionDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-          <span id="connectionStatusText" class="font-semibold text-slate-100">Menghubungkan...</span>
-          <span id="nextBackupBadge" class="hidden sm:inline text-[10px] text-violet-300 border-l border-violet-500/30 pl-2">Backup 30m: --:--</span>
+      <div class="flex items-center gap-1.5 sm:gap-2 no-print w-full sm:w-auto justify-between sm:justify-end">
+        <button id="connectionStatusPill" type="button" title="Klik untuk melihat detail status koneksi" class="px-2.5 py-1.5 rounded-xl bg-[#130f30]/90 hover:bg-[#1c1645] border border-violet-500/30 text-[10px] sm:text-[11px] flex items-center gap-1.5 sm:gap-2 transition min-w-0">
+          <span id="connectionDot" class="w-2 h-2 shrink-0 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="connectionStatusText" class="font-semibold text-slate-100 truncate max-w-[110px] sm:max-w-none">Menghubungkan...</span>
+          <span id="nextBackupBadge" class="hidden md:inline text-[10px] text-violet-300 border-l border-violet-500/30 pl-2">Backup 30m: --:--</span>
         </button>
 
-        <button id="btnSyncNow" type="button" class="px-3 py-1.5 rounded-xl bg-[#16113a] hover:bg-[#221a56] border border-violet-500/30 text-xs font-bold text-cyan-300 flex items-center gap-1.5 transition">
-          <span>🔄</span>
-          <span>Sync</span>
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnSyncNow" type="button" title="Sinkronisasi Data" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#16113a] hover:bg-[#221a56] border border-violet-500/30 text-xs font-bold text-cyan-300 flex items-center gap-1 transition">
+            <span>🔄</span>
+            <span class="hidden sm:inline">Sync</span>
+          </button>
 
-        <button id="btnExportSheet" type="button" class="admin-only-control px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:brightness-110 text-xs font-bold text-white flex items-center gap-1.5 shadow-md shadow-emerald-950/50 transition" title="Export sesuai template 17 kolom Google Sheet">
-          <span>📊</span>
-          <span>Export Sheet</span>
-        </button>
+          <button id="btnExportSheet" type="button" class="admin-only-control px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:brightness-110 text-xs font-bold text-white flex items-center gap-1 shadow-md shadow-emerald-950/50 transition" title="Export sesuai template 17 kolom Google Sheet">
+            <span>📊</span>
+            <span class="hidden md:inline">Export Sheet</span>
+          </button>
 
-        <button id="btnThemeToggle" type="button" class="px-3 py-1.5 rounded-xl bg-[#16113a] hover:bg-[#221a56] border border-violet-500/30 text-xs font-bold text-slate-200 flex items-center gap-1.5 transition" title="Ganti Tema Nebula Dark / Light">
-          <span class="theme-toggle-icon">☀️</span>
-          <span class="theme-toggle-label hidden sm:inline">Light</span>
-        </button>
+          <button id="btnThemeToggle" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#16113a] hover:bg-[#221a56] border border-violet-500/30 text-xs font-bold text-slate-200 flex items-center gap-1 transition" title="Ganti Tema Nebula Dark / Light">
+            <span class="theme-toggle-icon">☀️</span>
+            <span class="theme-toggle-label hidden sm:inline">Light</span>
+          </button>
 
-        <button id="btnOpenCreateTicket" type="button" class="admin-only-control px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-white flex items-center gap-1.5 transition">
-          <span>➕</span>
-          <span>Tiket Baru</span>
-        </button>
+          <button id="btnOpenCreateTicket" type="button" class="admin-only-control px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-extrabold text-white flex items-center gap-1 transition">
+            <span>➕</span>
+            <span class="hidden sm:inline">Tiket Baru</span>
+            <span class="sm:hidden">Baru</span>
+          </button>
 
-        <button id="btnSwitchUserLogout" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/35 text-xs font-extrabold text-rose-200 flex items-center gap-1.5 transition" title="Ganti Akun / Keluar">
-          <span>👤</span>
-          <span id="btnCurrentUserLabel">Ganti User</span>
-        </button>
+          <button id="btnSwitchUserLogout" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/35 text-xs font-extrabold text-rose-200 flex items-center gap-1 transition" title="Ganti Akun / Keluar">
+            <span>👤</span>
+            <span id="btnCurrentUserLabel" class="hidden sm:inline">Ganti User</span>
+          </button>
+        </div>
       </div>
     </div>
 
     <div class="bg-[#0d0928]/80 backdrop-blur-md border-t border-violet-500/20 no-print">
-      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-1.5 bg-[#070517]/85 p-1 rounded-2xl border border-violet-500/25">
-          <button id="tabBtnOverview" type="button" title="Ringkasan Eksekutif" aria-label="Ringkasan Eksekutif" class="admin-only-control px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm transition inline-flex items-center gap-1.5">
-            <span class="text-sm sm:text-xs leading-none">📈</span>
+      <div class="max-w-[1440px] mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 sm:gap-3">
+        <div class="grid grid-cols-4 sm:flex sm:flex-wrap items-center gap-1 sm:gap-1.5 bg-[#070517]/85 p-1 rounded-2xl border border-violet-500/25 w-full lg:w-auto">
+          <button id="tabBtnOverview" type="button" title="Ringkasan Eksekutif" aria-label="Ringkasan Eksekutif" class="admin-only-control justify-center px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-sm transition inline-flex items-center gap-1.5">
+            <span class="text-base sm:text-xs leading-none">📈</span>
             <span class="hidden sm:inline">Ringkasan Eksekutif</span>
           </button>
-          <button id="tabBtnOperational" type="button" title="Daftar Tiket Operasional" aria-label="Daftar Tiket Operasional" class="px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition inline-flex items-center gap-1.5">
-            <span class="text-sm sm:text-xs leading-none">📋</span>
+          <button id="tabBtnOperational" type="button" title="Daftar Tiket Operasional" aria-label="Daftar Tiket Operasional" class="justify-center px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition inline-flex items-center gap-1">
+            <span class="text-base sm:text-xs leading-none">📋</span>
             <span id="tabOperationalLabel" class="hidden sm:inline">Daftar Tiket Operasional</span>
             <span id="badgeActiveQueueCount" class="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500/25 text-amber-200 border border-amber-400/35">0</span>
           </button>
-          <button id="tabBtnCustomers" type="button" title="Database Pelanggan" aria-label="Database Pelanggan" class="px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition inline-flex items-center gap-1.5">
-            <span class="text-sm sm:text-xs leading-none">👥</span>
+          <button id="tabBtnCustomers" type="button" title="Database Pelanggan" aria-label="Database Pelanggan" class="justify-center px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition inline-flex items-center gap-1">
+            <span class="text-base sm:text-xs leading-none">👥</span>
             <span class="hidden sm:inline">Database Pelanggan</span>
             <span id="badgeCustomersTotalCount" class="px-1.5 py-0.5 text-[10px] rounded-full bg-cyan-500/25 text-cyan-200 border border-cyan-400/35">0</span>
           </button>
-          <button id="tabBtnMasterData" type="button" title="Master Data & WA Blast" aria-label="Master Data & WA Blast" class="admin-only-control px-3 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition inline-flex items-center gap-1.5">
-            <span class="text-sm sm:text-xs leading-none">⚙️</span>
+          <button id="tabBtnMasterData" type="button" title="Master Data & WA Blast" aria-label="Master Data & WA Blast" class="admin-only-control justify-center px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition inline-flex items-center gap-1.5">
+            <span class="text-base sm:text-xs leading-none">⚙️</span>
             <span class="hidden sm:inline">Master Data &amp; WA Blast</span>
           </button>
         </div>
 
-        <div id="globalFilterBar" class="flex flex-wrap items-center gap-2 text-xs">
-          <select id="filterPeriode" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
+        <div id="globalFilterBar" class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 text-xs w-full lg:w-auto">
+          <select id="filterPeriode" class="w-full sm:w-auto px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
             <option value="ALL">Semua Periode</option>
           </select>
-          <select id="filterArea" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
+          <select id="filterArea" class="w-full sm:w-auto px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
             <option value="ALL">Semua Area</option>
           </select>
-          <select id="filterTeknisi" class="admin-only-control px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
+          <select id="filterTeknisi" class="admin-only-control w-full sm:w-auto px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
             <option value="ALL">Semua Teknisi</option>
           </select>
-          <select id="filterJenis" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
+          <select id="filterJenis" class="w-full sm:w-auto px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-semibold">
             <option value="ALL">Semua Jenis</option>
             <option value="GANGGUAN">GANGGUAN</option>
             <option value="PSB">PSB (PASANG BARU)</option>
             <option value="DISMANTLE">DISMANTLE</option>
           </select>
-          <button id="btnResetFilters" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold transition">
-            Reset
+          <button id="btnResetFilters" type="button" class="col-span-2 sm:col-span-1 px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold transition">
+            Reset Filter
           </button>
         </div>
       </div>
@@ -1303,7 +1359,11 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
         </div>
       </div>
 
-      <div class="overflow-x-auto border border-slate-200 rounded-xl custom-scrollbar">
+      <!-- Mobile Card View untuk Pelanggan (HP < 640px) -->
+      <div id="customersMobileCardGrid" class="sm:hidden grid grid-cols-1 gap-2.5"></div>
+
+      <!-- Desktop Table View untuk Pelanggan (>= 640px) -->
+      <div class="hidden sm:block overflow-x-auto border border-slate-200 rounded-xl custom-scrollbar">
         <table class="w-full text-left border-collapse text-xs">
           <thead>
             <tr class="bg-slate-900 text-white text-[10px] uppercase tracking-wider">
@@ -2271,14 +2331,44 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       if (nextBtn) nextBtn.disabled = customerCurrentPage >= totalPages;
 
       const tbody = document.getElementById('customersTableTbody');
-      if (!tbody) return;
+      const mobileGrid = document.getElementById('customersMobileCardGrid');
+      const isTech = currentSession?.role === 'TEKNISI';
 
       if (!pageItems.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">Belum ada data pelanggan yang cocok dengan filter ini.</td></tr>`;
+        if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400">Belum ada data pelanggan yang cocok dengan filter ini.</td></tr>`;
+        if (mobileGrid) mobileGrid.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 border border-dashed border-slate-300 rounded-xl">Belum ada data pelanggan yang cocok dengan filter ini.</div>`;
         return;
       }
 
-      const isTech = currentSession?.role === 'TEKNISI';
+      if (mobileGrid) {
+        mobileGrid.innerHTML = pageItems.map(c => {
+          const mapsUrl = buildGoogleMapsUrl(c.tikor, c.alamat);
+          const waDigits = normalizeIndoPhone(c.pic_phone);
+          return `
+            <div class="p-3 rounded-2xl border border-slate-200 bg-white space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <span class="font-mono text-[11px] font-extrabold text-cyan-700">${escapeHtml(c.id_pelanggan)}</span>
+                  <div class="font-extrabold text-xs text-slate-900 truncate">${escapeHtml(c.nama_pelanggan)}</div>
+                  <div class="text-[10px] text-slate-500">📍 ${escapeHtml(c.area || '-')} ${c.paket ? `• <strong>${escapeHtml(c.paket)}</strong>` : ''}</div>
+                </div>
+                ${c.sn_ont ? `<span class="font-mono text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold shrink-0">${escapeHtml(c.sn_ont)}</span>` : ''}
+              </div>
+              <p class="text-[11px] text-slate-600 line-clamp-2">${c.alamat ? escapeHtml(c.alamat) : '<span class="italic text-slate-400">Alamat belum diisi</span>'}</p>
+              <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-200">
+                <button type="button" onclick="openCustomerModal('${escapeHtml(c.id_pelanggan)}')" class="flex-1 py-1.5 px-2.5 rounded-xl bg-cyan-600 text-white font-bold text-[11px] text-center">
+                  ✏️ Lengkapi
+                </button>
+                ${mapsUrl ? `<a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener" class="py-1.5 px-2.5 rounded-xl bg-emerald-100 text-emerald-900 font-extrabold text-[11px]">📍 Maps</a>` : ''}
+                ${waDigits ? `<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener" class="py-1.5 px-2.5 rounded-xl bg-green-100 text-green-900 font-extrabold text-[11px]">💬 WA</a>` : ''}
+                ${!isTech ? `<button type="button" onclick="createTicketForCustomer('${escapeHtml(c.id_pelanggan)}')" class="py-1.5 px-2.5 rounded-xl bg-sky-100 text-sky-900 font-bold text-[11px]">➕ Tiket</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      if (!tbody) return;
       tbody.innerHTML = pageItems.map(c => {
         const mapsUrl = buildGoogleMapsUrl(c.tikor, c.alamat);
         const waDigits = normalizeIndoPhone(c.pic_phone);
