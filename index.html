@@ -12,6 +12,7 @@
   <script>
     const APP_CONFIG = {
       // 1. KONFIGURASI SUPABASE (Wajib diisi untuk operasional lintas perangkat)
+      // 1. KONFIGURASI SUPABASE (Wajib diisi untuk operasional lintas perangkat)
 SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30',
       SUPABASE_TABLE: 'tickets',
@@ -20,7 +21,6 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
 
       // 2. KONFIGURASI GOOGLE APPS SCRIPT (/exec) UNTUK SINKRONISASI & BACKUP SHEET
       GAS_WEBAPP_URL: 'https://script.google.com/macros/s/AKfycbxrYG60JMj2Nkq40YReWelc5j25m4qhTonLi3ILVNH-hsiHtoxYLg28O0_S01qU0Ano/exec',
-
 
       // 3. PIN LOGIN MULTI-USER (Admin NOC & PIN Default Teknisi)
       ADMIN_LOGIN_PIN: '1234',
@@ -3730,6 +3730,8 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         selectedLoginRole = 'TEKNISI';
         document.getElementById('loginTeknisiSelectGroup')?.classList.remove('hidden');
         setTextById('loginPinLabel', 'PIN Akses Teknisi *');
+        const hintEl = document.getElementById('loginPinHint');
+        if (hintEl) hintEl.innerHTML = 'Default PIN teknisi baru: <span class="font-mono font-bold text-cyan-300">1111</span> (dapat diubah Admin di Master Data).';
         document.getElementById('loginRoleBtnTeknisi').className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md transition';
         document.getElementById('loginRoleBtnAdmin').className = 'py-2.5 px-3 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition';
       });
@@ -3738,6 +3740,8 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         selectedLoginRole = 'ADMIN';
         document.getElementById('loginTeknisiSelectGroup')?.classList.add('hidden');
         setTextById('loginPinLabel', 'PIN Akses Admin / NOC *');
+        const hintEl = document.getElementById('loginPinHint');
+        if (hintEl) hintEl.innerHTML = 'Default PIN Admin / NOC: <span class="font-mono font-bold text-cyan-300">1234</span>';
         document.getElementById('loginRoleBtnAdmin').className = 'py-2.5 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-md transition';
         document.getElementById('loginRoleBtnTeknisi').className = 'py-2.5 px-3 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition';
       });
@@ -3746,8 +3750,12 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`
         e.preventDefault();
         const pinInput = String(document.getElementById('loginPinInput')?.value || '').trim();
         if (selectedLoginRole === 'ADMIN') {
-          if (pinInput !== String(APP_CONFIG.ADMIN_LOGIN_PIN || '1234')) {
-            showToast('❌ PIN Admin salah!', 'error');
+          const validAdminPins = [
+            String(APP_CONFIG.ADMIN_LOGIN_PIN || '1234').trim(),
+            String(APP_CONFIG.ADMIN_PIN || '').trim()
+          ].filter(Boolean);
+          if (!validAdminPins.includes(pinInput)) {
+            showToast('❌ PIN Admin salah! (Default: 1234)', 'error');
             return;
           }
           saveSession({ role: 'ADMIN', name: 'ADMIN NOC' });
