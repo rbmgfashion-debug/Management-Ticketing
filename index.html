@@ -4282,59 +4282,72 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       const growthTbody = document.getElementById('psbGrowthTbody');
       if (growthTbody) {
         growthTbody.innerHTML = sortedMonths.slice().reverse().map(ym => {
-          const m = monthMap[ym];
-          const [y, mo] = ym.split('-');
-          const net = m.psb - m.dismantle;
+          const [y, m] = ym.split('-');
+          const d = monthMap[ym];
+          const net = d.psb - d.dismantle;
+          const netCls = net >= 0 ? 'text-emerald-700' : 'text-rose-600';
           return `
             <tr>
-              <td class="p-2 font-bold">${BULAN_ID[Number(mo) - 1]} ${y}</td>
-              <td class="p-2 text-right font-extrabold text-emerald-700">+${fmtNum(m.psb)}</td>
-              <td class="p-2 text-right text-rose-600">-${fmtNum(m.dismantle)}</td>
-              <td class="p-2 text-right font-black ${net >= 0 ? 'text-indigo-700' : 'text-rose-700'}">${net >= 0 ? '+' : ''}${fmtNum(net)}</td>
-              <td class="p-2 text-right font-mono">${fmtNum(m.psbCable)} M</td>
+              <td class="p-2 font-bold">${BULAN_ID[Number(m) - 1]} ${y}</td>
+              <td class="p-2 text-right font-bold text-emerald-700">+${fmtNum(d.psb)}</td>
+              <td class="p-2 text-right font-bold text-rose-600">-${fmtNum(d.dismantle)}</td>
+              <td class="p-2 text-right font-black ${netCls}">${net >= 0 ? '+' : ''}${fmtNum(net)}</td>
+              <td class="p-2 text-right font-mono">${fmtNum(d.psbCable)} M</td>
             </tr>
           `;
-        }).join('') || `<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada data bulanan.</td></tr>`;
+        }).join('') || `<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada data pertumbuhan bulanan.</td></tr>`;
       }
 
-      // Hotspot Distribution
-      const hotspotMap = {};
-      psbHotspot.forEach(t => {
-        const key = t.hotspot || t.area || 'HOTSPOT UMUM';
-        if (!hotspotMap[key]) hotspotMap[key] = { count: 0, cable: 0 };
-        hotspotMap[key].count++;
-        hotspotMap[key].cable += t.material_kabel_dc;
+      // Technician Scorecard (Real FTFR Anti-Rework 30 Hari & Re-Open Check)
+      const custHistoryMap = {};
+      rawTickets.forEach(t => {
+        const custKey = (t.id_pelanggan && t.id_pelanggan !== '-')
+          ? `ID:${t.id_pelanggan}`
+          : (t.nama_pelanggan && t.nama_pelanggan !== 'TANPA NAMA' ? `NM:${t.nama_pelanggan}` : '');
+        if (!custKey || !t.dtLapor || isNaN(t.dtLapor)) return;
+        if (!custHistoryMap[custKey]) custHistoryMap[custKey] = [];
+        custHistoryMap[custKey].push(t);
       });
-      const hotspotKeys = Object.keys(hotspotMap);
-      setTextById('hotspotSummaryBadge', `${hotspotKeys.length} Titik Aktif • ${fmtNum(psbHotspot.length)} PSB Hotspot`);
-      const hotspotGrid = document.getElementById('hotspotDistributionGrid');
-      if (hotspotGrid) {
-        hotspotGrid.innerHTML = hotspotKeys.length
-          ? hotspotKeys.map(k => `
-              <div class="p-3 rounded-xl bg-cyan-50/70 border border-cyan-200">
-                <div class="text-xs font-extrabold text-cyan-900 truncate">${escapeHtml(k)}</div>
-                <div class="mt-1 flex items-baseline justify-between">
-                  <span class="text-lg font-black text-cyan-800">${fmtNum(hotspotMap[k].count)} PSB</span>
-                  <span class="font-mono text-xs font-bold text-slate-600">${fmtNum(hotspotMap[k].cable)} M</span>
-                </div>
-              </div>
-            `).join('')
-          : `<div class="col-span-full text-xs text-slate-400">Belum ada data pemasangan titik hotspot pada periode terpilih.</div>`;
-      }
+      Object.values(custHistoryMap).forEach(arr => arr.sort((a, b) => a.dtLapor - b.dtLapor));
 
-      // Technician Scorecard
       const tekStats = {};
       list.forEach(t => {
         const name = t.penugasan_kepada || 'BELUM DITUGASKAN';
-        if (!tekStats[name]) tekStats[name] = { total: 0, done: 0, mttrSum: 0, mttrCnt: 0, psbCnt: 0, psbCable: 0 };
+        if (!tekStats[name]) {
+          tekStats[name] = { total: 0, done: 0, mttrSum: 0, mttrCnt: 0, psbCnt: 0, psbCable: 0, reworkCnt: 0 };
+        }
         tekStats[name].total++;
+
+        const ev = getTicketEvidence(t.id_tiket);
+        const wasReopened = ev.validation_status === 'REOPENED';
+
         if (t.status === 'SELESAI') {
           tekStats[name].done++;
           if (t.dtLapor && t.dtSelesai && t.dtSelesai >= t.dtLapor) {
             tekStats[name].mttrSum += (t.dtSelesai - t.dtLapor) / 3600000;
             tekStats[name].mttrCnt++;
           }
+
+          // Cek apakah pelanggan yang sama melapor gangguan baru dalam 30 hari setelah tiket selesai
+          const custKey = (t.id_pelanggan && t.id_pelanggan !== '-')
+            ? `ID:${t.id_pelanggan}`
+            : (t.nama_pelanggan && t.nama_pelanggan !== 'TANPA NAMA' ? `NM:${t.nama_pelanggan}` : '');
+          const refTime = (t.dtSelesai && !isNaN(t.dtSelesai)) ? t.dtSelesai.getTime() : (t.dtLapor ? t.dtLapor.getTime() : 0);
+          let hasRepeatWithin30d = false;
+          if (custKey && refTime && custHistoryMap[custKey]) {
+            hasRepeatWithin30d = custHistoryMap[custKey].some(other => {
+              if (other.id_tiket === t.id_tiket || other.jenis !== 'GANGGUAN') return false;
+              const diffMs = other.dtLapor.getTime() - refTime;
+              return diffMs > 0 && diffMs <= 30 * 86400000;
+            });
+          }
+          if (hasRepeatWithin30d || wasReopened) {
+            tekStats[name].reworkCnt++;
+          }
+        } else if (wasReopened) {
+          tekStats[name].reworkCnt++;
         }
+
         if (t.jenis === 'PSB') {
           tekStats[name].psbCnt++;
           tekStats[name].psbCable += t.material_kabel_dc;
@@ -4346,12 +4359,15 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
         techTbody.innerHTML = rows.map(([name, s]) => {
           const avgH = s.mttrCnt ? (s.mttrSum / s.mttrCnt).toFixed(1) : '-';
           const avgK = s.psbCnt ? Math.round(s.psbCable / s.psbCnt) : 0;
+          const denom = Math.max(s.done, s.reworkCnt);
+          const ftfrPct = denom > 0 ? Math.max(0, Math.round(((denom - s.reworkCnt) / denom) * 100)) : 100;
+          const ftfrColor = ftfrPct >= 90 ? 'text-emerald-700' : (ftfrPct >= 75 ? 'text-amber-700' : 'text-rose-700');
           return `
             <tr>
               <td class="p-2 font-extrabold">${escapeHtml(name)}</td>
               <td class="p-2 text-right font-bold">${fmtNum(s.done)} / ${fmtNum(s.total)}</td>
               <td class="p-2 text-right font-mono">${avgH} Jam</td>
-              <td class="p-2 text-right text-emerald-700 font-bold">100%</td>
+              <td class="p-2 text-right ${ftfrColor} font-bold" title="Rework/Repeat <30h: ${s.reworkCnt} tiket">${ftfrPct}% ${s.reworkCnt > 0 ? `<span class="text-[10px] opacity-75">(${s.reworkCnt}x)</span>` : ''}</td>
               <td class="p-2 text-right font-mono">${fmtNum(avgK)} M</td>
             </tr>
           `;
