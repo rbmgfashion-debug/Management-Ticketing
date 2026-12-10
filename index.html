@@ -2695,8 +2695,17 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
           headers.apikey = cfg.apiKey;
           headers.Authorization = cfg.apiKey;
         }
-        payloadObj = { tujuan: phone, message };
-        if (cfg.deviceKey) payloadObj.device_key = cfg.deviceKey;
+        payloadObj = {
+          messageType: 'text',
+          to: phone,
+          tujuan: phone,
+          body: message,
+          message
+        };
+        if (cfg.deviceKey) {
+          payloadObj.device_key = cfg.deviceKey;
+          payloadObj.device = cfg.deviceKey;
+        }
       } else if (provider === 'FONNTE') {
         if (cfg.apiKey) headers.Authorization = cfg.apiKey;
         payloadObj = { target: phone, message };
@@ -2717,7 +2726,14 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
           headers,
           body: JSON.stringify(payloadObj)
         });
-        if (res.ok) return { ok: true, phone, mode: provider };
+        const rawText = await res.text().catch(() => '');
+        let parsed = null;
+        try { parsed = JSON.parse(rawText); } catch (_) {}
+        const logicalOk = res.ok && (!parsed || parsed.status === true || parsed.success === true || (parsed.status === undefined && parsed.success === undefined && !parsed.error));
+        if (logicalOk) return { ok: true, phone, mode: provider, detail: parsed?.message || rawText };
+        if (res.ok && !logicalOk) {
+          return { ok: false, reason: parsed?.message || parsed?.error || rawText || 'Ditolak oleh gateway.' };
+        }
       } catch (_) {
         // Fallback ke Google Apps Script server relay jika CORS diblokir browser
       }
@@ -2735,7 +2751,7 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
           };
           const gasRes = await callGasJsonp('SEND_WA_BLAST', relayPayload);
           if (gasRes && gasRes.ok) {
-            return { ok: true, phone, mode: `${provider} (GAS Relay)` };
+            return { ok: true, phone, mode: `${provider} (GAS Relay)`, detail: gasRes.response || '' };
           }
           return { ok: false, reason: gasRes?.error || 'Relay GAS menolak pengiriman.' };
         } catch (err) {
@@ -2930,17 +2946,64 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
     }
 
     // ==================== SUPABASE & GOOGLE APPS SCRIPT SYNC ====================
+    function deduplicateTickets(list) {
+      const map = new Map();
+      (Array.isArray(list) ? list : []).forEach((item, idx) => {
+        const norm = item && item.dtLapor !== undefined ? item : normalizeTicketRecord(item, idx);
+        const key = String(norm.id_tiket || '').trim().toUpperCase();
+        if (!key) return;
+        if (!map.has(key)) {
+          map.set(key, norm);
+        } else {
+          const prev = map.get(key);
+          const prevScore = (prev.status === 'SELESAI' ? 10 : 0) + (prev.dtSelesai ? 5 : 0) + (prev.material_kabel_dc > 0 ? 2 : 0) + (prev.keterangan ? 1 : 0);
+          const nextScore = (norm.status === 'SELESAI' ? 10 : 0) + (norm.dtSelesai ? 5 : 0) + (norm.material_kabel_dc > 0 ? 2 : 0) + (norm.keterangan ? 1 : 0);
+          if (nextScore >= prevScore) {
+            map.set(key, norm);
+          }
+        }
+      });
+      return Array.from(map.values()).sort((a, b) => {
+        const ta = a.dtLapor ? a.dtLapor.getTime() : 0;
+        const tb = b.dtLapor ? b.dtLapor.getTime() : 0;
+        return tb - ta;
+      });
+    }
+
     function loadLocalTicketsCache() {
       try {
         const arr = JSON.parse(localStorage.getItem(LOCAL_CACHE_KEY) || '[]');
-        return Array.isArray(arr) ? arr.map((r, i) => normalizeTicketRecord(r, i)) : [];
+        return deduplicateTickets(arr);
       } catch (_) { return []; }
     }
 
     function saveLocalTicketsCache(list) {
       try {
-        localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(list));
+        const cleanList = deduplicateTickets(list);
+        localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(cleanList));
       } catch (_) {}
+    }
+
+    function buildLeanGasTicketPayload(action, t) {
+      return {
+        action,
+        no_urut: Number(t.no_urut) || 0,
+        id_tiket: String(t.id_tiket || '').trim(),
+        nama_pelanggan: String(t.nama_pelanggan || '').trim(),
+        id_pelanggan: String(t.id_pelanggan || '-').trim(),
+        waktu_lapor: t.waktu_lapor || '',
+        dikirim_oleh: String(t.dikirim_oleh || '').trim(),
+        area: String(t.area || '').trim(),
+        keluhan_pelanggan: String(t.keluhan_pelanggan || '').slice(0, 280),
+        root_cause: String(t.root_cause || '').trim(),
+        solusi: String(t.solusi || t.keterangan || '').slice(0, 280),
+        material_kabel_dc: Number(t.material_kabel_dc) || 0,
+        prioritas: String(t.prioritas || 'MEDIUM').trim(),
+        penugasan_kepada: String(t.penugasan_kepada || '').trim(),
+        status: String(t.status || 'OPEN').trim(),
+        tanggal_selesai: t.tanggal_selesai || '',
+        keterangan: String(t.keterangan || '').slice(0, 280)
+      };
     }
 
     function callGasJsonp(action, payloadObj = null) {
@@ -2952,12 +3015,25 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
         url.searchParams.set('callback', cbName);
         if (payloadObj) url.searchParams.set('payload', JSON.stringify(payloadObj));
 
+        // Jika URL terlalu panjang (> 1900 karakter), fallback ke POST text/plain agar tidak gagal load script
+        if (url.toString().length > 1900 && payloadObj) {
+          fetch(APP_CONFIG.GAS_WEBAPP_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ ...payloadObj, action })
+          })
+            .then(() => resolve({ ok: true, mode: 'POST_NO_CORS' }))
+            .catch(err => reject(err));
+          return;
+        }
+
         const script = document.createElement('script');
         const timeout = setTimeout(() => {
           delete window[cbName];
           script.remove();
           reject(new Error('Timeout koneksi Google Apps Script.'));
-        }, 18000);
+        }, 20000);
 
         window[cbName] = (data) => {
           clearTimeout(timeout);
@@ -3059,7 +3135,7 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
       try {
         const cached = loadLocalTicketsCache();
         if (cached.length && !rawTickets.length) {
-          rawTickets = cached;
+          rawTickets = deduplicateTickets(cached);
           populateGlobalFilterDropdowns();
           applyFiltersAndRenderAll();
         }
@@ -3079,7 +3155,7 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
         }
 
         if (remoteTickets.length) {
-          rawTickets = remoteTickets;
+          rawTickets = deduplicateTickets(remoteTickets);
           saveLocalTicketsCache(rawTickets);
         }
 
@@ -3158,6 +3234,9 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
 
     async function submitCreateTicket(e) {
       e.preventDefault();
+      const submitBtn = e.target?.querySelector('button[type="submit"]');
+      if (submitBtn && submitBtn.disabled) return;
+
       if (isPinRequired()) {
         const pin = String(document.getElementById('createAdminPin')?.value || '').trim();
         if (pin !== getAdminPin()) {
@@ -3166,63 +3245,164 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
         }
       }
 
-      const idTiket = String(document.getElementById('createIdTiket')?.value || '').trim().toUpperCase();
-      const jenis = String(document.getElementById('createJenisTiket')?.value || 'GANGGUAN').toUpperCase();
-      const nama = String(document.getElementById('createNamaPelanggan')?.value || '').trim().toUpperCase();
-      const idPel = String(document.getElementById('createIdPelanggan')?.value || '-').trim().toUpperCase();
-      const laporVal = document.getElementById('createWaktuLapor')?.value;
-      const selesaiVal = document.getElementById('createTanggalSelesai')?.value;
-      const area = readMasterDropdownValue('createAreaSelect', 'createAreaCustom') || 'AREA BELUM DIISI';
-      const teknisi = readMasterDropdownValue('createTeknisiSelect', 'createTeknisiCustom');
-      const rootCause = readMasterDropdownValue('createRootCauseSelect', 'createRootCauseCustom');
-      const hotspot = jenis === 'PSB' ? readMasterDropdownValue('createHotspotSelect', 'createHotspotCustom') : '';
-      const status = String(document.getElementById('createStatus')?.value || 'OPEN').toUpperCase();
-      const prioritas = String(document.getElementById('createPrioritas')?.value || 'MEDIUM').toUpperCase();
-      const kabel = Math.max(0, Number(document.getElementById('createKabel')?.value) || 0);
-      const keluhan = String(document.getElementById('createKeluhan')?.value || '').trim();
-      const keterangan = String(document.getElementById('createKeterangan')?.value || '').trim();
-
-      const newTicket = normalizeTicketRecord({
-        no_urut: rawTickets.length + 1,
-        id_tiket: idTiket,
-        nama_pelanggan: nama,
-        id_pelanggan: idPel,
-        waktu_lapor: laporVal ? new Date(laporVal).toISOString() : new Date().toISOString(),
-        dikirim_oleh: currentSession?.name || 'ADMIN',
-        area,
-        keluhan_pelanggan: keluhan,
-        root_cause: hotspot || rootCause,
-        solusi: keterangan,
-        material_kabel_dc: kabel,
-        prioritas,
-        penugasan_kepada: teknisi,
-        status,
-        tanggal_selesai: status === 'SELESAI' ? (selesaiVal ? new Date(selesaiVal).toISOString() : new Date().toISOString()) : '',
-        keterangan,
-        jenis,
-        hotspot
-      });
-
-      rawTickets.unshift(newTicket);
-      saveLocalTicketsCache(rawTickets);
-      mergeCustomersFromTicketsAndDb([]);
-      populateGlobalFilterDropdowns();
-      applyFiltersAndRenderAll();
-
-      document.getElementById('createTicketModal')?.classList.add('hidden');
-      showToast(`✅ Tiket ${newTicket.id_tiket} berhasil dibuat!`, 'success');
-
-      upsertTicketToSupabase(newTicket).catch(err => showToast(`⚠️ Supabase: ${err.message}`, 'warning'));
-      if (isGasConfigured()) {
-        callGasJsonp('CREATE', newTicket).catch(() => {});
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = '⏳ Menyimpan...';
       }
 
-      if (document.getElementById('createSendWaCheck')?.checked && teknisi) {
-        const tekObj = loadMasterTeknisiList().find(t => t.nama === teknisi);
-        if (tekObj && tekObj.phone) {
-          const waRes = await sendWaBlastMessage(tekObj.phone, buildAssignmentWaText(newTicket), false);
-          if (waRes.ok) showToast(`📲 Notifikasi WA terkirim ke ${teknisi}!`, 'success');
-          else showToast(`⚠️ WA Blast gagal: ${waRes.reason}`, 'warning');
+      try {
+        const idTiket = String(document.getElementById('createIdTiket')?.value || '').trim().toUpperCase();
+        const jenis = String(document.getElementById('createJenisTiket')?.value || 'GANGGUAN').toUpperCase();
+        const nama = String(document.getElementById('createNamaPelanggan')?.value || '').trim().toUpperCase();
+        const idPel = String(document.getElementById('createIdPelanggan')?.value || '-').trim().toUpperCase();
+        const laporVal = document.getElementById('createWaktuLapor')?.value;
+        const selesaiVal = document.getElementById('createTanggalSelesai')?.value;
+        const area = readMasterDropdownValue('createAreaSelect', 'createAreaCustom') || 'AREA BELUM DIISI';
+        const teknisi = readMasterDropdownValue('createTeknisiSelect', 'createTeknisiCustom');
+        const rootCause = readMasterDropdownValue('createRootCauseSelect', 'createRootCauseCustom');
+        const hotspot = jenis === 'PSB' ? readMasterDropdownValue('createHotspotSelect', 'createHotspotCustom') : '';
+        const status = String(document.getElementById('createStatus')?.value || 'OPEN').toUpperCase();
+        const prioritas = String(document.getElementById('createPrioritas')?.value || 'MEDIUM').toUpperCase();
+        const kabel = Math.max(0, Number(document.getElementById('createKabel')?.value) || 0);
+        const keluhan = String(document.getElementById('createKeluhan')?.value || '').trim();
+        const keterangan = String(document.getElementById('createKeterangan')?.value || '').trim();
+
+        const newTicket = normalizeTicketRecord({
+          no_urut: rawTickets.length + 1,
+          id_tiket: idTiket,
+          nama_pelanggan: nama,
+          id_pelanggan: idPel,
+          waktu_lapor: laporVal ? new Date(laporVal).toISOString() : new Date().toISOString(),
+          dikirim_oleh: currentSession?.name || 'ADMIN',
+          area,
+          keluhan_pelanggan: keluhan,
+          root_cause: hotspot || rootCause,
+          solusi: keterangan,
+          material_kabel_dc: kabel,
+          prioritas,
+          penugasan_kepada: teknisi,
+          status,
+          tanggal_selesai: status === 'SELESAI' ? (selesaiVal ? new Date(selesaiVal).toISOString() : new Date().toISOString()) : '',
+          keterangan,
+          jenis,
+          hotspot
+        });
+
+        rawTickets = deduplicateTickets([newTicket, ...rawTickets]);
+        saveLocalTicketsCache(rawTickets);
+        mergeCustomersFromTicketsAndDb([]);
+        populateGlobalFilterDropdowns();
+        applyFiltersAndRenderAll();
+
+        document.getElementById('createTicketModal')?.classList.add('hidden');
+        showToast(`✅ Tiket ${newTicket.id_tiket} tersimpan di aplikasi!`, 'success');
+
+        if (isSupabaseConfigured()) {
+          upsertTicketToSupabase(newTicket).catch(err => showToast(`⚠️ Supabase: ${err.message}`, 'warning'));
+        }
+        if (isGasConfigured()) {
+          callGasJsonp('UPSERT', buildLeanGasTicketPayload('UPSERT', newTicket))
+            .then(res => {
+              if (res && res.ok === false) showToast(`⚠️ Google Sheet: ${res.error}`, 'warning');
+            })
+            .catch(err => showToast(`⚠️ Google Sheet: ${err.message}`, 'warning'));
+        }
+
+        if (document.getElementById('createSendWaCheck')?.checked && teknisi) {
+          const tekObj = loadMasterTeknisiList().find(t => t.nama === teknisi);
+          if (tekObj && tekObj.phone) {
+            const waRes = await sendWaBlastMessage(tekObj.phone, buildAssignmentWaText(newTicket), false);
+            if (waRes.ok) showToast(`📲 Notifikasi WA terkirim ke ${teknisi}!`, 'success');
+            else showToast(`⚠️ WA Blast gagal: ${waRes.reason}`, 'warning');
+          }
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = '💾 Simpan & Proses Tiket';
+        }
+      }
+    }
+
+    async function submitEditTicket(e) {
+      e.preventDefault();
+      if (!editingTicket) return;
+      const submitBtn = e.target?.querySelector('button[type="submit"]');
+      if (submitBtn && submitBtn.disabled) return;
+
+      if (isPinRequired()) {
+        const pin = String(document.getElementById('editAdminPin')?.value || '').trim();
+        if (pin !== getAdminPin()) {
+          showToast('❌ PIN Admin salah!', 'error');
+          return;
+        }
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = '⏳ Menyimpan...';
+      }
+
+      try {
+        const status = String(document.getElementById('editStatus')?.value || 'OPEN').toUpperCase();
+        const jenis = String(document.getElementById('editJenisTiket')?.value || 'GANGGUAN').toUpperCase();
+        const prioritas = String(document.getElementById('editPrioritas')?.value || 'MEDIUM').toUpperCase();
+        const laporVal = document.getElementById('editWaktuLapor')?.value;
+        const selesaiVal = document.getElementById('editTanggalSelesai')?.value;
+        const teknisi = currentSession?.role === 'TEKNISI'
+          ? currentSession.name
+          : readMasterDropdownValue('editTeknisiSelect', 'editTeknisiCustom');
+        const area = readMasterDropdownValue('editAreaSelect', 'editAreaCustom') || editingTicket.area;
+        const rootCause = readMasterDropdownValue('editRootCauseSelect', 'editRootCauseCustom');
+        const hotspot = jenis === 'PSB' ? readMasterDropdownValue('editHotspotSelect', 'editHotspotCustom') : '';
+        const kabel = Math.max(0, Number(document.getElementById('editKabel')?.value) || 0);
+        const keterangan = String(document.getElementById('editKeterangan')?.value || '').trim();
+
+        const updated = normalizeTicketRecord({
+          ...editingTicket,
+          status,
+          jenis,
+          prioritas,
+          waktu_lapor: laporVal ? new Date(laporVal).toISOString() : editingTicket.waktu_lapor,
+          tanggal_selesai: status === 'SELESAI' ? (selesaiVal ? new Date(selesaiVal).toISOString() : new Date().toISOString()) : '',
+          penugasan_kepada: teknisi,
+          area,
+          root_cause: hotspot || rootCause,
+          hotspot,
+          material_kabel_dc: kabel,
+          solusi: keterangan,
+          keterangan
+        });
+
+        rawTickets = deduplicateTickets(rawTickets.map(t => t.id_tiket === editingTicket.id_tiket ? updated : t));
+        saveLocalTicketsCache(rawTickets);
+        applyFiltersAndRenderAll();
+
+        document.getElementById('editTicketModal')?.classList.add('hidden');
+        showToast(`✅ Tiket ${updated.id_tiket} berhasil diperbarui!`, 'success');
+
+        if (isSupabaseConfigured()) {
+          upsertTicketToSupabase(updated).catch(err => showToast(`⚠️ Supabase: ${err.message}`, 'warning'));
+        }
+        if (isGasConfigured()) {
+          callGasJsonp('UPSERT', buildLeanGasTicketPayload('UPSERT', updated))
+            .then(res => {
+              if (res && res.ok === false) showToast(`⚠️ Google Sheet: ${res.error}`, 'warning');
+            })
+            .catch(err => showToast(`⚠️ Google Sheet: ${err.message}`, 'warning'));
+        }
+
+        if (document.getElementById('editSendWaCheck')?.checked && teknisi) {
+          const tekObj = loadMasterTeknisiList().find(t => t.nama === teknisi);
+          if (tekObj && tekObj.phone) {
+            const waRes = await sendWaBlastMessage(tekObj.phone, buildAssignmentWaText(updated), false);
+            if (waRes.ok) showToast(`📲 Update WA terkirim ke ${teknisi}!`, 'success');
+          }
+        }
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = '💾 Simpan Perubahan';
         }
       }
     }
@@ -4051,7 +4231,8 @@ SUPABASE_CUSTOMERS_TABLE: 'customers',
         const msg = '✅ *TES KONEKSI WA BLAST - RAJASA NETWORK*\nIntegrasi notifikasi penugasan tiket teknisi berhasil terhubung.';
         const res = await sendWaBlastMessage(testPhone, msg, false);
         if (res.ok) {
-          showToast(`📲 Pesan uji coba dikirim ke +${res.phone} (${res.mode})!`, 'success');
+          const info = res.detail ? ` — ${String(res.detail).slice(0, 80)}` : '';
+          showToast(`📲 Pesan uji coba dikirim ke +${res.phone} (${res.mode})${info}`, 'success');
         } else {
           showToast(`❌ Gagal uji kirim WA: ${res.reason}`, 'error');
         }
