@@ -12,6 +12,7 @@
   <script>
     const APP_CONFIG = {
       // 1. KONFIGURASI SUPABASE (Wajib diisi untuk operasional lintas perangkat)
+      // 1. KONFIGURASI SUPABASE (Wajib diisi untuk operasional lintas perangkat)
 SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30',
       SUPABASE_TABLE: 'tickets',
@@ -225,6 +226,24 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       outline: none;
       border-color: #6366f1 !important;
       box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.24) !important;
+    }
+
+    input[type="datetime-local"] {
+      color-scheme: dark;
+      min-height: 38px;
+      cursor: pointer;
+    }
+    html[data-theme="light"] input[type="datetime-local"] {
+      color-scheme: light;
+    }
+    input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+      opacity: 0.9;
+      padding: 4px;
+      border-radius: 6px;
+    }
+    input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover {
+      background-color: rgba(99, 102, 241, 0.2);
     }
 
     #viewExecutiveOverview > section:first-child > div {
@@ -1685,190 +1704,229 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
   </div>
 
   <!-- ==================== MODAL: EDIT / UPDATE TICKET ==================== -->
-  <div id="editTicketModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-5 space-y-4 my-auto">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-        <div>
-          <h3 class="text-base font-extrabold text-slate-900">✏️ Edit &amp; Update Penyelesaian Tiket</h3>
-          <p id="editModalSubtitle" class="text-xs font-semibold text-sky-700">-</p>
-        </div>
-        <button id="btnCloseEditModal" type="button" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
-      </div>
-
-      <div id="editCustomerQuickInfoBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div id="editCustomerQuickDetails" class="space-y-0.5 text-slate-700"></div>
-        <div id="editCustomerQuickActions" class="flex items-center gap-1.5"></div>
-      </div>
-
-      <form id="editTicketForm" class="space-y-3">
-        <input id="editTicketId" type="hidden" />
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-[11px] font-bold text-slate-700 mb-1">Status Tiket</label>
-            <select id="editStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-extrabold">
-              <option value="OPEN">OPEN</option>
-              <option value="PENDING">PENDING</option>
-              <option value="MENUNGGU_VALIDASI">MENUNGGU VALIDASI (Selesai Teknisi)</option>
-              <option value="SELESAI">SELESAI (Tervalidasi)</option>
-            </select>
+  <div id="editTicketModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-3xl border border-indigo-400/25 shadow-[0_25px_70px_-15px_rgba(15,23,42,0.85)] max-w-3xl w-full overflow-hidden my-auto">
+      <!-- Modern Gradient Header -->
+      <div class="px-5 py-4 bg-gradient-to-r from-indigo-950 via-slate-900 to-violet-950 border-b border-indigo-500/25 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-500/20 border border-indigo-400/35 flex items-center justify-center text-lg shadow-inner">
+            🛠️
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-700 mb-1">Jenis Tiket</label>
-            <select id="editJenisTiket" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
-              <option value="GANGGUAN">GANGGUAN / MAINTENANCE</option>
-              <option value="PSB">PSB (PEMASANGAN BARU)</option>
-              <option value="DISMANTLE">DISMANTLE / CABUT</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-700 mb-1">Prioritas</label>
-            <select id="editPrioritas" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
-              <option value="MEDIUM">MEDIUM</option>
-              <option value="HIGH">HIGH (Urgent)</option>
-              <option value="LOW">LOW</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal &amp; Waktu Lapor *</label>
-            <input id="editWaktuLapor" type="datetime-local" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs text-slate-800" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal &amp; Waktu Update Selesai</label>
-            <input id="editTanggalSelesai" type="datetime-local" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs text-slate-800" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-bold text-slate-700 mb-1">Teknisi Penugasan</label>
-            <select id="editTeknisiSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"></select>
-            <input id="editTeknisiCustom" type="text" placeholder="Ketik nama Teknisi baru..." class="hidden mt-1.5 w-full px-3 py-1.5 rounded-xl border border-sky-400 text-xs uppercase" />
-            <p id="editTeknisiPhoneHint" class="mt-1 text-[10px] font-semibold text-emerald-700"></p>
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-700 mb-1">Area / Segmen</label>
-            <select id="editAreaSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"></select>
-            <input id="editAreaCustom" type="text" placeholder="Ketik nama Area baru..." class="hidden mt-1.5 w-full px-3 py-1.5 rounded-xl border border-sky-400 text-xs uppercase" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label id="editIndicatorLabel" class="block text-[11px] font-bold text-slate-700 mb-1">Indikator / Root Cause Gangguan</label>
-            <select id="editRootCauseSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"></select>
-            <input id="editRootCauseCustom" type="text" placeholder="Ketik indikator/penyebab baru..." class="hidden mt-1.5 w-full px-3 py-1.5 rounded-xl border border-sky-400 text-xs uppercase" />
-          </div>
-          <div id="editHotspotWrapper" class="hidden">
-            <label class="block text-[11px] font-bold text-cyan-800 mb-1">📡 Titik Sebaran Hotspot (Khusus PSB)</label>
-            <select id="editHotspotSelect" class="w-full px-3 py-2 rounded-xl border border-cyan-300 bg-cyan-50/50 text-xs font-semibold"></select>
-            <input id="editHotspotCustom" type="text" placeholder="Ketik Titik Sebaran Hotspot baru..." class="hidden mt-1.5 w-full px-3 py-1.5 rounded-xl border border-cyan-500 text-xs uppercase" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-[11px] font-bold text-slate-700 mb-1">Material Kabel Dropcore (Meter)</label>
-          <input id="editKabel" type="number" min="0" step="1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
-        </div>
-
-        <div>
-          <label id="editKeteranganLabel" class="block text-[11px] font-bold text-slate-700 mb-1">Keterangan / Solusi Lapangan</label>
-          <textarea id="editKeterangan" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
-        </div>
-
-        <!-- UPLOAD & GALERI BUKTI FOTO PENYELESAIAN (3 - 8 FOTO PER TIKET) -->
-        <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <label class="block text-[11px] font-extrabold text-amber-900">📸 Foto Dokumentasi Penyelesaian (Wajib 3–8 Foto jika Selesai)</label>
-              <p class="text-[10px] text-amber-800">Contoh: Foto Redaman OPM, Splicing/ODP, ONT Terpasang, &amp; Lokasi Pelanggan</p>
+            <div class="flex items-center gap-2">
+              <h3 class="text-sm sm:text-base font-extrabold tracking-tight text-white">Update &amp; Penyelesaian Tiket</h3>
+              <span class="px-2 py-0.5 rounded-full bg-indigo-500/25 border border-indigo-400/35 text-[10px] font-bold text-indigo-200 uppercase">Field Dispatch</span>
             </div>
-            <span id="editPhotoCountBadge" class="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-black">
-              0 / 8 Foto
-            </span>
+            <p id="editModalSubtitle" class="text-xs font-mono font-bold text-cyan-300 mt-0.5">-</p>
+          </div>
+        </div>
+        <button id="btnCloseEditModal" type="button" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-rose-500/30 border border-white/15 text-slate-200 hover:text-white font-bold transition flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto custom-scrollbar">
+        <!-- Customer Quick Card -->
+        <div id="editCustomerQuickInfoBox" class="p-3.5 rounded-2xl bg-gradient-to-r from-cyan-500/10 via-indigo-500/10 to-transparent border border-cyan-400/25 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div id="editCustomerQuickDetails" class="space-y-0.5 text-slate-700"></div>
+          <div id="editCustomerQuickActions" class="flex items-center gap-2"></div>
+        </div>
+
+        <form id="editTicketForm" class="space-y-4">
+          <input id="editTicketId" type="hidden" />
+
+          <!-- Section 1: Status, Klasifikasi & Waktu -->
+          <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">1. Status Pengerjaan &amp; Jadwal Waktu</span>
+              <span class="text-[10px] text-slate-400">Klik ikon kalender untuk memilih tanggal &amp; jam</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Status Tiket</label>
+                <select id="editStatus" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-extrabold">
+                  <option value="OPEN">OPEN</option>
+                  <option value="PENDING">PENDING</option>
+                  <option value="MENUNGGU_VALIDASI">MENUNGGU VALIDASI (Selesai Teknisi)</option>
+                  <option value="SELESAI">SELESAI (Tervalidasi)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Jenis Tiket</label>
+                <select id="editJenisTiket" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                  <option value="GANGGUAN">GANGGUAN / MAINTENANCE</option>
+                  <option value="PSB">PSB (PEMASANGAN BARU)</option>
+                  <option value="DISMANTLE">DISMANTLE / CABUT</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Prioritas</label>
+                <select id="editPrioritas" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                  <option value="MEDIUM">MEDIUM</option>
+                  <option value="HIGH">HIGH (Urgent)</option>
+                  <option value="LOW">LOW</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Tanggal &amp; Waktu Lapor (Mulai) *</label>
+                <input id="editWaktuLapor" type="datetime-local" step="60" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs text-slate-800" />
+              </div>
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label class="block text-[11px] font-bold text-slate-700">Tanggal &amp; Waktu Update Selesai</label>
+                  <button id="btnSetEditSelesaiNow" type="button" class="text-[10px] font-extrabold text-indigo-600 hover:text-indigo-500 hover:underline">
+                    ⏱️ Isi Sekarang
+                  </button>
+                </div>
+                <input id="editTanggalSelesai" type="datetime-local" step="60" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-mono text-xs text-slate-800" />
+              </div>
+            </div>
           </div>
 
-          <div id="editPhotoUploadControls" class="flex flex-wrap items-center gap-2">
-            <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs transition">
-              <span>📷 Pilih / Ambil Foto (Max 8)</span>
-              <input id="editPhotoFileInput" type="file" accept="image/*" multiple class="hidden" />
+          <!-- Section 2: Penugasan Teknisi, Area & Indikator -->
+          <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
+            <span class="block text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">2. Penugasan Lapangan &amp; Diagnosa</span>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Teknisi Penugasan</label>
+                <select id="editTeknisiSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"></select>
+                <input id="editTeknisiCustom" type="text" placeholder="Ketik nama Teknisi baru..." class="hidden mt-1.5 w-full px-3 py-1.5 rounded-xl border border-sky-400 text-xs uppercase" />
+                <p id="editTeknisiPhoneHint" class="mt-1 text-[10px] font-semibold text-emerald-700"></p>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Area / Segmen</label>
+                <select id="editAreaSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"></select>
+                <input id="editAreaCustom" type="text" placeholder="Ketik nama Area baru..." class="hidden mt-1.5 w-full px-3 py-1.5 rounded-xl border border-sky-400 text-xs uppercase" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label id="editIndicatorLabel" class="block text-[11px] font-bold text-slate-700 mb-1">Indikator / Root Cause Gangguan</label>
+                <select id="editRootCauseSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold"></select>
+                <input id="editRootCauseCustom" type="text" placeholder="Ketik indikator/penyebab baru..." class="hidden mt-1.5 w-full px-3 py-1.5 rounded-xl border border-sky-400 text-xs uppercase" />
+              </div>
+              <div id="editHotspotWrapper" class="hidden">
+                <label class="block text-[11px] font-bold text-cyan-800 mb-1">📡 Titik Sebaran Hotspot (Khusus PSB)</label>
+                <select id="editHotspotSelect" class="w-full px-3 py-2 rounded-xl border border-cyan-300 bg-cyan-50/50 text-xs font-semibold"></select>
+                <input id="editHotspotCustom" type="text" placeholder="Ketik Titik Sebaran Hotspot baru..." class="hidden mt-1.5 w-full px-3 py-1.5 rounded-xl border border-cyan-500 text-xs uppercase" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 3: Material Kabel & Hasil Tindakan -->
+          <div class="p-4 rounded-2xl bg-slate-50/70 border border-slate-200 space-y-3">
+            <span class="block text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">3. Material Kabel &amp; Hasil Tindakan</span>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Material Kabel Dropcore (Meter)</label>
+                <div class="relative">
+                  <input id="editKabel" type="number" min="0" step="1" class="w-full px-3 py-2 pr-14 rounded-xl border border-slate-300 font-mono text-xs font-extrabold" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-slate-400">METER</span>
+                </div>
+              </div>
+              <div class="sm:col-span-2">
+                <label id="editKeteranganLabel" class="block text-[11px] font-bold text-slate-700 mb-1">Keterangan / Solusi Lapangan</label>
+                <textarea id="editKeterangan" rows="2" placeholder="Tuliskan hasil perbaikan, nilai redaman dBm, atau detail pemasangan..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- UPLOAD & GALERI BUKTI FOTO PENYELESAIAN (3 - 8 FOTO PER TIKET) -->
+          <div class="p-4 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <label class="block text-[11px] font-extrabold text-amber-900">📸 Foto Dokumentasi Penyelesaian (Wajib 3–8 Foto jika Selesai)</label>
+                <p class="text-[10px] text-amber-800">Contoh: Foto Redaman OPM, Splicing/ODP, ONT Terpasang, &amp; Lokasi Pelanggan</p>
+              </div>
+              <span id="editPhotoCountBadge" class="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 text-[11px] font-black">
+                0 / 8 Foto
+              </span>
+            </div>
+
+            <div id="editPhotoUploadControls" class="flex flex-wrap items-center gap-2">
+              <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition">
+                <span>📷 Pilih / Ambil Foto (Max 8)</span>
+                <input id="editPhotoFileInput" type="file" accept="image/*" multiple class="hidden" />
+              </label>
+              <span class="text-[10px] text-slate-500">Otomatis dikompres agar hemat kuota &amp; cepat tersimpan.</span>
+            </div>
+
+            <div id="editPhotosPreviewGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+          </div>
+
+          <!-- PANEL VALIDASI SUPERVISOR / MANAGER -->
+          <div id="supervisorValidationPanel" class="hidden p-4 rounded-2xl bg-sky-50 border border-sky-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-xs font-extrabold text-sky-900">🛡️ Validasi Keabsahan Tiket (Supervisor / Manager)</h4>
+                <p id="supervisorValidationStatusInfo" class="text-[11px] text-sky-800">Periksa kelengkapan 3–8 foto bukti sebelum mengesahkan tiket.</p>
+              </div>
+              <span id="supervisorValidationBadge" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold">
+                MENUNGGU VALIDASI
+              </span>
+            </div>
+
+            <div id="supervisorReopenReasonInfo" class="hidden p-2.5 rounded-xl bg-rose-100 border border-rose-200 text-[11px] font-bold text-rose-900"></div>
+
+            <div id="supervisorActionButtonsRow" class="admin-only-control flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-sky-200">
+              <button id="btnReopenTicketBySupervisor" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow-xs transition">
+                🔄 Tidak Valid (Re-Open Tiket)
+              </button>
+              <button id="btnApproveTicketBySupervisor" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-xs transition">
+                ✅ Validasi &amp; Sahkan Selesai
+              </button>
+            </div>
+          </div>
+
+          <!-- RESUME LAPORAN PERBAIKAN / PEMASANGAN (AUTO-GENERATED) -->
+          <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <label class="block text-[11px] font-extrabold text-indigo-900">📋 Template Balasan / Resume Laporan Pelanggan</label>
+                <p class="text-[10px] text-indigo-700">Otomatis terisi dari pemakaian kabel, indikator &amp; hasil perbaikan di atas</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="btnCopyResolutionResume" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-extrabold transition flex items-center gap-1">
+                  <span>📋</span>
+                  <span>Salin Resume</span>
+                </button>
+                <button id="btnSendCustomerResumeWa" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold transition flex items-center gap-1">
+                  <span>💬</span>
+                  <span>WA Pelanggan</span>
+                </button>
+              </div>
+            </div>
+            <textarea id="editResolutionResumeText" rows="7" readonly class="w-full px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-white font-mono text-[11px] leading-relaxed text-slate-800"></textarea>
+          </div>
+
+          <div class="admin-only-control p-3 rounded-2xl bg-emerald-50/80 border border-emerald-200 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2.5 cursor-pointer">
+              <input id="editSendWaCheck" type="checkbox" class="w-4 h-4 rounded text-emerald-600" />
+              <span class="text-xs font-bold text-emerald-900">📲 Kirim Update Penugasan via WhatsApp ke Teknisi</span>
             </label>
-            <span class="text-[10px] text-slate-500">Otomatis dikompres agar hemat kuota &amp; cepat tersimpan.</span>
           </div>
 
-          <div id="editPhotosPreviewGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
-        </div>
-
-        <!-- PANEL VALIDASI SUPERVISOR / MANAGER -->
-        <div id="supervisorValidationPanel" class="hidden p-3.5 rounded-xl bg-sky-50 border border-sky-200 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h4 class="text-xs font-extrabold text-sky-900">🛡️ Validasi Keabsahan Tiket (Supervisor / Manager)</h4>
-              <p id="supervisorValidationStatusInfo" class="text-[11px] text-sky-800">Periksa kelengkapan 3–8 foto bukti sebelum mengesahkan tiket.</p>
-            </div>
-            <span id="supervisorValidationBadge" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-extrabold">
-              MENUNGGU VALIDASI
-            </span>
+          <div id="editPinContainer" class="hidden">
+            <label class="block text-[11px] font-bold text-rose-700 mb-1">PIN Admin *</label>
+            <input id="editAdminPin" type="password" placeholder="Masukkan PIN Admin" class="w-full px-3 py-2 rounded-xl border border-rose-300 text-xs" />
           </div>
 
-          <div id="supervisorReopenReasonInfo" class="hidden p-2 rounded-lg bg-rose-100 border border-rose-200 text-[11px] font-bold text-rose-900"></div>
-
-          <div id="supervisorActionButtonsRow" class="admin-only-control flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-sky-200">
-            <button id="btnReopenTicketBySupervisor" type="button" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold shadow-xs transition">
-              🔄 Tidak Valid (Re-Open Tiket)
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-200">
+            <button id="btnDeleteTicket" type="button" class="admin-only-control px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold transition">
+              🗑️ Hapus Tiket
             </button>
-            <button id="btnApproveTicketBySupervisor" type="button" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-xs transition">
-              ✅ Validasi &amp; Sahkan Selesai
-            </button>
-          </div>
-        </div>
-
-        <!-- RESUME LAPORAN PERBAIKAN / PEMASANGAN (AUTO-GENERATED) -->
-        <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <label class="block text-[11px] font-extrabold text-indigo-900">📋 Template Balasan / Resume Laporan Pelanggan</label>
-              <p class="text-[10px] text-indigo-700">Otomatis terisi dari pemakaian kabel, indikator &amp; hasil perbaikan di atas</p>
-            </div>
-            <div class="flex items-center gap-1.5">
-              <button id="btnCopyResolutionResume" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-extrabold transition flex items-center gap-1">
-                <span>📋</span>
-                <span>Salin Resume</span>
-              </button>
-              <button id="btnSendCustomerResumeWa" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold transition flex items-center gap-1">
-                <span>💬</span>
-                <span>WA Pelanggan</span>
-              </button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button id="btnCancelEditModal" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition">Batal</button>
+              <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-extrabold text-white shadow-md transition">💾 Simpan Perubahan</button>
             </div>
           </div>
-          <textarea id="editResolutionResumeText" rows="7" readonly class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white font-mono text-[11px] leading-relaxed text-slate-800"></textarea>
-        </div>
-
-        <div class="admin-only-control p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200 flex items-center justify-between gap-2">
-          <label class="inline-flex items-center gap-2 cursor-pointer">
-            <input id="editSendWaCheck" type="checkbox" class="w-4 h-4 rounded text-emerald-600" />
-            <span class="text-xs font-bold text-emerald-900">📲 Kirim Update Penugasan via WhatsApp ke Teknisi</span>
-          </label>
-        </div>
-
-        <div id="editPinContainer" class="hidden">
-          <label class="block text-[11px] font-bold text-rose-700 mb-1">PIN Admin *</label>
-          <input id="editAdminPin" type="password" placeholder="Masukkan PIN Admin" class="w-full px-3 py-2 rounded-xl border border-rose-300 text-xs" />
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
-          <button id="btnDeleteTicket" type="button" class="admin-only-control px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold">
-            🗑️ Hapus Tiket
-          </button>
-          <div class="flex items-center gap-2 ml-auto">
-            <button id="btnCancelEditModal" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Batal</button>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-extrabold text-white shadow-sm">💾 Simpan Perubahan</button>
-          </div>
-        </div>
-      </form>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -4900,6 +4958,21 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       document.getElementById('btnCancelEditModal')?.addEventListener('click', () => document.getElementById('editTicketModal')?.classList.add('hidden'));
       document.getElementById('btnDeleteTicket')?.addEventListener('click', deleteCurrentEditingTicket);
       document.getElementById('editTicketForm')?.addEventListener('submit', handleEditTicketSubmit);
+      document.getElementById('btnSetEditSelesaiNow')?.addEventListener('click', () => {
+        const selesaiInp = document.getElementById('editTanggalSelesai');
+        if (selesaiInp) {
+          selesaiInp.value = toDatetimeLocalString(new Date());
+          refreshEditResolutionResumePreview();
+        }
+      });
+      document.getElementById('editStatus')?.addEventListener('change', (e) => {
+        const val = e.target.value;
+        const selesaiInp = document.getElementById('editTanggalSelesai');
+        if ((val === 'SELESAI' || val === 'MENUNGGU_VALIDASI') && selesaiInp && !selesaiInp.value) {
+          selesaiInp.value = toDatetimeLocalString(new Date());
+        }
+        refreshEditResolutionResumePreview();
+      });
       document.getElementById('editJenisTiket')?.addEventListener('change', (e) => {
         const j = e.target.value;
         syncIndicatorDropdownForJenis('edit', j, '');
