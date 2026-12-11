@@ -999,7 +999,7 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`;
           supabaseFetch(APP_CONFIG.SUPABASE_CUSTOMERS_TABLE, 'GET', '?select=*&order=nama_pelanggan.asc'),
           supabaseFetch(APP_CONFIG.SUPABASE_TEKNISI_TABLE, 'GET', '?select=*&order=nama.asc'),
           supabaseFetch(APP_CONFIG.SUPABASE_KPI_TABLE, 'GET', '?select=*&order=nama.asc'),
-          supabaseFetch(APP_CONFIG.SUPABASE_SETTINGS_TABLE, 'GET', '?setting_key=eq.WA_BLAST_CONFIG')
+          supabaseFetch(APP_CONFIG.SUPABASE_SETTINGS_TABLE, 'GET', '?select=*').catch(() => [])
         ]);
 
         if (Array.isArray(ticketsRes)) allTickets = ticketsRes;
@@ -1007,10 +1007,15 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`;
         if (Array.isArray(tekRes)) allTeknisi = tekRes;
         if (Array.isArray(kpiRes)) allKpiCategories = kpiRes;
 
-        if (Array.isArray(settingsRes) && settingsRes.length > 0 && settingsRes[0].setting_value) {
-          waBlastConfig = { ...waBlastConfig, ...settingsRes[0].setting_value };
-          if (!waBlastConfig.template || !waBlastConfig.template.trim()) {
-            waBlastConfig.template = DEFAULT_WA_TEMPLATE;
+        if (Array.isArray(settingsRes) && settingsRes.length > 0) {
+          const waRow = settingsRes.find((r) => (r.setting_key || r.key || r.id) === 'WA_BLAST_CONFIG') || settingsRes[0];
+          const rawVal = waRow.setting_value || waRow.value || waRow.config;
+          const parsedVal = typeof rawVal === 'string' ? JSON.parse(rawVal) : rawVal;
+          if (parsedVal && typeof parsedVal === 'object') {
+            waBlastConfig = { ...waBlastConfig, ...parsedVal };
+            if (!waBlastConfig.template || !waBlastConfig.template.trim()) {
+              waBlastConfig.template = DEFAULT_WA_TEMPLATE;
+            }
           }
         }
 
@@ -1413,17 +1418,31 @@ Silakan buka Portal Teknisi untuk update penyelesaian. Terima kasih.`;
       };
       saveToLocalCache();
       try {
-        await supabaseFetch(
-          APP_CONFIG.SUPABASE_SETTINGS_TABLE,
-          'POST',
-          '?on_conflict=setting_key',
-          {
-            setting_key: 'WA_BLAST_CONFIG',
-            setting_value: waBlastConfig,
-            updated_at: new Date().toISOString()
-          },
-          'resolution=merge-duplicates,return=representation'
-        );
+        try {
+          await supabaseFetch(
+            APP_CONFIG.SUPABASE_SETTINGS_TABLE,
+            'POST',
+            '?on_conflict=setting_key',
+            {
+              setting_key: 'WA_BLAST_CONFIG',
+              setting_value: waBlastConfig,
+              updated_at: new Date().toISOString()
+            },
+            'resolution=merge-duplicates,return=representation'
+          );
+        } catch (_) {
+          await supabaseFetch(
+            APP_CONFIG.SUPABASE_SETTINGS_TABLE,
+            'POST',
+            '?on_conflict=key',
+            {
+              key: 'WA_BLAST_CONFIG',
+              value: waBlastConfig,
+              updated_at: new Date().toISOString()
+            },
+            'resolution=merge-duplicates,return=representation'
+          );
+        }
         showToast('Konfigurasi & Template WA Blast berhasil disimpan!', 'success');
       } catch (err) {
         showToast(`Tersimpan lokal, gagal sync ke Supabase: ${err.message}`, 'warning');
