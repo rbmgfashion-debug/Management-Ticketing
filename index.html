@@ -280,35 +280,60 @@
       <div class="glass-card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-extrabold text-slate-900">🎯 Kepatuhan Target KPI per Jenis Gangguan</h2>
-            <p class="text-[11px] text-slate-500">Perbandingan realisasi MTTR terhadap target KPI/SLA database Supabase</p>
+            <h2 class="text-sm font-extrabold text-slate-900">🎯 Kepatuhan Target KPI per Jenis Gangguan (Target vs Realisasi MTTR)</h2>
+            <p class="text-[11px] text-slate-500">Diagram batang horizontal membandingkan Batas Target KPI (Jam) vs Realisasi Rata-rata Penyelesaian</p>
           </div>
           <span id="kpiComplianceBadge" class="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-extrabold">0 Jenis Gangguan</span>
         </div>
-        <div id="kpiComplianceGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div class="relative h-64 w-full">
+          <canvas id="kpiComplianceChart"></canvas>
+        </div>
+        <div id="kpiComplianceGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-1"></div>
       </div>
 
-      <!-- TECHNICIAN SCORECARD & MONTHLY NET GROWTH TABLE -->
+      <!-- TECHNICIAN SCORECARD & MONTHLY NET GROWTH CHART -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="glass-card p-4 space-y-3">
           <div>
-            <h2 class="text-sm font-extrabold text-slate-900">👷 Technician Scorecard (MTTR &amp; FTFR Anti-Rework 30H)</h2>
-            <p class="text-[11px] text-slate-500">Evaluasi kecepatan penyelesaian, konsumsi kabel PSB &amp; rasio bebas gangguan ulang</p>
+            <h2 class="text-sm font-extrabold text-slate-900">👷 Technician Scorecard (FTFR Anti-Rework % vs MTTR Jam)</h2>
+            <p class="text-[11px] text-slate-500">Perbandingan kualitas bebas gangguan ulang 30 hari (%) dan kecepatan MTTR tiap teknisi</p>
           </div>
-          <div class="overflow-x-auto custom-scroll rounded-xl border border-slate-200">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-slate-100 text-slate-600 uppercase text-[10px] font-extrabold">
-                  <th class="p-2.5">Teknisi &amp; Rank</th>
-                  <th class="p-2.5 text-center">Selesai</th>
-                  <th class="p-2.5 text-right">MTTR</th>
-                  <th class="p-2.5 text-right">Kabel/PSB</th>
-                  <th class="p-2.5">FTFR Anti-Rework</th>
-                </tr>
-              </thead>
-              <tbody id="techScorecardTbody" class="divide-y divide-slate-200"></tbody>
-            </table>
+          <div class="relative h-64 w-full">
+            <canvas id="techScorecardChart"></canvas>
           </div>
+          <div id="techScorecardSummaryRow" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+        </div>
+
+        <div class="glass-card p-4 space-y-3">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">📈 Pertumbuhan Pelanggan &amp; Kabel PSB Bulanan</h2>
+            <p class="text-[11px] text-slate-500">Combo Chart: Batang PSB (+) vs Dismantle (-) dan Garis Konsumsi Kabel PSB (Meter)</p>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="psbGrowthComboChart"></canvas>
+          </div>
+          <div id="psbGrowthSummaryRow" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+        </div>
+      </div>
+
+      <!-- AREA HEALTH & CHRONIC CUSTOMERS -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="glass-card p-4 lg:col-span-2 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">🗺️ Kesehatan Infrastruktur per Area (Gangguan vs PSB)</h2>
+              <p class="text-[11px] text-slate-500">Diagram perbandingan volume gangguan terhadap pertumbuhan PSB baru &amp; kabel per wilayah</p>
+            </div>
+            <div class="flex items-center gap-1.5 text-[10px] font-extrabold">
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">🟢 Sehat</span>
+              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">🟡 Waspada</span>
+              <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">🔴 Kritis</span>
+            </div>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="areaHealthChart"></canvas>
+          </div>
+          <div id="areaHealthGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1"></div>
         </div>
 
         <div class="glass-card p-4 space-y-3">
@@ -972,6 +997,10 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
     let activeEditEvidencePhotos = [];
     let monthlyChartInstance = null;
     let rootCauseChartInstance = null;
+    let kpiComplianceChartInstance = null;
+    let techScorecardChartInstance = null;
+    let psbGrowthComboChartInstance = null;
+    let areaHealthChartInstance = null;
 
     /* ========================================================================
      * UTILITIES & HELPERS
@@ -2249,42 +2278,17 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       renderMonthlyTrendChart(sortedMonths, monthMap);
       renderRootCauseChart(filteredTickets);
 
-      const growthTbody = document.getElementById('psbGrowthTbody');
-      if (growthTbody) {
-        growthTbody.innerHTML = sortedMonths.slice().reverse().map(ym => {
+      renderPsbGrowthComboChart(sortedMonths, monthMap);
+      const growthSummaryRow = document.getElementById('psbGrowthSummaryRow');
+      if (growthSummaryRow) {
+        growthSummaryRow.innerHTML = sortedMonths.slice(-4).map(ym => {
           const [y, m] = ym.split('-');
           const d = monthMap[ym];
           const net = d.psb - d.dismantle;
-          const totalFlow = Math.max(1, d.psb + d.dismantle);
-          const psbSharePct = Math.round((d.psb / totalFlow) * 100);
-          const dismSharePct = 100 - psbSharePct;
-          const avgCablePerPsb = d.psb > 0 ? Math.round(d.psbCable / d.psb) : 0;
-          const netBadgeCls = net > 0
-            ? 'bg-emerald-100 text-emerald-800'
-            : (net === 0 ? 'bg-slate-100 text-slate-700' : 'bg-rose-100 text-rose-800');
-          return `
-            <tr class="hover:bg-slate-50">
-              <td class="p-2 font-extrabold text-slate-900 whitespace-nowrap">${BULAN_ID[Number(m) - 1]} ${y}</td>
-              <td class="p-2 min-w-[140px]">
-                <div class="flex items-center justify-between text-[10px] font-extrabold mb-1">
-                  <span class="text-emerald-700">+${fmtNum(d.psb)} PSB</span>
-                  <span class="text-rose-600">-${fmtNum(d.dismantle)} Cabut</span>
-                </div>
-                <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden flex">
-                  <div class="h-full bg-emerald-500" style="width: ${psbSharePct}%"></div>
-                  <div class="h-full bg-rose-500" style="width: ${dismSharePct}%"></div>
-                </div>
-              </td>
-              <td class="p-2 text-right">
-                <span class="px-2 py-0.5 rounded-full text-[11px] font-black ${netBadgeCls}">${net >= 0 ? '+' : ''}${fmtNum(net)}</span>
-              </td>
-              <td class="p-2 text-right font-mono">
-                <div class="font-bold text-slate-900">${fmtNum(d.psbCable)} M</div>
-                <div class="text-[10px] text-slate-500">${avgCablePerPsb > 0 ? `~${fmtNum(avgCablePerPsb)} M/PSB` : '-'}</div>
-              </td>
-            </tr>
-          `;
-        }).join('') || `<tr><td colspan="4" class="p-4 text-center text-slate-400">Belum ada data pertumbuhan bulanan.</td></tr>`;
+          const avgCable = d.psb > 0 ? Math.round(d.psbCable / d.psb) : 0;
+          const cls = net >= 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200';
+          return `<span class="px-2.5 py-1 rounded-xl border font-bold ${cls}">${BULAN_ID[Number(m) - 1]} ${y}: Net ${net >= 0 ? '+' : ''}${fmtNum(net)} • ${fmtNum(d.psbCable)} M (${avgCable} M/PSB)</span>`;
+        }).join('');
       }
 
       // Render Titik Sebaran Hotspot (PSB Area Hotspot)
@@ -2354,58 +2358,30 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       const causeEntries = Object.entries(byCause)
         .filter(([rc]) => kpiMap[rc] !== undefined || byCause[rc].total >= 1)
         .sort((a, b) => b[1].total - a[1].total)
-        .slice(0, 9);
+        .slice(0, 8);
 
       setTextById('kpiComplianceBadge', `${fmtNum(causeEntries.length)} Jenis Gangguan`);
+      renderKpiComplianceChart(causeEntries, kpiMap);
       if (kpiGrid) {
         kpiGrid.innerHTML = causeEntries.length
-          ? causeEntries.map(([rc, st]) => {
+          ? causeEntries.slice(0, 5).map(([rc, st]) => {
               const rawTarget = kpiMap[rc];
               const targetHours = parseKpiHours(rawTarget) ?? 24;
-              const targetLabel = rawTarget ? String(rawTarget) : '24 Jam (Default)';
+              const targetLabel = rawTarget ? String(rawTarget) : '24 Jam';
               const avgHoursNum = st.hrsCnt ? (st.hrsSum / st.hrsCnt) : null;
-              const actualAvg = avgHoursNum !== null ? avgHoursNum.toFixed(1) + ' Jam' : 'Belum Selesai';
+              const actualAvg = avgHoursNum !== null ? avgHoursNum.toFixed(1) + 'j' : '-';
               const passRate = st.hrsCnt ? Math.round((st.kpiPass / st.hrsCnt) * 100) : null;
-              const overdueCount = Math.max(0, st.hrsCnt - st.kpiPass);
-              const isOverTarget = avgHoursNum !== null && avgHoursNum > targetHours;
-
               const pillCls = passRate === null
-                ? 'bg-slate-200 text-slate-700'
-                : (passRate >= 80 ? 'bg-emerald-100 text-emerald-800' : (passRate >= 60 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'));
-              const barColor = passRate === null
-                ? 'bg-slate-300'
-                : (passRate >= 80 ? 'bg-emerald-500' : (passRate >= 60 ? 'bg-amber-500' : 'bg-rose-500'));
-              const cardBorder = passRate === null
-                ? 'border-slate-200'
-                : (passRate >= 80 ? 'border-emerald-200' : (passRate >= 60 ? 'border-amber-200' : 'border-rose-200'));
-
+                ? 'bg-slate-100 text-slate-700 border-slate-200'
+                : (passRate >= 80 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : (passRate >= 60 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-rose-50 text-rose-800 border-rose-200'));
               return `
-                <div class="p-3.5 rounded-xl bg-slate-50 border ${cardBorder} space-y-2 text-xs">
-                  <div class="flex items-start justify-between gap-2">
-                    <span class="font-extrabold text-slate-900 line-clamp-1" title="${escapeHtml(rc)}">${escapeHtml(rc)}</span>
-                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${pillCls}">${passRate !== null ? passRate + '% Sesuai KPI' : 'Menunggu Data'}</span>
-                  </div>
-                  <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
-                    <div class="h-full ${barColor} rounded-full transition-all" style="width: ${passRate !== null ? passRate : 0}%"></div>
-                  </div>
-                  <div class="grid grid-cols-2 gap-1.5 pt-0.5 text-[11px]">
-                    <div class="p-1.5 rounded-lg bg-white border border-slate-200">
-                      <div class="text-[9px] uppercase font-bold text-slate-400">Target Batas</div>
-                      <div class="font-mono font-extrabold text-indigo-700">${escapeHtml(targetLabel)}</div>
-                    </div>
-                    <div class="p-1.5 rounded-lg bg-white border border-slate-200">
-                      <div class="text-[9px] uppercase font-bold text-slate-400">Realisasi MTTR</div>
-                      <div class="font-mono font-extrabold ${isOverTarget ? 'text-rose-600' : 'text-emerald-700'}">${actualAvg}</div>
-                    </div>
-                  </div>
-                  <div class="flex items-center justify-between text-[10px] text-slate-500 pt-0.5">
-                    <span>Selesai: <b class="text-slate-800">${fmtNum(st.done)}/${fmtNum(st.total)}</b> tiket</span>
-                    ${overdueCount > 0 ? `<span class="text-rose-600 font-bold">⚠️ ${fmtNum(overdueCount)} lewat KPI</span>` : '<span class="text-emerald-700 font-bold">✓ On-Target</span>'}
-                  </div>
+                <div class="p-2.5 rounded-xl border ${pillCls} text-[11px]">
+                  <div class="font-extrabold truncate" title="${escapeHtml(rc)}">${escapeHtml(rc)}</div>
+                  <div class="font-mono mt-0.5">Target: <b>${escapeHtml(targetLabel)}</b> • Real: <b>${actualAvg}</b> (${passRate !== null ? passRate + '%' : 'N/A'})</div>
                 </div>
               `;
             }).join('')
-          : '<div class="col-span-full p-4 text-center text-xs text-slate-400">Belum ada data KPI jenis gangguan pada periode terfilter.</div>';
+          : '';
       }
 
       // Technician Scorecard (Real FTFR Anti-Rework 30 Hari & Re-Open Check)
@@ -2455,45 +2431,16 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       const techTbody = document.getElementById('techScorecardTbody');
       if (techTbody) {
         const sortedTech = Object.entries(techStats).sort((a, b) => b[1].done - a[1].done);
-        techTbody.innerHTML = sortedTech.map(([name, st], idx) => {
-          const avgMttrNum = st.mttrCount ? (st.mttrSum / st.mttrCount) : null;
-          const avgMttrTech = avgMttrNum !== null ? avgMttrNum.toFixed(1) + 'j' : '-';
-          const avgCablePsb = st.psbCount ? Math.round(st.psbCable / st.psbCount) + ' M' : '-';
+      renderTechScorecardChart(sortedTech);
+      const techSummaryRow = document.getElementById('techScorecardSummaryRow');
+      if (techSummaryRow) {
+        techSummaryRow.innerHTML = sortedTech.slice(0, 4).map(([name, st], idx) => {
+          const avgMttrTech = st.mttrCount ? (st.mttrSum / st.mttrCount).toFixed(1) + 'j' : '-';
           const baseEval = Math.max(st.done, st.reworkCount);
           const ftfr = baseEval ? Math.max(0, Math.round(((baseEval - st.reworkCount) / baseEval) * 100)) : 100;
-          const rankIcon = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : `#${idx + 1}`));
-          const mttrCls = avgMttrNum === null
-            ? 'text-slate-500'
-            : (avgMttrNum <= 6 ? 'text-emerald-700' : (avgMttrNum <= 24 ? 'text-indigo-700' : 'text-rose-600'));
-          const ftfrBarCls = ftfr >= 90
-            ? 'bg-emerald-500'
-            : (ftfr >= 75 ? 'bg-amber-500' : 'bg-rose-500');
-          const ftfrTextCls = ftfr >= 90
-            ? 'text-emerald-700'
-            : (ftfr >= 75 ? 'text-amber-700' : 'text-rose-600');
-          return `
-            <tr class="hover:bg-slate-50">
-              <td class="p-2.5">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-xs font-black">${rankIcon}</span>
-                  <span class="font-extrabold text-slate-900">${escapeHtml(name)}</span>
-                </div>
-                ${st.reworkCount > 0 ? `<div class="text-[10px] text-rose-600 font-bold mt-0.5">↻ ${fmtNum(st.reworkCount)} Rework/Reopen</div>` : '<div class="text-[10px] text-emerald-600 font-semibold mt-0.5">✓ Nol Rework 30H</div>'}
-              </td>
-              <td class="p-2.5 text-center font-extrabold text-slate-800">${fmtNum(st.done)}<span class="text-slate-400 font-normal">/${fmtNum(st.total)}</span></td>
-              <td class="p-2.5 text-right font-mono font-extrabold ${mttrCls}">${avgMttrTech}</td>
-              <td class="p-2.5 text-right font-mono text-slate-700">${avgCablePsb}</td>
-              <td class="p-2.5 min-w-[105px]">
-                <div class="flex items-center justify-between text-[10px] font-extrabold mb-1">
-                  <span class="${ftfrTextCls}">${ftfr}%</span>
-                </div>
-                <div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
-                  <div class="h-full ${ftfrBarCls} rounded-full" style="width: ${ftfr}%"></div>
-                </div>
-              </td>
-            </tr>
-          `;
-        }).join('') || `<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada data teknisi.</td></tr>`;
+          const rankIcon = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : '👷'));
+          return `<span class="px-2.5 py-1 rounded-xl bg-slate-50 border border-slate-200 font-bold text-slate-800">${rankIcon} ${escapeHtml(name)}: <b>${fmtNum(st.done)}/${fmtNum(st.total)}</b> • MTTR <b>${avgMttrTech}</b> • FTFR <b>${ftfr}%</b></span>`;
+        }).join('');
       }
 
       // Area Health Grid
@@ -2505,49 +2452,33 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
         else if (t.category === 'GANGGUAN') areaMap[a].gangguan++;
         areaMap[a].cable += (Number(t.material_kabel_dc) || 0);
       });
+      const sortedAreas = Object.entries(areaMap)
+        .sort((a, b) => (b[1].gangguan + b[1].psb) - (a[1].gangguan + a[1].psb))
+        .slice(0, 8);
+      renderAreaHealthChart(sortedAreas);
       const areaGrid = document.getElementById('areaHealthGrid');
       if (areaGrid) {
-        areaGrid.innerHTML = Object.entries(areaMap)
-          .sort((a, b) => (b[1].gangguan + b[1].psb) - (a[1].gangguan + a[1].psb))
-          .slice(0, 12)
-          .map(([areaName, st]) => {
-            const totalVol = Math.max(1, st.gangguan + st.psb);
-            const gPct = Math.round((st.gangguan / totalVol) * 100);
-            const pPct = 100 - gPct;
-            const ratioNum = st.psb > 0 ? (st.gangguan / st.psb) : (st.gangguan > 0 ? 99 : 0);
-            const loadRatioLabel = st.psb > 0 ? `${ratioNum.toFixed(1)}x` : (st.gangguan > 0 ? 'Dominan Gangguan' : '0.0x');
-
-            let statusBadge = '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold">🟢 SEHAT</span>';
-            let cardTone = 'bg-emerald-50/40 border-emerald-200';
-            if (ratioNum >= 2.5 || (st.psb === 0 && st.gangguan >= 3)) {
-              statusBadge = '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[9px] font-extrabold">🔴 KRITIS</span>';
-              cardTone = 'bg-rose-50/50 border-rose-200';
-            } else if (ratioNum >= 1.2 || (st.psb === 0 && st.gangguan >= 1)) {
-              statusBadge = '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[9px] font-extrabold">🟡 WASPADA</span>';
-              cardTone = 'bg-amber-50/50 border-amber-200';
-            }
-
-            return `
-              <div class="p-3.5 rounded-xl border ${cardTone} space-y-2">
-                <div class="flex items-center justify-between gap-1.5">
-                  <span class="font-extrabold text-xs text-slate-900 truncate" title="${escapeHtml(areaName)}">📍 ${escapeHtml(areaName)}</span>
-                  ${statusBadge}
-                </div>
-                <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden flex">
-                  <div class="h-full bg-rose-500" style="width: ${gPct}%" title="Gangguan ${gPct}%"></div>
-                  <div class="h-full bg-emerald-500" style="width: ${pPct}%" title="PSB ${pPct}%"></div>
-                </div>
-                <div class="flex items-center justify-between text-[11px]">
-                  <span class="text-rose-600 font-bold">⚠️ ${fmtNum(st.gangguan)} Gangguan</span>
-                  <span class="text-emerald-700 font-bold">➕ ${fmtNum(st.psb)} PSB</span>
-                </div>
-                <div class="pt-1.5 border-t border-slate-200/70 flex items-center justify-between text-[10px] text-slate-500">
-                  <span>Beban Rasio: <b class="text-slate-800">${loadRatioLabel}</b></span>
-                  <span class="font-mono font-bold text-slate-700">🔌 ${fmtNum(st.cable)} M</span>
-                </div>
+        areaGrid.innerHTML = sortedAreas.slice(0, 4).map(([areaName, st]) => {
+          const ratioNum = st.psb > 0 ? (st.gangguan / st.psb) : (st.gangguan > 0 ? 99 : 0);
+          let badge = '🟢 SEHAT';
+          let tone = 'bg-emerald-50 border-emerald-200 text-emerald-900';
+          if (ratioNum >= 2.5 || (st.psb === 0 && st.gangguan >= 3)) {
+            badge = '🔴 KRITIS';
+            tone = 'bg-rose-50 border-rose-200 text-rose-900';
+          } else if (ratioNum >= 1.2 || (st.psb === 0 && st.gangguan >= 1)) {
+            badge = '🟡 WASPADA';
+            tone = 'bg-amber-50 border-amber-200 text-amber-900';
+          }
+          return `
+            <div class="p-2.5 rounded-xl border ${tone} text-[11px]">
+              <div class="flex items-center justify-between font-extrabold">
+                <span class="truncate">${escapeHtml(areaName)}</span>
+                <span class="text-[9px] shrink-0">${badge}</span>
               </div>
-            `;
-          }).join('') || `<div class="col-span-full p-4 text-center text-xs text-slate-400">Belum ada data area pada periode terfilter.</div>`;
+              <div class="font-mono text-[10px] mt-0.5">G:${fmtNum(st.gangguan)} • PSB:${fmtNum(st.psb)} • ${fmtNum(st.cable)}M</div>
+            </div>
+          `;
+        }).join('');
       }
 
       // Kepatuhan SLA per Prioritas
@@ -2757,6 +2688,176 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
               position: 'bottom',
               labels: { color: tickColor, boxWidth: 10, font: { size: 10, weight: 'bold' } }
             }
+          }
+        }
+      });
+    }
+
+    function renderKpiComplianceChart(causeEntries, kpiMap) {
+      const canvas = document.getElementById('kpiComplianceChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      if (kpiComplianceChartInstance) {
+        kpiComplianceChartInstance.destroy();
+        kpiComplianceChartInstance = null;
+      }
+      const isDark = document.body.classList.contains('dark-theme');
+      const tickColor = isDark ? '#cbd5e1' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.25)';
+
+      const labels = causeEntries.map(([rc]) => rc.length > 22 ? rc.slice(0, 22) + '…' : rc);
+      const targetData = causeEntries.map(([rc]) => parseKpiHours(kpiMap[rc]) ?? 24);
+      const actualData = causeEntries.map(([, st]) => st.hrsCnt ? Number((st.hrsSum / st.hrsCnt).toFixed(1)) : 0);
+      const actualColors = causeEntries.map(([rc, st], idx) => {
+        const act = actualData[idx];
+        const tgt = targetData[idx];
+        if (!st.hrsCnt) return '#94a3b8';
+        return act <= tgt ? '#10b981' : '#f43f5e';
+      });
+
+      kpiComplianceChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Target Batas KPI (Jam)', data: targetData, backgroundColor: 'rgba(99, 102, 241, 0.35)', borderColor: '#6366f1', borderWidth: 1.5, borderRadius: 6 },
+            { label: 'Realisasi Avg MTTR (Jam)', data: actualData, backgroundColor: actualColors, borderRadius: 6 }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: tickColor, font: { size: 10, weight: 'bold' } } }
+          },
+          scales: {
+            x: { beginAtZero: true, ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+            y: { ticks: { color: tickColor, font: { size: 10, weight: 'bold' } }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    function renderTechScorecardChart(sortedTech) {
+      const canvas = document.getElementById('techScorecardChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      if (techScorecardChartInstance) {
+        techScorecardChartInstance.destroy();
+        techScorecardChartInstance = null;
+      }
+      const isDark = document.body.classList.contains('dark-theme');
+      const tickColor = isDark ? '#cbd5e1' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.25)';
+
+      const topTech = sortedTech.slice(0, 7);
+      const labels = topTech.map(([name]) => name);
+      const ftfrData = topTech.map(([, st]) => {
+        const baseEval = Math.max(st.done, st.reworkCount);
+        return baseEval ? Math.max(0, Math.round(((baseEval - st.reworkCount) / baseEval) * 100)) : 100;
+      });
+      const mttrData = topTech.map(([, st]) => st.mttrCount ? Number((st.mttrSum / st.mttrCount).toFixed(1)) : 0);
+
+      techScorecardChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'FTFR Anti-Rework (%)', data: ftfrData, backgroundColor: '#10b981', borderRadius: 6, yAxisID: 'y' },
+            { label: 'Avg MTTR (Jam)', data: mttrData, backgroundColor: '#6366f1', borderRadius: 6, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: tickColor, font: { size: 10, weight: 'bold' } } }
+          },
+          scales: {
+            x: { ticks: { color: tickColor, font: { size: 10, weight: 'bold' } }, grid: { display: false } },
+            y: { beginAtZero: true, max: 100, position: 'left', ticks: { color: '#10b981', font: { size: 10 } }, grid: { color: gridColor } },
+            y1: { beginAtZero: true, position: 'right', ticks: { color: '#6366f1', font: { size: 10 } }, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+    }
+
+    function renderPsbGrowthComboChart(sortedMonths, monthMap) {
+      const canvas = document.getElementById('psbGrowthComboChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      if (psbGrowthComboChartInstance) {
+        psbGrowthComboChartInstance.destroy();
+        psbGrowthComboChartInstance = null;
+      }
+      const isDark = document.body.classList.contains('dark-theme');
+      const tickColor = isDark ? '#cbd5e1' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.25)';
+
+      const labels = sortedMonths.map(ym => {
+        const [y, m] = ym.split('-');
+        return `${BULAN_ID[Number(m) - 1]} ${y}`;
+      });
+      const psbArr = sortedMonths.map(ym => monthMap[ym].psb || 0);
+      const dismArr = sortedMonths.map(ym => -(monthMap[ym].dismantle || 0));
+      const cableArr = sortedMonths.map(ym => monthMap[ym].psbCable || 0);
+
+      psbGrowthComboChartInstance = new Chart(canvas.getContext('2d'), {
+        data: {
+          labels,
+          datasets: [
+            { type: 'bar', label: 'PSB Baru (+)', data: psbArr, backgroundColor: '#10b981', borderRadius: 5, yAxisID: 'y' },
+            { type: 'bar', label: 'Dismantle (-)', data: dismArr, backgroundColor: '#f43f5e', borderRadius: 5, yAxisID: 'y' },
+            { type: 'line', label: 'Kabel PSB (Meter)', data: cableArr, borderColor: '#06b6d4', backgroundColor: 'rgba(6, 182, 212, 0.15)', tension: 0.35, fill: true, borderWidth: 2.5, pointRadius: 3, yAxisID: 'y1' }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: tickColor, font: { size: 10, weight: 'bold' } } }
+          },
+          scales: {
+            x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
+            y: { position: 'left', ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+            y1: { beginAtZero: true, position: 'right', ticks: { color: '#06b6d4', font: { size: 10 } }, grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+    }
+
+    function renderAreaHealthChart(sortedAreas) {
+      const canvas = document.getElementById('areaHealthChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      if (areaHealthChartInstance) {
+        areaHealthChartInstance.destroy();
+        areaHealthChartInstance = null;
+      }
+      const isDark = document.body.classList.contains('dark-theme');
+      const tickColor = isDark ? '#cbd5e1' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.25)';
+
+      const labels = sortedAreas.map(([a]) => a);
+      const gangguanArr = sortedAreas.map(([, st]) => st.gangguan);
+      const psbArr = sortedAreas.map(([, st]) => st.psb);
+
+      areaHealthChartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Tiket Gangguan', data: gangguanArr, backgroundColor: '#f43f5e', borderRadius: 5 },
+            { label: 'PSB Baru', data: psbArr, backgroundColor: '#10b981', borderRadius: 5 }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: tickColor, font: { size: 10, weight: 'bold' } } }
+          },
+          scales: {
+            x: { stacked: true, beginAtZero: true, ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+            y: { stacked: true, ticks: { color: tickColor, font: { size: 10, weight: 'bold' } }, grid: { display: false } }
           }
         }
       });
