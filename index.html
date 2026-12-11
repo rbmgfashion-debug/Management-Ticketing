@@ -337,44 +337,6 @@
         </div>
 
         <div class="glass-card p-4 space-y-3">
-          <div>
-            <h2 class="text-sm font-extrabold text-slate-900">📈 Pertumbuhan Pelanggan &amp; Kabel PSB Bulanan</h2>
-            <p class="text-[11px] text-slate-500">Rasio ekspansi PSB vs churn dismantle, pertumbuhan bersih &amp; efisiensi kabel</p>
-          </div>
-          <div class="overflow-x-auto custom-scroll rounded-xl border border-slate-200">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-slate-100 text-slate-600 uppercase text-[10px] font-extrabold">
-                  <th class="p-2">Bulan</th>
-                  <th class="p-2">Komposisi PSB vs Dismantle</th>
-                  <th class="p-2 text-right">Net Growth</th>
-                  <th class="p-2 text-right">Kabel (Avg/PSB)</th>
-                </tr>
-              </thead>
-              <tbody id="psbGrowthTbody" class="divide-y divide-slate-200"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- AREA HEALTH & CHRONIC CUSTOMERS -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div class="glass-card p-4 lg:col-span-2 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-sm font-extrabold text-slate-900">🗺️ Kesehatan Infrastruktur per Area</h2>
-              <p class="text-[11px] text-slate-500">Status beban gangguan vs pertumbuhan PSB baru &amp; konsumsi kabel wilayah</p>
-            </div>
-            <div class="flex items-center gap-1.5 text-[10px] font-extrabold">
-              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">🟢 Sehat</span>
-              <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">🟡 Waspada</span>
-              <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">🔴 Kritis</span>
-            </div>
-          </div>
-          <div id="areaHealthGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
-        </div>
-
-        <div class="glass-card p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="text-sm font-extrabold text-slate-900">🚨 Gangguan Berulang (30H)</h2>
@@ -2428,9 +2390,7 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
         });
       });
 
-      const techTbody = document.getElementById('techScorecardTbody');
-      if (techTbody) {
-        const sortedTech = Object.entries(techStats).sort((a, b) => b[1].done - a[1].done);
+      const sortedTech = Object.entries(techStats).sort((a, b) => b[1].done - a[1].done);
       renderTechScorecardChart(sortedTech);
       const techSummaryRow = document.getElementById('techScorecardSummaryRow');
       if (techSummaryRow) {
