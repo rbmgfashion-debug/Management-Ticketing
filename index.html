@@ -498,9 +498,15 @@
                 <label class="block font-bold text-slate-600 mb-1">Template Pesan Notifikasi Tiket</label>
                 <textarea id="waBlastTemplate" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono text-[11px]"></textarea>
               </div>
-              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">
-                ☁️ Simpan Konfigurasi WA ke Database
-              </button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">
+                  ☁️ Simpan Konfigurasi WA ke Database
+                </button>
+                <button id="btnTestWaBlast" type="button" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold">
+                  📤 Tes Kirim WA
+                </button>
+              </div>
+              <div id="waBlastTestResult" class="hidden p-2.5 rounded-xl border text-[11px] font-mono break-all"></div>
             </form>
           </div>
 
@@ -906,7 +912,8 @@
       GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxpUB1IRzt3W5clXO-yOAKZ9dVk0YxS0BKkv8S44B6xaz6FFnQL6zRH7izulHnBCwVZdA/exec',
 SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30',
-      SUPABASE_TICKETS_TABLE: 'tickets',
+      
+SUPABASE_TICKETS_TABLE: 'tickets',
       SUPABASE_CUSTOMERS_TABLE: 'customers',
       SUPABASE_TEKNISI_TABLE: 'technicians',
       SUPABASE_SETTINGS_TABLE: 'app_settings',
@@ -1707,6 +1714,13 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       }
     }
 
+    function normalizeWaPhoneNumber(raw) {
+      let digits = String(raw || '').replace(/[^0-9]/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+      return digits;
+    }
+
     async function triggerWaBlastNotification(ticket) {
       let cfg = getDefaultWaConfig();
       try {
@@ -1715,9 +1729,24 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       if (!cfg.enabled || !cfg.endpoint) return;
 
       const tekList = loadMasterTeknisiList();
-      const matchedTek = tekList.find(t => ticket.penugasan_kepada && ticket.penugasan_kepada.includes(t.nama));
-      const targetPhone = (matchedTek && matchedTek.phone) ? matchedTek.phone : cfg.supervisorPhone;
-      if (!targetPhone) return;
+      const assignedNames = String(ticket.penugasan_kepada || '')
+        .split(/[,/&]+/)
+        .map(s => s.trim().toUpperCase())
+        .filter(Boolean);
+
+      const recipients = new Set();
+      assignedNames.forEach(name => {
+        const matchedTek = tekList.find(t => t.nama === name || name.includes(t.nama));
+        if (matchedTek && matchedTek.phone) {
+          const normTek = normalizeWaPhoneNumber(matchedTek.phone);
+          if (normTek) recipients.add(normTek);
+        }
+      });
+
+      const normSup = normalizeWaPhoneNumber(cfg.supervisorPhone);
+      if (normSup) recipients.add(normSup);
+
+      if (recipients.size === 0) return;
 
       const msg = String(cfg.template || '')
         .replace(/\{id_tiket\}/g, ticket.id_tiket || '')
@@ -1726,16 +1755,70 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
         .replace(/\{keluhan\}/g, ticket.keluhan_pelanggan || '')
         .replace(/\{teknisi\}/g, ticket.penugasan_kepada || 'Teknisi');
 
-      try {
-        await fetch(cfg.endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(cfg.apiKey ? { Authorization: cfg.apiKey } : {})
-          },
-          body: JSON.stringify({ phone: targetPhone, message: msg, token: cfg.apiKey || '' })
-        });
-      } catch (_) {}
+      const phoneList = Array.from(recipients);
+
+      await dispatchWaBlastMessages(phoneList, msg, cfg);
+    }
+
+    async function dispatchWaBlastMessages(phoneList, msg, cfg) {
+      if (isGasConfigured()) {
+        try {
+          const gasRes = await callGasJsonp('SEND_WA_BLAST', {
+            phones: JSON.stringify(phoneList),
+            message: msg,
+            config: JSON.stringify({
+              provider: cfg.provider || 'STARSENDER',
+              endpoint: cfg.endpoint || '',
+              apiKey: cfg.apiKey || ''
+            })
+          });
+          if (gasRes && gasRes.ok) {
+            return { ok: true, via: 'Google Apps Script', details: gasRes.sent || [] };
+          }
+        } catch (_) {}
+      }
+
+      const prov = String(cfg.provider || 'STARSENDER').toUpperCase();
+      const directResults = [];
+      for (const targetPhone of phoneList) {
+        try {
+          const headers = { 'Content-Type': 'application/json' };
+          let bodyObj = { phone: targetPhone, message: msg };
+
+          if (prov === 'FONNTE') {
+            if (cfg.apiKey) headers.Authorization = cfg.apiKey;
+            bodyObj = { target: targetPhone, message: msg };
+          } else if (prov === 'WABLAS') {
+            if (cfg.apiKey) headers.Authorization = cfg.apiKey;
+            bodyObj = { phone: targetPhone, message: msg };
+          } else {
+            if (cfg.apiKey) {
+              headers.Authorization = cfg.apiKey;
+              headers.apikey = cfg.apiKey;
+            }
+            bodyObj = {
+              phone: targetPhone,
+              number: targetPhone,
+              to: targetPhone,
+              message: msg,
+              text: msg,
+              token: cfg.apiKey || '',
+              apiKey: cfg.apiKey || ''
+            };
+          }
+
+          const resp = await fetch(cfg.endpoint, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(bodyObj)
+          });
+          const respText = await resp.text().catch(() => '');
+          directResults.push({ phone: targetPhone, code: resp.status, body: respText.slice(0, 180) });
+        } catch (err) {
+          directResults.push({ phone: targetPhone, error: String(err && err.message ? err.message : err) });
+        }
+      }
+      return { ok: directResults.some(r => r.code >= 200 && r.code < 300), via: 'Direct Browser', details: directResults };
     }
 
     async function pushMasterCategoriesAndKpiToSupabase(cats, kpiMap = {}) {
@@ -3443,30 +3526,51 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
         showToast('Konfigurasi WA Blast tersimpan ke database', 'success');
       });
 
-      document.getElementById('formAddTeknisi')?.addEventListener('submit', async e => {
-        e.preventDefault();
-        const nama = String(document.getElementById('inputTeknisiNama')?.value || '').trim().toUpperCase();
-        const phone = String(document.getElementById('inputTeknisiPhone')?.value || '').trim();
-        const pin = String(document.getElementById('inputTeknisiPin')?.value || '1111').trim() || '1111';
-        if (!nama) return;
+      document.getElementById('btnTestWaBlast')?.addEventListener('click', async () => {
+        const btn = document.getElementById('btnTestWaBlast');
+        const box = document.getElementById('waBlastTestResult');
+        const cfg = {
+          enabled: Boolean(document.getElementById('waBlastEnabled')?.checked),
+          provider: document.getElementById('waBlastProvider')?.value || 'STARSENDER',
+          supervisorPhone: String(document.getElementById('waBlastSupervisorPhone')?.value || '').trim(),
+          endpoint: String(document.getElementById('waBlastEndpoint')?.value || '').trim(),
+          apiKey: String(document.getElementById('waBlastApiKey')?.value || '').trim(),
+          template: String(document.getElementById('waBlastTemplate')?.value || '').trim()
+        };
 
-        const delSet = getDeletedTeknisiSet();
-        if (delSet.has(nama)) {
-          delSet.delete(nama);
-          localStorage.setItem(STORAGE_KEYS.DELETED_TEKNISI, JSON.stringify(Array.from(delSet)));
+        const testPhone = normalizeWaPhoneNumber(cfg.supervisorPhone);
+        if (!cfg.endpoint) {
+          showToast('Isi Endpoint API URL terlebih dahulu', 'warning');
+          return;
+        }
+        if (!testPhone) {
+          showToast('Isi No. WA Supervisor sebagai nomor tujuan tes', 'warning');
+          return;
         }
 
-        const list = loadMasterTeknisiList().filter(t => t.nama !== nama);
-        list.push({ nama, phone, pin });
-        list.sort((a, b) => a.nama.localeCompare(b.nama));
-        saveMasterTeknisiList(list);
-        refreshAllTeknisiReferences();
-        document.getElementById('formAddTeknisi')?.reset();
-        showToast(`Teknisi ${nama} berhasil disimpan`, 'success');
+        btn.disabled = true;
+        btn.textContent = '⏳ Mengirim Tes...';
+        if (box) {
+          box.className = 'p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 text-[11px] font-mono break-all';
+          box.textContent = `Mengirim pesan tes ke ${testPhone} via ${cfg.provider}...`;
+          box.classList.remove('hidden');
+        }
 
-        await bulkUpsertTeknisiToSupabase([{ nama, phone, pin }]);
-        if (isGasConfigured()) {
-          callGasJsonp('UPSERT_TEKNISI', { teknisi: { nama, phone, pin } }).catch(() => {});
+        try {
+          const testMsg = `✅ *TES NOTIFIKASI WA BLAST RAJASA NETWORK*\n\nKoneksi gateway *${cfg.provider}* berhasil terhubung pada ${new Date().toLocaleString('id-ID')}.`;
+          const res = await dispatchWaBlastMessages([testPhone], testMsg, cfg);
+          const first = (res.details && res.details[0]) || {};
+          const isSuccess = first.code >= 200 && first.code < 300;
+          if (box) {
+            box.className = isSuccess
+              ? 'p-2.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-[11px] font-mono break-all'
+              : 'p-2.5 rounded-xl border border-rose-300 bg-rose-50 text-rose-900 text-[11px] font-mono break-all';
+            box.textContent = `${isSuccess ? '✅ TERKIRIM' : '❌ GAGAL'} (${res.via}) → ${testPhone} | ${first.code ? 'HTTP ' + first.code : ''} ${first.body || first.error || ''}`;
+          }
+          showToast(isSuccess ? `Tes WA terkirim ke ${testPhone}` : 'Tes WA gagal, cek detail respons di bawah tombol', isSuccess ? 'success' : 'error');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '📤 Tes Kirim WA';
         }
       });
 
