@@ -282,20 +282,30 @@
         <div id="kpiComplianceGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1"></div>
       </div>
 
-      <!-- TECHNICIAN SCORECARD (VISUAL LEBIH REPRESENTATIF: MULTI-METRIC + KARTU RANKING) & PERTUMBUHAN PELANGGAN -->
+      <!-- TECHNICIAN SCORECARD (TABEL PROGRESS BAR & PREDIKAT) & PERTUMBUHAN PELANGGAN -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="glass-card p-4 space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div>
               <h2 class="text-sm font-extrabold text-slate-900">👷 Technician Scorecard (Kualitas FTFR &amp; Kecepatan MTTR)</h2>
-              <p class="text-[11px] text-slate-500">Evaluasi produktivitas selesai, FTFR bebas gangguan ulang 30H (%), &amp; rata-rata durasi kerja</p>
+              <p class="text-[11px] text-slate-500">Evaluasi volume selesai, FTFR bebas gangguan ulang 30H (%), rata-rata MTTR, &amp; predikat kinerja</p>
             </div>
             <span id="techScorecardBadge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold shrink-0">0 Teknisi</span>
           </div>
-          <div class="relative h-56 w-full">
-            <canvas id="techScorecardChart"></canvas>
+          <div class="max-h-96 overflow-auto custom-scroll rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead class="sticky top-0 bg-slate-100 text-slate-600 uppercase text-[10px] font-extrabold z-10">
+                <tr>
+                  <th class="p-2.5">Teknisi</th>
+                  <th class="p-2.5 text-center">Selesai</th>
+                  <th class="p-2.5">FTFR Anti-Rework</th>
+                  <th class="p-2.5 text-right">Avg MTTR</th>
+                  <th class="p-2.5 text-right">Predikat</th>
+                </tr>
+              </thead>
+              <tbody id="techScorecardTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
           </div>
-          <div id="techScorecardLeaderboard" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto custom-scroll"></div>
         </div>
 
         <div class="glass-card p-4 space-y-3">
@@ -2436,29 +2446,29 @@ Mohon segera ditindaklanjuti. Terima kasih.`
           return `
             <div class="glass-card p-3.5 space-y-2 text-xs">
               <div class="flex items-start justify-between gap-2">
-            <div>
-              <h2 class="text-sm font-extrabold text-slate-900">👷 Technician Scorecard (Kualitas FTFR &amp; Kecepatan MTTR)</h2>
-              <p class="text-[11px] text-slate-500">Evaluasi volume selesai, FTFR bebas gangguan ulang 30H (%), rata-rata MTTR, &amp; predikat kinerja</p>
+                <div>
+                  <div class="font-mono text-[10px] font-bold text-indigo-600">${escapeHtml(c.id_pelanggan)}</div>
+                  <div class="font-extrabold text-slate-900">${escapeHtml(c.nama_pelanggan)}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 text-[10px] font-extrabold">${escapeHtml(c.area || '-')}</span>
+              </div>
+              <div class="text-[11px] text-slate-600">${escapeHtml(c.alamat || '-')}</div>
+              <div class="text-[11px] font-mono text-slate-500">Paket: ${escapeHtml(c.paket || '-')} • SN: ${escapeHtml(c.sn_ont || '-')}</div>
+              <div class="flex items-center gap-1.5 pt-1">
+                <button type="button" onclick="openCreateTicketForCustomer('${escapeHtml(c.id_pelanggan)}')" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white font-bold">+ Tiket</button>
+                <button type="button" onclick="openEditCustomerModal('${escapeHtml(c.id_pelanggan)}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold">Edit</button>
+                ${waPhone ? `<a href="https://wa.me/${waPhone}" target="_blank" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold">WA</a>` : ''}
+              </div>
             </div>
-            <span id="techScorecardBadge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold shrink-0">0 Teknisi</span>
-          </div>
-          <div class="max-h-96 overflow-auto custom-scroll rounded-xl border border-slate-200">
-            <table class="w-full text-left border-collapse text-[11px]">
-              <thead class="sticky top-0 bg-slate-100 text-slate-600 uppercase text-[10px] font-extrabold z-10">
-                <tr>
-                  <th class="p-2.5">Teknisi</th>
-                  <th class="p-2.5 text-center">Selesai</th>
-                  <th class="p-2.5">FTFR Anti-Rework</th>
-                  <th class="p-2.5 text-right">Avg MTTR</th>
-                  <th class="p-2.5 text-right">Predikat</th>
-                </tr>
-              </thead>
-              <tbody id="techScorecardTableBody" class="divide-y divide-slate-200"></tbody>
-            </table>
-          </div>
-        </div>
+          `;
+        }).join('') || '<div class="glass-card p-4 text-center text-xs text-slate-400">Belum ada data pelanggan.</div>';
+      }
 
-        <div class="glass-card p-4 space-y-3">
+      const tbody = document.getElementById('customersTableBody');
+      if (tbody) {
+        tbody.innerHTML = slice.map(c => {
+          const waPhone = normalizeWaPhoneNumber(c.pic_phone || '');
+          return `
             <tr class="hover:bg-slate-50">
               <td class="p-3">
                 <div class="font-mono text-[11px] font-bold text-indigo-600">${escapeHtml(c.id_pelanggan)}</div>
