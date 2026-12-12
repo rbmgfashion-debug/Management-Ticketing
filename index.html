@@ -1239,8 +1239,14 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
           map.set(norm.id_tiket, norm);
         } else {
           const prev = map.get(norm.id_tiket);
-          const prevScore = (prev.status === 'SELESAI' ? 4 : (prev.status === 'MENUNGGU VALIDASI' ? 3 : 1)) + (prev.tanggal_selesai ? 2 : 0) + (prev.solusi ? 1 : 0);
-          const nextScore = (norm.status === 'SELESAI' ? 4 : (norm.status === 'MENUNGGU VALIDASI' ? 3 : 1)) + (norm.tanggal_selesai ? 2 : 0) + (norm.solusi ? 1 : 0);
+          const prevScore = (prev.status === 'SELESAI' ? 4 : (prev.status === 'MENUNGGU VALIDASI' ? 3 : 1))
+            + (prev.tanggal_selesai ? 2 : 0)
+            + (prev.solusi ? 1 : 0)
+            + (prev.penugasan_kepada && prev.penugasan_kepada !== '-' ? 2 : 0);
+          const nextScore = (norm.status === 'SELESAI' ? 4 : (norm.status === 'MENUNGGU VALIDASI' ? 3 : 1))
+            + (norm.tanggal_selesai ? 2 : 0)
+            + (norm.solusi ? 1 : 0)
+            + (norm.penugasan_kepada && norm.penugasan_kepada !== '-' ? 2 : 0);
           if (nextScore >= prevScore) {
             map.set(norm.id_tiket, norm);
           }
@@ -1521,13 +1527,26 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
 
     function refreshAllTeknisiReferences() {
       const list = loadMasterTeknisiList();
+      const dynamicNames = new Set(list.map(t => t.nama));
+      (allTickets || []).forEach(t => {
+        const raw = String(t.penugasan_kepada || '').trim().toUpperCase();
+        if (raw && raw !== '-' && raw !== 'BELUM DITUGASKAN') {
+          dynamicNames.add(raw);
+        }
+      });
+      const mergedOptions = Array.from(dynamicNames).sort().map(nama => {
+        const found = list.find(t => t.nama === nama);
+        return found || { nama, phone: '', pin: '1111' };
+      });
+
       const selects = ['createPenugasanKepada', 'editPenugasanKepada', 'loginTeknisiNameSelect'];
       selects.forEach(selId => {
         const el = document.getElementById(selId);
         if (!el) return;
         const cur = el.value;
+        const sourceList = selId === 'loginTeknisiNameSelect' ? list : mergedOptions;
         el.innerHTML = (selId === 'loginTeknisiNameSelect' ? '' : '<option value="">-- Pilih Teknisi --</option>') +
-          list.map(t => `<option value="${escapeHtml(t.nama)}">${escapeHtml(t.nama)}${t.phone ? ' (' + escapeHtml(t.phone) + ')' : ''}</option>`).join('');
+          sourceList.map(t => `<option value="${escapeHtml(t.nama)}">${escapeHtml(t.nama)}${t.phone ? ' (' + escapeHtml(t.phone) + ')' : ''}</option>`).join('');
         if (cur) el.value = cur;
       });
 
@@ -3382,6 +3401,8 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       const ticket = allTickets.find(t => t.id_tiket === idTiket);
       if (!ticket) return;
 
+      refreshAllTeknisiReferences();
+
       document.getElementById('editTicketOriginalId').value = ticket.id_tiket;
       setTextById('editTicketIdBadge', ticket.id_tiket);
       setTextById('editTicketTitleName', `${ticket.nama_pelanggan} (${ticket.area})`);
@@ -3390,7 +3411,21 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       document.getElementById('editStatus').value = ticket.status || 'OPEN';
       document.getElementById('editWaktuLapor').value = toDatetimeLocalValue(ticket.waktu_lapor);
       document.getElementById('editTanggalSelesai').value = toDatetimeLocalValue(ticket.tanggal_selesai);
-      document.getElementById('editPenugasanKepada').value = ticket.penugasan_kepada || '';
+
+      // Pastikan nama teknisi lama tetap muncul & terpilih di dropdown meskipun belum ada di Master Teknisi
+      const tekSelect = document.getElementById('editPenugasanKepada');
+      const assignedRaw = String(ticket.penugasan_kepada || '').trim().toUpperCase();
+      if (tekSelect) {
+        if (assignedRaw && !Array.from(tekSelect.options).some(opt => opt.value.toUpperCase() === assignedRaw)) {
+          const extraOpt = document.createElement('option');
+          extraOpt.value = assignedRaw;
+          extraOpt.textContent = assignedRaw;
+          tekSelect.appendChild(extraOpt);
+        }
+        const matchedOpt = Array.from(tekSelect.options).find(opt => opt.value.toUpperCase() === assignedRaw);
+        tekSelect.value = matchedOpt ? matchedOpt.value : assignedRaw;
+      }
+
       document.getElementById('editArea').value = ticket.area || '';
       document.getElementById('editRootCause').value = ticket.root_cause || '';
       document.getElementById('editKeluhan').value = ticket.keluhan_pelanggan || '';
@@ -3754,10 +3789,15 @@ Mohon segera ditindaklanjuti. Terima kasih.`
 
         const session = getActiveSession();
         const selesaiVal = document.getElementById('editTanggalSelesai').value || getCurrentDatetimeLocalStr();
+        const chosenTeknisi = String(document.getElementById('editPenugasanKepada')?.value || orig.penugasan_kepada || '').trim().toUpperCase();
         const updated = normalizeTicketRecord({
           ...orig,
           status: 'SELESAI',
           tanggal_selesai: selesaiVal.replace('T', ' '),
+          penugasan_kepada: chosenTeknisi,
+          area: document.getElementById('editArea')?.value || orig.area,
+          root_cause: document.getElementById('editRootCause')?.value || orig.root_cause,
+          keluhan_pelanggan: document.getElementById('editKeluhan')?.value || orig.keluhan_pelanggan,
           solusi: document.getElementById('editSolusi').value || orig.solusi,
           material_kabel_dc: Number(document.getElementById('editMaterialKabel').value) || orig.material_kabel_dc,
           keterangan: document.getElementById('editKeterangan').value || orig.keterangan
@@ -3823,6 +3863,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
         btn.disabled = true;
         try {
           const selesaiRaw = document.getElementById('editTanggalSelesai').value;
+          const chosenTeknisi = String(document.getElementById('editPenugasanKepada')?.value || orig.penugasan_kepada || '').trim().toUpperCase();
           const updated = normalizeTicketRecord({
             ...orig,
             status: chosenStatus,
@@ -3830,7 +3871,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
             tanggal_selesai: (chosenStatus === 'SELESAI' || chosenStatus === 'MENUNGGU VALIDASI')
               ? (selesaiRaw ? selesaiRaw.replace('T', ' ') : getCurrentDatetimeLocalStr().replace('T', ' '))
               : null,
-            penugasan_kepada: document.getElementById('editPenugasanKepada').value,
+            penugasan_kepada: chosenTeknisi,
             area: document.getElementById('editArea').value,
             root_cause: document.getElementById('editRootCause').value,
             keluhan_pelanggan: document.getElementById('editKeluhan').value,
