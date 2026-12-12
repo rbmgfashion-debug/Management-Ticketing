@@ -1303,7 +1303,7 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
           delete window[cbName];
           script.remove();
           reject(new Error('Timeout koneksi ke Google Sheet'));
-        }, 20000);
+        }, 12000);
 
         window[cbName] = (data) => {
           clearTimeout(timer);
@@ -1351,18 +1351,34 @@ SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       const rows = [];
       const pageSize = 1000;
       let start = 0;
+      let pageGuard = 0;
 
-      while (true) {
+      while (pageGuard < 50) {
+        pageGuard++;
         const end = start + pageSize - 1;
         const orderQuery = orderCol ? `?select=*&order=${encodeURIComponent(orderCol)}.desc` : '?select=*';
-        const res = await fetch(`${APP_CONFIG.SUPABASE_URL}/rest/v1/${tableName}${orderQuery}`, {
-          headers: {
-            apikey: APP_CONFIG.SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`,
-            Range: `${start}-${end}`,
-            'Range-Unit': 'items'
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 9000);
+        let res;
+        try {
+          res = await fetch(`${APP_CONFIG.SUPABASE_URL}/rest/v1/${tableName}${orderQuery}`, {
+            headers: {
+              apikey: APP_CONFIG.SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}`,
+              Range: `${start}-${end}`,
+              'Range-Unit': 'items'
+            },
+            signal: controller.signal
+          });
+        } catch (fetchErr) {
+          clearTimeout(timeoutId);
+          if (start === 0) {
+            window.__lastSupabaseError = `Koneksi (${tableName}): ${fetchErr && fetchErr.name === 'AbortError' ? 'Timeout' : 'Gagal terhubung'}`;
           }
-        });
+          break;
+        }
+        clearTimeout(timeoutId);
+
         if (!res.ok) {
           // Fallback tanpa order jika kolom orderCol tidak ada di skema tabel
           if (orderCol && start === 0) {
@@ -3476,34 +3492,47 @@ Mohon segera ditindaklanjuti. Terima kasih.`
     }
 
     async function fullCloudSynchronization(silent = false) {
+      if (window.__isCloudSyncRunning) return;
+      window.__isCloudSyncRunning = true;
+
       const syncPill = document.getElementById('syncStatusPill');
       if (syncPill) syncPill.textContent = 'SYNCING...';
       window.__lastSupabaseError = '';
 
+      const watchdogTimer = setTimeout(() => {
+        window.__isCloudSyncRunning = false;
+        if (syncPill && syncPill.textContent === 'SYNCING...') {
+          syncPill.textContent = 'ONLINE';
+        }
+      }, 25000);
+
       try {
-        const pendingMap = getPendingEditsMap();
-        for (const pTicket of Object.values(pendingMap)) {
-          try {
-            const sbOk = await upsertTicketToSupabase(pTicket);
-            let gasOk = true;
-            if (isGasConfigured()) {
-              const gRes = await callGasJsonp('UPSERT', { ticket: buildLeanGasTicketPayload(pTicket) });
-              gasOk = Boolean(gRes && gRes.ok);
-            }
-            if (sbOk && gasOk) clearPendingTicketEdit(pTicket.id_tiket);
-          } catch (_) {}
+        const pendingEntries = Object.values(getPendingEditsMap()).slice(0, 15);
+        if (pendingEntries.length > 0) {
+          await Promise.allSettled(pendingEntries.map(async (pTicket) => {
+            try {
+              const sbOk = await upsertTicketToSupabase(pTicket);
+              let gasOk = true;
+              if (isGasConfigured()) {
+                const gRes = await callGasJsonp('UPSERT', { ticket: buildLeanGasTicketPayload(pTicket) });
+                gasOk = Boolean(gRes && gRes.ok);
+              }
+              if (sbOk && gasOk) clearPendingTicketEdit(pTicket.id_tiket);
+            } catch (_) {}
+          }));
         }
 
-        const fetched = [];
-        if (isSupabaseConfigured()) {
-          const sbRows = await fetchTicketsFromSupabase();
-          fetched.push(...sbRows);
-        }
-        if (isGasConfigured()) {
-          const gasRes = await callGasJsonp('GET_ALL');
-          if (gasRes && gasRes.ok && Array.isArray(gasRes.tickets)) {
-            fetched.push(...gasRes.tickets);
-          }
+        const [sbResult, gasResult] = await Promise.allSettled([
+          isSupabaseConfigured() ? fetchTicketsFromSupabase() : Promise.resolve([]),
+          isGasConfigured() ? callGasJsonp('GET_ALL') : Promise.resolve(null)
+        ]);
+
+        const sbRows = sbResult.status === 'fulfilled' && Array.isArray(sbResult.value) ? sbResult.value : [];
+        const gasTicketsRes = gasResult.status === 'fulfilled' ? gasResult.value : null;
+
+        const fetched = [...sbRows];
+        if (gasTicketsRes && gasTicketsRes.ok && Array.isArray(gasTicketsRes.tickets)) {
+          fetched.push(...gasTicketsRes.tickets);
         }
 
         if (fetched.length > 0) {
@@ -3511,19 +3540,23 @@ Mohon segera ditindaklanjuti. Terima kasih.`
           saveTicketsToLocalCache();
         }
 
-        const dbCustomers = await fetchCustomersFromSupabase();
+        const [custResult] = await Promise.allSettled([
+          fetchCustomersFromSupabase(),
+          fetchEvidencesFromSupabase(),
+          syncMasterTeknisiFromSheetAndDb(),
+          syncMasterCategoriesAndKpiFromSheet(),
+          fetchWaBlastConfigFromCentral()
+        ]);
+
+        const dbCustomers = custResult.status === 'fulfilled' && Array.isArray(custResult.value) ? custResult.value : [];
         mergeCustomersFromTicketsAndDb(dbCustomers);
-        await fetchEvidencesFromSupabase();
-        await syncMasterTeknisiFromSheetAndDb();
-        await syncMasterCategoriesAndKpiFromSheet();
         renderMasterCategoryItemsGrid();
-        await fetchWaBlastConfigFromCentral();
 
         populateGlobalFilterDropdowns();
         applyFiltersAndRenderAll();
         renderCustomersView();
 
-        if (window.__lastSupabaseError) {
+        if (window.__lastSupabaseError && sbRows.length === 0) {
           if (syncPill) syncPill.textContent = 'DB ERROR';
           showToast(`Gagal akses Supabase: ${window.__lastSupabaseError}`, 'error');
         } else {
@@ -3533,6 +3566,12 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       } catch (err) {
         if (syncPill) syncPill.textContent = 'OFFLINE CACHE';
         if (!silent) showToast('Gagal terhubung ke cloud, memakai cache lokal', 'warning');
+      } finally {
+        clearTimeout(watchdogTimer);
+        window.__isCloudSyncRunning = false;
+        if (syncPill && syncPill.textContent === 'SYNCING...') {
+          syncPill.textContent = 'ONLINE';
+        }
       }
     }
 
