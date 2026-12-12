@@ -188,6 +188,7 @@
             <option value="ALL">Semua Status</option>
             <option value="OPEN">OPEN</option>
             <option value="ON PROGRESS">ON PROGRESS</option>
+            <option value="PENDING">PENDING</option>
             <option value="MENUNGGU VALIDASI">MENUNGGU VALIDASI</option>
             <option value="SELESAI">SELESAI</option>
           </select>
@@ -729,6 +730,7 @@
               <select id="editStatus" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white font-extrabold">
                 <option value="OPEN">OPEN</option>
                 <option value="ON PROGRESS">ON PROGRESS</option>
+                <option value="PENDING">PENDING</option>
                 <option value="MENUNGGU VALIDASI">SELESAI (AJUKAN VALIDASI)</option>
                 <option value="SELESAI">SELESAI (TERVALIDASI)</option>
               </select>
@@ -950,8 +952,8 @@
   <!-- ======================================================================== -->
   <script>
     const APP_CONFIG = {
-            GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxpUB1IRzt3W5clXO-yOAKZ9dVk0YxS0BKkv8S44B6xaz6FFnQL6zRH7izulHnBCwVZdA/exec',
-SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
+      GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxpUB1IRzt3W5clXO-yOAKZ9dVk0YxS0BKkv8S44B6xaz6FFnQL6zRH7izulHnBCwVZdA/exec',
+      SUPABASE_URL: 'https://ijxlrcinsqrzsiimlzxg.supabase.co',
       SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqeGxyY2luc3FyenNpaW1senhnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MzA0ODcsImV4cCI6MjExMjAwNjQ4N30.4eK9Ox8Acpfg7bwsh08nRC6r4aGjgEk4bQTF7WpTa30',
       SUPABASE_TICKETS_TABLE: 'tickets',
       SUPABASE_CUSTOMERS_TABLE: 'customers',
@@ -2576,6 +2578,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       const total = filteredTickets.length;
       const doneList = filteredTickets.filter(t => t.status === 'SELESAI');
       const pendingValList = filteredTickets.filter(t => t.status === 'MENUNGGU VALIDASI');
+      const pendingHoldList = filteredTickets.filter(t => t.status === 'PENDING');
       const openList = filteredTickets.filter(t => t.status === 'OPEN' || t.status === 'ON PROGRESS');
 
       const psbAll = filteredTickets.filter(t => t.category === 'PSB' || t.category === 'HOTSPOT');
@@ -2616,7 +2619,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       const hasbelForecast = (cableLast30 / 1000).toFixed(1);
 
       setTextById('kpiTotalTickets', fmtNum(total));
-      setTextById('kpiOpenSubtext', `${fmtNum(openList.length)} Open • ${fmtNum(pendingValList.length)} Menunggu Validasi`);
+      setTextById('kpiOpenSubtext', `${fmtNum(openList.length)} Open • ${fmtNum(pendingHoldList.length)} Pending • ${fmtNum(pendingValList.length)} Validasi`);
       setTextById('kpiCompletionRate', `${compRate}%`);
       setTextById('kpiDoneSubtext', `${fmtNum(doneList.length)} Tiket Selesai Sah`);
       setTextById('kpiAvgMttr', `${avgMttr.toFixed(1)} Jam`);
@@ -3265,6 +3268,9 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       const st = String(status || 'OPEN').toUpperCase();
       if (st === 'SELESAI') {
         return '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">✅ SELESAI</span>';
+      }
+      if (st === 'PENDING') {
+        return '<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-extrabold">⏸️ PENDING</span>';
       }
       if (st === 'MENUNGGU VALIDASI') {
         return '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-extrabold">🛡️ MENUNGGU VALIDASI</span>';
