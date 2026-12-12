@@ -279,7 +279,7 @@
         <div class="relative h-64 w-full">
           <canvas id="kpiComplianceChart"></canvas>
         </div>
-        <div id="kpiComplianceGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 pt-1"></div>
+        <div id="kpiComplianceGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-1"></div>
       </div>
 
       <!-- TECHNICIAN SCORECARD (VISUAL LEBIH REPRESENTATIF: MULTI-METRIC + KARTU RANKING) & PERTUMBUHAN PELANGGAN -->
@@ -1014,7 +1014,6 @@
     let monthlyChartInstance = null;
     let rootCauseChartInstance = null;
     let kpiComplianceChartInstance = null;
-    let techScorecardChartInstance = null;
     let psbGrowthComboChartInstance = null;
     let areaHealthChartInstance = null;
 
@@ -1185,7 +1184,9 @@
       if (status === 'DONE' || status === 'CLOSED') status = 'SELESAI';
 
       let category = 'GANGGUAN';
-      if (combinedText.includes('HOTSPOT') || combinedText.includes('TITIK SEBARAN') || combinedText.includes('VOUCHER')) {
+      const isFaultKeyword = combinedText.includes('BOCOR') || combinedText.includes('GANGGUAN') || combinedText.includes('RUSAK') || combinedText.includes('MATI') || combinedText.includes('LOS') || combinedText.includes('LEMOT') || combinedText.includes('PUTUS') || combinedText.includes('PERBAIKAN');
+      const isPsbKeyword = combinedText.includes('PSB') || combinedText.includes('PASANG') || combinedText.includes('INSTALASI') || combinedText.includes('AKTIVASI');
+      if ((combinedText.includes('HOTSPOT') || combinedText.includes('HOSPOT') || combinedText.includes('TITIK SEBARAN') || combinedText.includes('VOUCHER')) && (isPsbKeyword || !isFaultKeyword)) {
         category = 'HOTSPOT';
       } else if (rc.includes('PSB') || rc.includes('PASANG BARU') || rc.includes('INSTALASI') || keluhanUpper.startsWith('PSB')) {
         category = 'PSB';
@@ -1195,32 +1196,32 @@
 
       let hotspotPoint = '';
       if (category === 'HOTSPOT') {
-        const genericLabels = ['PSB TITIK SEBARAN HOTSPOT', 'PSB HOTSPOT', 'HOTSPOT', 'GANGGUAN UMUM', 'PSB BARU'];
+        const genericLabels = ['PSB TITIK SEBARAN HOTSPOT', 'PSB HOTSPOT', 'HOTSPOT', 'HOSPOT', 'GANGGUAN UMUM', 'PSB BARU', 'AKTIVASI PELANGGAN', 'AKTIVASI PELANGGAN BARU'];
         const namaClean = String(raw.nama_pelanggan || '').trim().toUpperCase();
         if (namaClean && namaClean !== 'TANPA NAMA' && !genericLabels.includes(namaClean)) {
-          hotspotPoint = `${namaClean} (${area})`;
+          hotspotPoint = namaClean;
         } else if (rc && !genericLabels.includes(rc)) {
-          hotspotPoint = `${rc} (${area})`;
+          hotspotPoint = rc;
         } else {
-          hotspotPoint = `TITIK HOTSPOT ${area}`;
+          hotspotPoint = `TITIK ${area}`;
         }
       }
 
       return {
         no_urut: Number(raw.no_urut) || (fallbackIdx + 1),
-        id_tiket: id || `TKT-${fallbackIdx + 1}`,
+        id_tiket: id || `TKT-TMP-${fallbackIdx + 1}`,
         nama_pelanggan: String(raw.nama_pelanggan || 'TANPA NAMA').trim(),
         id_pelanggan: String(raw.id_pelanggan || '-').trim(),
         waktu_lapor: String(raw.waktu_lapor || '').trim(),
-        dikirim_oleh: String(raw.dikirim_oleh || 'ADMIN NOC').trim(),
-        area,
+        dikirim_oleh: String(raw.dikirim_oleh || '').trim(),
+        area: area || 'AREA BELUM DIISI',
         keluhan_pelanggan: String(raw.keluhan_pelanggan || '').trim(),
         root_cause: rc || 'GANGGUAN UMUM',
         solusi: String(raw.solusi || '').trim(),
         material_kabel_dc: Number(raw.material_kabel_dc) || 0,
         prioritas: String(raw.prioritas || 'MEDIUM').trim().toUpperCase(),
         penugasan_kepada: String(raw.penugasan_kepada || '').trim().toUpperCase(),
-        status,
+        status: status || 'OPEN',
         tanggal_selesai: raw.tanggal_selesai ? String(raw.tanggal_selesai).trim() : null,
         keterangan: String(raw.keterangan || '').trim(),
         category,
@@ -1228,12 +1229,13 @@
       };
     }
 
-    function deduplicateTickets(list) {
+    function deduplicateTickets(rawList) {
       const deletedSet = getDeletedTicketIdsSet();
       const pendingMap = getPendingEditsMap();
       const map = new Map();
 
-      (list || []).forEach((item, idx) => {
+      (rawList || []).forEach((item, idx) => {
+        if (!item) return;
         const norm = normalizeTicketRecord(item, idx);
         if (!norm.id_tiket || deletedSet.has(norm.id_tiket)) return;
 
@@ -1241,15 +1243,14 @@
           map.set(norm.id_tiket, norm);
         } else {
           const prev = map.get(norm.id_tiket);
-          const prevScore = (prev.status === 'SELESAI' ? 4 : (prev.status === 'MENUNGGU VALIDASI' ? 3 : 1))
-            + (prev.tanggal_selesai ? 2 : 0)
-            + (prev.solusi ? 1 : 0)
-            + (prev.penugasan_kepada && prev.penugasan_kepada !== '-' ? 2 : 0);
-          const nextScore = (norm.status === 'SELESAI' ? 4 : (norm.status === 'MENUNGGU VALIDASI' ? 3 : 1))
-            + (norm.tanggal_selesai ? 2 : 0)
-            + (norm.solusi ? 1 : 0)
-            + (norm.penugasan_kepada && norm.penugasan_kepada !== '-' ? 2 : 0);
-          if (nextScore >= prevScore) {
+          const score = t => (t.status === 'SELESAI' ? 10 : (t.status === 'MENUNGGU VALIDASI' ? 7 : 1)) +
+            (t.tanggal_selesai ? 5 : 0) +
+            (t.penugasan_kepada ? 4 : 0) +
+            (t.solusi ? 3 : 0);
+          if (score(norm) >= score(prev)) {
+            if (!norm.penugasan_kepada && prev.penugasan_kepada) {
+              norm.penugasan_kepada = prev.penugasan_kepada;
+            }
             map.set(norm.id_tiket, norm);
           }
         }
@@ -1572,35 +1573,53 @@
       if (grid) {
         grid.innerHTML = list.map(t => `
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-            <div>
-              <div class="font-extrabold text-xs text-slate-900">👷 ${escapeHtml(t.nama)}</div>
+            <div class="min-w-0">
+              <div class="font-extrabold text-xs text-slate-900 truncate">👷 ${escapeHtml(t.nama)}</div>
               <div class="text-[11px] font-mono text-slate-500">WA: ${escapeHtml(t.phone || '-')} • PIN: ${escapeHtml(t.pin || '1111')}</div>
             </div>
-            <button type="button" onclick="deleteTeknisiItem('${escapeHtml(t.nama)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-[11px] font-extrabold">Hapus</button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="editTeknisiItem('${escapeHtml(t.nama)}')" class="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-[11px] font-extrabold" title="Edit Teknisi">✏️ Edit</button>
+              <button type="button" onclick="deleteTeknisiItem('${escapeHtml(t.nama)}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-[11px] font-extrabold" title="Hapus Teknisi">🗑️ Hapus</button>
+            </div>
           </div>
-        `).join('');
+        `).join('') || '<div class="col-span-full text-center text-slate-400 py-3">Belum ada data teknisi.</div>';
       }
     }
 
+    window.editTeknisiItem = function(nama) {
+      const tek = loadMasterTeknisiList().find(t => t.nama === nama);
+      if (!tek) return;
+      const namaEl = document.getElementById('inputTeknisiNama');
+      const phoneEl = document.getElementById('inputTeknisiPhone');
+      const pinEl = document.getElementById('inputTeknisiPin');
+      if (namaEl) namaEl.value = tek.nama || '';
+      if (phoneEl) phoneEl.value = tek.phone || '';
+      if (pinEl) pinEl.value = tek.pin || '1111';
+      namaEl?.focus();
+      showToast(`Ubah data WA/PIN untuk ${tek.nama} lalu klik + Simpan`, 'info');
+    };
+
     window.deleteTeknisiItem = async function(nama) {
+      const cleanNama = String(nama || '').trim().toUpperCase();
+      if (!cleanNama) return;
       const delSet = getDeletedTeknisiSet();
-      delSet.add(nama);
+      delSet.add(cleanNama);
       localStorage.setItem(STORAGE_KEYS.DELETED_TEKNISI, JSON.stringify(Array.from(delSet)));
 
-      const next = loadMasterTeknisiList().filter(t => t.nama !== nama);
+      const next = loadMasterTeknisiList().filter(t => t.nama !== cleanNama);
       saveMasterTeknisiList(next);
       refreshAllTeknisiReferences();
 
       if (isGasConfigured()) {
-        callGasJsonp('DELETE_TEKNISI', { nama }).catch(() => {});
+        callGasJsonp('DELETE_TEKNISI', { nama: cleanNama }).catch(() => {});
       }
       if (isSupabaseConfigured()) {
-        fetch(`${APP_CONFIG.SUPABASE_URL}/rest/v1/${APP_CONFIG.SUPABASE_TEKNISI_TABLE}?nama=eq.${encodeURIComponent(nama)}`, {
+        fetch(`${APP_CONFIG.SUPABASE_URL}/rest/v1/${APP_CONFIG.SUPABASE_TEKNISI_TABLE}?nama=eq.${encodeURIComponent(cleanNama)}`, {
           method: 'DELETE',
           headers: { apikey: APP_CONFIG.SUPABASE_ANON_KEY, Authorization: `Bearer ${APP_CONFIG.SUPABASE_ANON_KEY}` }
         }).catch(() => {});
       }
-      showToast(`Teknisi ${nama} dihapus`, 'info');
+      showToast(`Teknisi ${cleanNama} berhasil dihapus`, 'info');
     };
 
     function loadMasterCategories() {
@@ -2417,29 +2436,29 @@ Mohon segera ditindaklanjuti. Terima kasih.`
           return `
             <div class="glass-card p-3.5 space-y-2 text-xs">
               <div class="flex items-start justify-between gap-2">
-                <div>
-                  <span class="font-mono text-[10px] font-bold text-indigo-600">${escapeHtml(c.id_pelanggan)}</span>
-                  <div class="font-extrabold text-slate-900">${escapeHtml(c.nama_pelanggan)}</div>
-                </div>
-                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-extrabold">${escapeHtml(c.area || '-')}</span>
-              </div>
-              <div class="text-[11px] text-slate-500">Paket: <b>${escapeHtml(c.paket || '-')}</b> • SN: <span class="font-mono">${escapeHtml(c.sn_ont || '-')}</span></div>
-              <div class="flex flex-wrap gap-1.5 pt-1">
-                <button type="button" onclick="openCreateTicketForCustomer('${escapeHtml(c.id_pelanggan)}')" class="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-[11px]">➕ Buat Tiket</button>
-                <button type="button" onclick="openEditCustomerModal('${escapeHtml(c.id_pelanggan)}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-[11px]">✏️ Lengkapi</button>
-                ${waPhone ? `<a href="https://wa.me/${waPhone}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-[11px]">💬 Chat WA</a>` : ''}
-                ${c.tikor ? `<a href="https://maps.google.com/?q=${encodeURIComponent(c.tikor)}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-700 font-bold text-[11px]">📍 Maps</a>` : ''}
-              </div>
+            <div>
+              <h2 class="text-sm font-extrabold text-slate-900">👷 Technician Scorecard (Kualitas FTFR &amp; Kecepatan MTTR)</h2>
+              <p class="text-[11px] text-slate-500">Evaluasi volume selesai, FTFR bebas gangguan ulang 30H (%), rata-rata MTTR, &amp; predikat kinerja</p>
             </div>
-          `;
-        }).join('') || '<div class="glass-card p-6 text-center text-xs text-slate-400">Tidak ada pelanggan ditemukan.</div>';
-      }
+            <span id="techScorecardBadge" class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold shrink-0">0 Teknisi</span>
+          </div>
+          <div class="max-h-96 overflow-auto custom-scroll rounded-xl border border-slate-200">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead class="sticky top-0 bg-slate-100 text-slate-600 uppercase text-[10px] font-extrabold z-10">
+                <tr>
+                  <th class="p-2.5">Teknisi</th>
+                  <th class="p-2.5 text-center">Selesai</th>
+                  <th class="p-2.5">FTFR Anti-Rework</th>
+                  <th class="p-2.5 text-right">Avg MTTR</th>
+                  <th class="p-2.5 text-right">Predikat</th>
+                </tr>
+              </thead>
+              <tbody id="techScorecardTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
 
-      const tbody = document.getElementById('customersTableBody');
-      if (tbody) {
-        tbody.innerHTML = slice.map(c => {
-          const waPhone = normalizeWaPhoneNumber(c.pic_phone || '');
-          return `
+        <div class="glass-card p-4 space-y-3">
             <tr class="hover:bg-slate-50">
               <td class="p-3">
                 <div class="font-mono text-[11px] font-bold text-indigo-600">${escapeHtml(c.id_pelanggan)}</div>
@@ -2664,74 +2683,106 @@ Mohon segera ditindaklanjuti. Terima kasih.`
           const avgCable = d.psb > 0 ? Math.round(d.psbCable / d.psb) : 0;
           const cls = net >= 0 ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-rose-50 text-rose-900 border-rose-200';
           return `
-            <div class="p-2.5 rounded-xl border ${cls} flex items-center justify-between gap-2">
-              <div>
-                <div class="font-extrabold">${BULAN_ID[Number(m) - 1]} ${y}</div>
-                <div class="text-[10px] opacity-80">+${d.psb} PSB • -${d.dismantle} Dismantle</div>
-              </div>
-              <div class="text-right font-mono">
-                <div class="font-black">Net ${net >= 0 ? '+' : ''}${fmtNum(net)}</div>
-                <div class="text-[10px]">${fmtNum(d.psbCable)}M (${avgCable}M/PSB)</div>
-              </div>
+            <div class="p-2 rounded-xl border ${cls} flex items-center justify-between gap-2">
+              <span class="font-extrabold">${BULAN_ID[Number(m) - 1]} ${y}</span>
+              <span class="font-mono text-[10px]">Net: <b>${net >= 0 ? '+' : ''}${net}</b> • Avg: <b>${fmtNum(avgCable)} M</b></span>
             </div>
           `;
-        }).join('') || '<div class="col-span-full text-center text-slate-400 py-3">Belum ada data bulanan.</div>';
+        }).join('') || '<div class="col-span-full text-center text-slate-400 py-2">Belum ada data bulanan.</div>';
       }
 
-      // Titik Sebaran Hotspot (PSB Area Hotspot)
+      // Titik Sebaran Hotspot (PSB Area Hotspot) — Opsi 2 Interaktif (Klik Area untuk rincian titik)
       const hotspotGrid = document.getElementById('hotspotDistributionGrid');
-      const hotspotMap = {};
+      const hotspotAreaMap = {};
       psbHotspot.forEach(t => {
-        const pointKey = t.hotspot || `TITIK HOTSPOT ${t.area || 'UMUM'}`;
-        if (!hotspotMap[pointKey]) {
-          hotspotMap[pointKey] = {
-            pointName: pointKey,
-            area: t.area || 'UMUM',
+        const areaKey = String(t.area || 'UMUM').trim().toUpperCase();
+        if (!hotspotAreaMap[areaKey]) {
+          hotspotAreaMap[areaKey] = {
+            area: areaKey,
             count: 0,
             done: 0,
             cable: 0,
-            detail: t.keluhan_pelanggan || t.keterangan || ''
+            tickets: []
           };
         }
-        hotspotMap[pointKey].count++;
-        if (t.status === 'SELESAI') hotspotMap[pointKey].done++;
-        hotspotMap[pointKey].cable += (Number(t.material_kabel_dc) || 0);
+        const entry = hotspotAreaMap[areaKey];
+        entry.count++;
+        if (t.status === 'SELESAI') entry.done++;
+        entry.cable += (Number(t.material_kabel_dc) || 0);
+        entry.tickets.push(t);
       });
-      const hotspotEntries = Object.values(hotspotMap).sort((a, b) => b.count - a.count);
-      setTextById('hotspotSummaryBadge', `${fmtNum(hotspotEntries.length)} Titik • ${fmtNum(psbHotspot.length)} PSB Hotspot`);
+      const hotspotAreaEntries = Object.values(hotspotAreaMap).sort((a, b) => b.count - a.count);
+      setTextById('hotspotSummaryBadge', `${fmtNum(hotspotAreaEntries.length)} Area • ${fmtNum(psbHotspot.length)} Titik PSB Hotspot`);
       if (hotspotGrid) {
-        hotspotGrid.innerHTML = hotspotEntries.length
-          ? hotspotEntries.map(st => {
+        hotspotGrid.innerHTML = hotspotAreaEntries.length
+          ? hotspotAreaEntries.map((st, idx) => {
+              const pendingCnt = Math.max(0, st.count - st.done);
               const avgM = st.count ? Math.round(st.cable / st.count) : 0;
-              return `
-                <div class="p-3.5 rounded-xl bg-cyan-50/70 border border-cyan-200 flex flex-col justify-between gap-2">
-                  <div>
-                    <div class="flex items-center justify-between gap-1.5">
-                      <span class="px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-900 text-[10px] font-extrabold">📡 ${escapeHtml(st.area)}</span>
-                      <span class="font-mono text-xs font-black text-cyan-800">${fmtNum(st.count)} Unit</span>
+              const detailBoxId = `hotspot-area-detail-${idx}`;
+              const itemsHtml = st.tickets.map(tk => {
+                const isDone = tk.status === 'SELESAI';
+                const ptName = tk.hotspot || tk.nama_pelanggan || 'TITIK';
+                return `
+                  <div class="p-2 rounded-lg bg-white border border-cyan-100 flex items-center justify-between gap-2 text-[11px]">
+                    <div class="min-w-0">
+                      <div class="font-extrabold text-slate-900 truncate">${isDone ? '✅' : '⏳'} ${escapeHtml(ptName)}</div>
+                      <div class="font-mono text-[10px] text-slate-500">${escapeHtml(tk.id_tiket)} • Kabel: ${fmtNum(tk.material_kabel_dc)} M • 👷 ${escapeHtml(tk.penugasan_kepada || '-')}</div>
                     </div>
-                    <div class="font-extrabold text-xs text-slate-900 mt-1.5 line-clamp-1" title="${escapeHtml(st.pointName)}">${escapeHtml(st.pointName)}</div>
-                    ${st.detail ? `<div class="text-[10px] text-slate-500 line-clamp-1 mt-0.5">${escapeHtml(st.detail)}</div>` : ''}
+                    <button type="button" onclick="event.stopPropagation(); openEditTicketModal('${escapeHtml(tk.id_tiket)}')" class="px-2 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-[10px] font-extrabold shrink-0">Detail</button>
                   </div>
-                  <div class="pt-2 border-t border-cyan-200/70 flex items-center justify-between text-[11px]">
-                    <span class="font-bold text-emerald-700">✅ ${fmtNum(st.done)} Aktif</span>
-                    <span class="font-mono font-bold text-slate-600">${fmtNum(st.cable)} M (avg ${fmtNum(avgM)} M)</span>
+                `;
+              }).join('');
+
+              return `
+                <div onclick="toggleHotspotAreaDetail('${detailBoxId}', this)" class="p-3.5 rounded-xl bg-cyan-50/70 hover:bg-cyan-50 border border-cyan-200 flex flex-col justify-between gap-2.5 cursor-pointer transition select-none">
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-950 text-xs font-extrabold">📡 ${escapeHtml(st.area)}</span>
+                      <span class="font-mono text-xs font-black text-cyan-800">${fmtNum(st.count)} Titik ▾</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-[11px] pt-0.5">
+                      <span class="font-bold text-emerald-700">✅ ${fmtNum(st.done)} Aktif</span>
+                      <span class="text-slate-300">•</span>
+                      <span class="font-bold ${pendingCnt > 0 ? 'text-amber-700' : 'text-slate-500'}">⏳ ${fmtNum(pendingCnt)} Belum Selesai</span>
+                    </div>
+                    <div class="font-mono text-[11px] text-slate-600">
+                      🔌 Total Kabel: <b>${fmtNum(st.cable)} M</b> (avg ${fmtNum(avgM)} M)
+                    </div>
+                  </div>
+                  <div class="pt-2 border-t border-cyan-200/80 flex items-center justify-between text-[10px] font-extrabold text-cyan-800">
+                    <span>Klik area untuk lihat rincian titik</span>
+                    <span data-arrow>▼</span>
+                  </div>
+                  <div id="${detailBoxId}" class="hidden space-y-1.5 pt-2 border-t border-cyan-200 max-h-56 overflow-y-auto custom-scroll" onclick="event.stopPropagation()">
+                    ${itemsHtml}
                   </div>
                 </div>
               `;
             }).join('')
-          : `<div class="col-span-full p-5 text-center text-xs text-slate-400 border border-dashed border-cyan-200 rounded-xl">Belum ada tiket PSB dengan indikator/area Hotspot pada periode terfilter.</div>`;
+          : `<div class="col-span-full p-5 text-center text-xs text-slate-400 border border-dashed border-cyan-200 rounded-xl">Belum ada tiket PSB Hotspot pada periode terfilter.</div>`;
       }
 
       // Kepatuhan Target KPI per Jenis Gangguan
       const kpiGrid = document.getElementById('kpiComplianceGrid');
       const kpiMap = window.__sheetKpiTargets || {};
+      const resolveKpiRawTarget = (rcName) => {
+        if (!rcName) return null;
+        if (kpiMap[rcName] !== undefined && String(kpiMap[rcName]).trim() !== '') return kpiMap[rcName];
+        const upperRc = String(rcName).trim().toUpperCase();
+        const foundKey = Object.keys(kpiMap).find(k => {
+          const uk = String(k || '').trim().toUpperCase();
+          return uk && kpiMap[k] !== undefined && String(kpiMap[k]).trim() !== '' && (upperRc.includes(uk) || uk.includes(upperRc));
+        });
+        return foundKey ? kpiMap[foundKey] : null;
+      };
+
       const byCause = {};
       filteredTickets.forEach(t => {
         const rc = t.root_cause || 'GANGGUAN UMUM';
-        if (!byCause[rc]) byCause[rc] = { total: 0, done: 0, hrsSum: 0, hrsCnt: 0, kpiPass: 0 };
+        if (!byCause[rc]) byCause[rc] = { total: 0, done: 0, hrsSum: 0, hrsCnt: 0, kpiPass: 0, isFault: t.category === 'GANGGUAN' };
         const st = byCause[rc];
         st.total++;
+        if (t.category === 'GANGGUAN') st.isFault = true;
         if (t.status === 'SELESAI') {
           st.done++;
           const ds = parseFlexibleDate(t.waktu_lapor);
@@ -2740,24 +2791,29 @@ Mohon segera ditindaklanjuti. Terima kasih.`
             const h = (de.getTime() - ds.getTime()) / 3600000;
             st.hrsSum += h;
             st.hrsCnt++;
-            const targetH = parseKpiHours(kpiMap[rc]) ?? 24;
+            const targetH = parseKpiHours(resolveKpiRawTarget(rc)) ?? 24;
             if (h <= targetH) st.kpiPass++;
           }
         }
       });
 
       const causeEntries = Object.entries(byCause)
-        .filter(([rc]) => kpiMap[rc] !== undefined || byCause[rc].total >= 1)
-        .sort((a, b) => b[1].total - a[1].total)
+        .filter(([rc, st]) => resolveKpiRawTarget(rc) !== null || st.isFault)
+        .sort((a, b) => {
+          const aHasKpi = resolveKpiRawTarget(a[0]) !== null ? 1 : 0;
+          const bHasKpi = resolveKpiRawTarget(b[0]) !== null ? 1 : 0;
+          if (bHasKpi !== aHasKpi) return bHasKpi - aHasKpi;
+          return b[1].total - a[1].total;
+        })
         .slice(0, 8);
 
       setTextById('kpiComplianceBadge', `${fmtNum(causeEntries.length)} Jenis Gangguan`);
-      renderKpiComplianceChart(causeEntries, kpiMap);
+      renderKpiComplianceChart(causeEntries, resolveKpiRawTarget);
       if (kpiGrid) {
         kpiGrid.innerHTML = causeEntries.length
-          ? causeEntries.slice(0, 5).map(([rc, st]) => {
-              const rawTarget = kpiMap[rc];
-              const targetLabel = rawTarget ? String(rawTarget) : '24 Jam';
+          ? causeEntries.map(([rc, st]) => {
+              const rawTarget = resolveKpiRawTarget(rc);
+              const targetLabel = rawTarget ? String(rawTarget) : '24 Jam (Default)';
               const avgHoursNum = st.hrsCnt ? (st.hrsSum / st.hrsCnt) : null;
               const actualAvg = avgHoursNum !== null ? avgHoursNum.toFixed(1) + 'j' : '-';
               const passRate = st.hrsCnt ? Math.round((st.kpiPass / st.hrsCnt) * 100) : null;
@@ -2771,10 +2827,10 @@ Mohon segera ditindaklanjuti. Terima kasih.`
                 </div>
               `;
             }).join('')
-          : '';
+          : '<div class="col-span-full text-center text-xs text-slate-400 py-2">Belum ada data jenis gangguan pada periode ini.</div>';
       }
 
-      // Technician Scorecard (Multi-Metric Horizontal Bar + Leaderboard Cards)
+      // Technician Scorecard (Horizontal Grouped Bar + Leaderboard Cards)
       const evidencesMap = getAllTicketEvidencesMap();
       const techStats = {};
       filteredTickets.forEach(t => {
@@ -2819,29 +2875,59 @@ Mohon segera ditindaklanjuti. Terima kasih.`
         });
       });
 
-      const sortedTech = Object.entries(techStats).sort((a, b) => b[1].done - a[1].done);
+      const sortedTech = Object.entries(techStats).sort((a, b) => {
+        if (b[1].done !== a[1].done) return b[1].done - a[1].done;
+        return b[1].total - a[1].total;
+      });
       setTextById('techScorecardBadge', `${fmtNum(sortedTech.length)} Teknisi Aktif`);
-      renderTechScorecardChart(sortedTech);
 
-      const techBoard = document.getElementById('techScorecardLeaderboard');
-      if (techBoard) {
-        techBoard.innerHTML = sortedTech.map(([name, st], idx) => {
-          const avgMttrTech = st.mttrCount ? (st.mttrSum / st.mttrCount).toFixed(1) + 'j' : '-';
-          const compPct = st.total ? Math.round((st.done / st.total) * 100) : 0;
-          const baseEval = Math.max(st.done, st.reworkCount);
-          const ftfr = baseEval ? Math.max(0, Math.round(((baseEval - st.reworkCount) / baseEval) * 100)) : 100;
-          const rankIcon = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : '👷'));
-          const ftfrTone = ftfr >= 90 ? 'text-emerald-700 bg-emerald-100' : (ftfr >= 75 ? 'text-amber-800 bg-amber-100' : 'text-rose-700 bg-rose-100');
-          return `
-            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-[11px]">
-              <div class="min-w-0">
-                <div class="font-extrabold text-slate-900 truncate">${rankIcon} ${escapeHtml(name)}</div>
-                <div class="text-[10px] text-slate-500">Selesai: <b>${fmtNum(st.done)}/${fmtNum(st.total)}</b> (${compPct}%) • MTTR: <b>${avgMttrTech}</b></div>
-              </div>
-              <span class="px-2 py-0.5 rounded-lg font-mono font-extrabold text-[10px] shrink-0 ${ftfrTone}">FTFR ${ftfr}%</span>
-            </div>
-          `;
-        }).join('') || '<div class="col-span-full text-center text-slate-400 py-3">Belum ada penugasan teknisi.</div>';
+      const techTbody = document.getElementById('techScorecardTableBody');
+      if (techTbody) {
+        techTbody.innerHTML = sortedTech.length
+          ? sortedTech.map(([name, st], idx) => {
+              const avgMttrVal = st.mttrCount ? (st.mttrSum / st.mttrCount) : null;
+              const avgMttrTech = avgMttrVal !== null ? `${avgMttrVal.toFixed(1)} Jam` : '-';
+              const compPct = st.total ? Math.round((st.done / st.total) * 100) : 0;
+              const baseEval = Math.max(st.done, st.reworkCount);
+              const ftfr = baseEval ? Math.max(0, Math.round(((baseEval - st.reworkCount) / baseEval) * 100)) : 100;
+              const rankIcon = idx === 0 ? '🥇' : (idx === 1 ? '🥈' : (idx === 2 ? '🥉' : '👷'));
+
+              const barColor = ftfr >= 90 ? 'bg-emerald-500' : (ftfr >= 75 ? 'bg-amber-500' : 'bg-rose-500');
+              const speedIcon = avgMttrVal === null ? '⏱️' : (avgMttrVal <= 6 ? '⚡' : (avgMttrVal <= 16 ? '⏱️' : '🐢'));
+
+              let predLabel = 'BAIK';
+              let predCls = 'bg-indigo-100 text-indigo-800';
+              if (ftfr >= 90 && (avgMttrVal === null || avgMttrVal <= 8)) {
+                predLabel = 'EXCELLENT';
+                predCls = 'bg-emerald-100 text-emerald-800';
+              } else if (ftfr < 75 || (avgMttrVal !== null && avgMttrVal > 24)) {
+                predLabel = 'EVALUASI';
+                predCls = 'bg-rose-100 text-rose-800';
+              }
+
+              return `
+                <tr class="hover:bg-slate-50">
+                  <td class="p-2.5 font-extrabold text-slate-900 whitespace-nowrap">${rankIcon} ${escapeHtml(name)}</td>
+                  <td class="p-2.5 text-center font-mono whitespace-nowrap">
+                    <b>${fmtNum(st.done)}</b>/${fmtNum(st.total)}
+                    <span class="text-[10px] text-slate-500">(${compPct}%)</span>
+                  </td>
+                  <td class="p-2.5 min-w-[130px]">
+                    <div class="flex items-center gap-2">
+                      <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+                        <div class="h-full ${barColor} rounded-full" style="width: ${ftfr}%"></div>
+                      </div>
+                      <span class="font-mono font-extrabold text-slate-800 w-9 text-right">${ftfr}%</span>
+                    </div>
+                  </td>
+                  <td class="p-2.5 text-right font-mono font-bold text-slate-700 whitespace-nowrap">${speedIcon} ${avgMttrTech}</td>
+                  <td class="p-2.5 text-right whitespace-nowrap">
+                    <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${predCls}">${predLabel}</span>
+                  </td>
+                </tr>
+              `;
+            }).join('')
+          : '<tr><td colspan="5" class="p-5 text-center text-slate-400">Belum ada penugasan teknisi pada periode ini.</td></tr>';
       }
 
       // Kesehatan Infrastruktur & Indeks Stabilitas per Area
@@ -2996,27 +3082,29 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       // Kontribusi Pelaporan per Operator / CS
       const opListEl = document.getElementById('operatorContributionList');
       if (opListEl) {
-        const opMap = {};
+        const opCounts = {};
         filteredTickets.forEach(t => {
-          const op = String(t.dikirim_oleh || 'ADMIN NOC').trim().toUpperCase() || 'ADMIN NOC';
-          opMap[op] = (opMap[op] || 0) + 1;
+          const op = String(t.dikirim_oleh || 'SYSTEM / CS').trim().toUpperCase() || 'SYSTEM / CS';
+          opCounts[op] = (opCounts[op] || 0) + 1;
         });
-        const sortedOps = Object.entries(opMap).sort((a, b) => b[1] - a[1]);
-        const maxOp = sortedOps.length ? sortedOps[0][1] : 1;
-        opListEl.innerHTML = sortedOps.map(([opName, cnt]) => {
-          const pct = Math.round((cnt / maxOp) * 100);
-          return `
-            <div class="space-y-1 text-xs">
-              <div class="flex items-center justify-between font-bold">
-                <span class="text-slate-800 truncate">${escapeHtml(opName)}</span>
-                <span class="font-mono text-indigo-700">${fmtNum(cnt)} tiket</span>
-              </div>
-              <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
-                <div class="h-full bg-indigo-600 rounded-full" style="width: ${pct}%"></div>
-              </div>
-            </div>
-          `;
-        }).join('') || '<div class="text-xs text-slate-400">Belum ada data pelapor.</div>';
+        const sortedOps = Object.entries(opCounts).sort((a, b) => b[1] - a[1]);
+        const maxOp = Math.max(1, ...(sortedOps.map(x => x[1])));
+        opListEl.innerHTML = sortedOps.length
+          ? sortedOps.map(([opName, cnt]) => {
+              const pct = Math.round((cnt / maxOp) * 100);
+              return `
+                <div class="space-y-1 text-[11px]">
+                  <div class="flex items-center justify-between font-bold">
+                    <span class="truncate">${escapeHtml(opName)}</span>
+                    <span class="font-mono text-slate-500">${fmtNum(cnt)}</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div class="h-full bg-indigo-600 rounded-full" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')
+          : '<div class="text-center text-xs text-slate-400 py-3">Belum ada data pelapor.</div>';
       }
     }
 
@@ -3032,23 +3120,89 @@ Mohon segera ditindaklanjuti. Terima kasih.`
         const [y, m] = ym.split('-');
         return `${BULAN_ID[Number(m) - 1]} ${y}`;
       });
+
       monthlyChartInstance = new Chart(canvas.getContext('2d'), {
         type: 'bar',
         data: {
           labels,
           datasets: [
-            { label: 'Gangguan', data: sortedMonths.map(ym => monthMap[ym].gangguan || 0), backgroundColor: '#f43f5e', borderRadius: 6 },
-            { label: 'PSB Baru', data: sortedMonths.map(ym => monthMap[ym].psb || 0), backgroundColor: '#10b981', borderRadius: 6 },
-            { label: 'Dismantle', data: sortedMonths.map(ym => monthMap[ym].dismantle || 0), backgroundColor: '#f59e0b', borderRadius: 6 }
+            { label: 'Gangguan', data: sortedMonths.map(ym => monthMap[ym].gangguan || 0), backgroundColor: '#f43f5e', borderRadius: 4 },
+            { label: 'PSB Baru', data: sortedMonths.map(ym => monthMap[ym].psb || 0), backgroundColor: '#10b981', borderRadius: 4 },
+            { label: 'Dismantle', data: sortedMonths.map(ym => monthMap[ym].dismantle || 0), backgroundColor: '#f59e0b', borderRadius: 4 }
           ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: tickColor, font: { size: 11, weight: 'bold' } } } },
+          plugins: { legend: { labels: { color: tickColor, font: { size: 10, weight: 'bold' } } } },
           scales: {
             x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
             y: { beginAtZero: true, ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } }
+          }
+        }
+      });
+    }
+
+    function renderPsbGrowthComboChart(sortedMonths, monthMap) {
+      const canvas = document.getElementById('psbGrowthComboChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      if (psbGrowthComboChartInstance) { psbGrowthComboChartInstance.destroy(); psbGrowthComboChartInstance = null; }
+      const isDark = document.body.classList.contains('dark-theme');
+      const tickColor = isDark ? '#cbd5e1' : '#475569';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.25)';
+
+      const labels = sortedMonths.map(ym => {
+        const [y, m] = ym.split('-');
+        return `${BULAN_ID[Number(m) - 1]} ${y}`;
+      });
+      const netData = sortedMonths.map(ym => (monthMap[ym].psb || 0) - (monthMap[ym].dismantle || 0));
+      const avgCableData = sortedMonths.map(ym => {
+        const psbCnt = monthMap[ym].psb || 0;
+        return psbCnt > 0 ? Math.round((monthMap[ym].psbCable || 0) / psbCnt) : 0;
+      });
+
+      psbGrowthComboChartInstance = new Chart(canvas.getContext('2d'), {
+        data: {
+          labels,
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Net Growth Pelanggan',
+              data: netData,
+              backgroundColor: netData.map(v => v >= 0 ? '#06b6d4' : '#f43f5e'),
+              borderRadius: 5,
+              yAxisID: 'y'
+            },
+            {
+              type: 'line',
+              label: 'Avg Kabel / PSB (M)',
+              data: avgCableData,
+              borderColor: '#6366f1',
+              backgroundColor: '#6366f1',
+              borderWidth: 2.5,
+              tension: 0.3,
+              pointRadius: 3.5,
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: tickColor, font: { size: 10, weight: 'bold' } } } },
+          scales: {
+            x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
+            y: {
+              position: 'left',
+              ticks: { color: tickColor, font: { size: 10 } },
+              grid: { color: gridColor }
+            },
+            y1: {
+              position: 'right',
+              beginAtZero: true,
+              ticks: { color: '#6366f1', font: { size: 10 } },
+              grid: { display: false }
+            }
           }
         }
       });
@@ -3093,7 +3247,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       });
     }
 
-    function renderKpiComplianceChart(causeEntries, kpiMap) {
+    function renderKpiComplianceChart(causeEntries, resolveKpiRawTarget) {
       const canvas = document.getElementById('kpiComplianceChart');
       if (!canvas || typeof Chart === 'undefined') return;
       if (kpiComplianceChartInstance) { kpiComplianceChartInstance.destroy(); kpiComplianceChartInstance = null; }
@@ -3102,7 +3256,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.25)';
 
       const labels = causeEntries.map(([rc]) => rc.length > 22 ? rc.slice(0, 22) + '…' : rc);
-      const targetData = causeEntries.map(([rc]) => parseKpiHours(kpiMap[rc]) ?? 24);
+      const targetData = causeEntries.map(([rc]) => parseKpiHours(resolveKpiRawTarget(rc)) ?? 24);
       const actualData = causeEntries.map(([, st]) => st.hrsCnt ? Number((st.hrsSum / st.hrsCnt).toFixed(1)) : 0);
       const actualColors = causeEntries.map(([, st], idx) => {
         if (!st.hrsCnt) return '#94a3b8';
@@ -3114,102 +3268,8 @@ Mohon segera ditindaklanjuti. Terima kasih.`
         data: {
           labels,
           datasets: [
-            { label: 'Target Batas KPI (Jam)', data: targetData, backgroundColor: 'rgba(99, 102, 241, 0.35)', borderColor: '#6366f1', borderWidth: 1.5, borderRadius: 6 },
-            { label: 'Realisasi Avg MTTR (Jam)', data: actualData, backgroundColor: actualColors, borderRadius: 6 }
-          ]
-        },
-        options: {
-          indexAxis: 'y',
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: tickColor, font: { size: 10, weight: 'bold' } } } },
-          scales: {
-            x: { beginAtZero: true, ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
-            y: { ticks: { color: tickColor, font: { size: 10, weight: 'bold' } }, grid: { display: false } }
-          }
-        }
-      });
-    }
-
-    // Visualisasi Technician Scorecard: Horizontal Grouped Bar (Completion Rate % & FTFR Anti-Rework %)
-    function renderTechScorecardChart(sortedTech) {
-      const canvas = document.getElementById('techScorecardChart');
-      if (!canvas || typeof Chart === 'undefined') return;
-      if (techScorecardChartInstance) { techScorecardChartInstance.destroy(); techScorecardChartInstance = null; }
-      const isDark = document.body.classList.contains('dark-theme');
-      const tickColor = isDark ? '#cbd5e1' : '#475569';
-      const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.25)';
-
-      const topTech = sortedTech.slice(0, 6);
-      const labels = topTech.map(([name]) => name);
-      const compData = topTech.map(([, st]) => st.total ? Math.round((st.done / st.total) * 100) : 0);
-      const ftfrData = topTech.map(([, st]) => {
-        const baseEval = Math.max(st.done, st.reworkCount);
-        return baseEval ? Math.max(0, Math.round(((baseEval - st.reworkCount) / baseEval) * 100)) : 100;
-      });
-
-      techScorecardChartInstance = new Chart(canvas.getContext('2d'), {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: [
-            { label: 'FTFR Anti-Rework (%)', data: ftfrData, backgroundColor: '#10b981', borderRadius: 5 },
-            { label: 'Completion Rate (%)', data: compData, backgroundColor: '#6366f1', borderRadius: 5 }
-          ]
-        },
-        options: {
-          indexAxis: 'y',
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { labels: { color: tickColor, font: { size: 10, weight: 'bold' } } } },
-          scales: {
-            x: { beginAtZero: true, max: 100, ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
-            y: { ticks: { color: tickColor, font: { size: 10, weight: 'bold' } }, grid: { display: false } }
-          }
-        }
-      });
-    }
-
-    // Visualisasi Pertumbuhan Pelanggan & Rata-rata Kabel per PSB Bulanan
-    function renderPsbGrowthComboChart(sortedMonths, monthMap) {
-      const canvas = document.getElementById('psbGrowthComboChart');
-      if (!canvas || typeof Chart === 'undefined') return;
-      if (psbGrowthComboChartInstance) { psbGrowthComboChartInstance.destroy(); psbGrowthComboChartInstance = null; }
-      const isDark = document.body.classList.contains('dark-theme');
-      const tickColor = isDark ? '#cbd5e1' : '#475569';
-      const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.25)';
-
-      const labels = sortedMonths.map(ym => {
-        const [y, m] = ym.split('-');
-        return `${BULAN_ID[Number(m) - 1]} ${y}`;
-      });
-      const netGrowthArr = sortedMonths.map(ym => (monthMap[ym].psb || 0) - (monthMap[ym].dismantle || 0));
-      const avgCablePerPsbArr = sortedMonths.map(ym => monthMap[ym].psb > 0 ? Math.round(monthMap[ym].psbCable / monthMap[ym].psb) : 0);
-
-      psbGrowthComboChartInstance = new Chart(canvas.getContext('2d'), {
-        data: {
-          labels,
-          datasets: [
-            {
-              type: 'bar',
-              label: 'Net Growth Pelanggan (PSB - Dismantle)',
-              data: netGrowthArr,
-              backgroundColor: netGrowthArr.map(v => v >= 0 ? '#10b981' : '#f43f5e'),
-              borderRadius: 6,
-              yAxisID: 'y'
-            },
-            {
-              type: 'line',
-              label: 'Rata-rata Kabel / PSB (Meter)',
-              data: avgCablePerPsbArr,
-              borderColor: '#0284c7',
-              backgroundColor: 'rgba(2, 132, 199, 0.12)',
-              tension: 0.35,
-              fill: true,
-              borderWidth: 2.5,
-              pointRadius: 3.5,
-              yAxisID: 'y1'
-            }
+            { label: 'Target KPI (Jam)', data: targetData, backgroundColor: 'rgba(99, 102, 241, 0.25)', borderColor: '#6366f1', borderWidth: 1.5, borderRadius: 5 },
+            { label: 'Realisasi Avg MTTR (Jam)', data: actualData, backgroundColor: actualColors, borderRadius: 5 }
           ]
         },
         options: {
@@ -3218,14 +3278,13 @@ Mohon segera ditindaklanjuti. Terima kasih.`
           plugins: { legend: { labels: { color: tickColor, font: { size: 10, weight: 'bold' } } } },
           scales: {
             x: { ticks: { color: tickColor, font: { size: 10 } }, grid: { display: false } },
-            y: { position: 'left', ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
-            y1: { beginAtZero: true, position: 'right', ticks: { color: '#0284c7', font: { size: 10 } }, grid: { drawOnChartArea: false } }
+            y: { beginAtZero: true, ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } }
           }
         }
       });
     }
 
-    // Visualisasi Kesehatan Infrastruktur per Area: Indeks Stabilitas (%) + Volume Gangguan vs PSB
+    // Visualisasi Kesehatan Infrastruktur per Area: Stacked Komparasi Basis Pelanggan vs Gangguan vs PSB
     function renderAreaHealthChart(enrichedAreas) {
       const canvas = document.getElementById('areaHealthChart');
       if (!canvas || typeof Chart === 'undefined') return;
@@ -3234,9 +3293,7 @@ Mohon segera ditindaklanjuti. Terima kasih.`
       const tickColor = isDark ? '#cbd5e1' : '#475569';
       const gridColor = isDark ? 'rgba(148, 163, 184, 0.15)' : 'rgba(148, 163, 184, 0.25)';
 
-      const labels = enrichedAreas.map(([a]) => a);
-      const scoreArr = enrichedAreas.map(([, st]) => st.healthScore);
-      const barColors = scoreArr.map(sc => sc >= 75 ? '#10b981' : (sc >= 50 ? '#f59e0b' : '#f43f5e'));
+      const labels = enrichedAreas.map(([a, st]) => `${a} (${st.healthScore}%)`);
 
       areaHealthChartInstance = new Chart(canvas.getContext('2d'), {
         type: 'bar',
@@ -3244,10 +3301,22 @@ Mohon segera ditindaklanjuti. Terima kasih.`
           labels,
           datasets: [
             {
-              label: 'Indeks Kesehatan & Stabilitas Area (%)',
-              data: scoreArr,
-              backgroundColor: barColors,
-              borderRadius: 6
+              label: 'Basis Pelanggan Aktif',
+              data: enrichedAreas.map(([, st]) => st.customers),
+              backgroundColor: '#10b981',
+              borderRadius: 4
+            },
+            {
+              label: 'PSB Baru',
+              data: enrichedAreas.map(([, st]) => st.psb),
+              backgroundColor: '#06b6d4',
+              borderRadius: 4
+            },
+            {
+              label: 'Tiket Gangguan',
+              data: enrichedAreas.map(([, st]) => st.gangguan),
+              backgroundColor: '#f43f5e',
+              borderRadius: 4
             }
           ]
         },
@@ -3257,8 +3326,8 @@ Mohon segera ditindaklanjuti. Terima kasih.`
           maintainAspectRatio: false,
           plugins: { legend: { labels: { color: tickColor, font: { size: 10, weight: 'bold' } } } },
           scales: {
-            x: { beginAtZero: true, max: 100, ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
-            y: { ticks: { color: tickColor, font: { size: 10, weight: 'bold' } }, grid: { display: false } }
+            x: { stacked: true, beginAtZero: true, ticks: { color: tickColor, font: { size: 10 } }, grid: { color: gridColor } },
+            y: { stacked: true, ticks: { color: tickColor, font: { size: 10, weight: 'bold' } }, grid: { display: false } }
           }
         }
       });
@@ -3267,44 +3336,52 @@ Mohon segera ditindaklanjuti. Terima kasih.`
     function getStatusBadgeHtml(status) {
       const st = String(status || 'OPEN').toUpperCase();
       if (st === 'SELESAI') {
-        return '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">✅ SELESAI</span>';
-      }
-      if (st === 'PENDING') {
-        return '<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-extrabold">⏸️ PENDING</span>';
+        return '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 whitespace-nowrap">✅ SELESAI</span>';
       }
       if (st === 'MENUNGGU VALIDASI') {
-        return '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-extrabold">🛡️ MENUNGGU VALIDASI</span>';
+        return '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-100 text-sky-800 whitespace-nowrap">🔍 MENUNGGU VALIDASI</span>';
+      }
+      if (st === 'PENDING') {
+        return '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800 whitespace-nowrap">⏸️ PENDING</span>';
       }
       if (st === 'ON PROGRESS') {
-        return '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-extrabold">🔧 ON PROGRESS</span>';
+        return '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-800 whitespace-nowrap">🔧 ON PROGRESS</span>';
       }
-      return '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">⏳ OPEN</span>';
+      return '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 whitespace-nowrap">🚨 OPEN</span>';
     }
+
+    window.goToTicketPage = function(page) {
+      currentTicketPage = page;
+      renderTicketsListView();
+    };
 
     function setTicketViewMode(mode) {
-      ticketViewMode = mode;
-      const btnList = document.getElementById('btnViewTicketsList');
-      const btnGrid = document.getElementById('btnViewTicketsGrid');
-      const listContainer = document.getElementById('ticketsListContainer');
-      const gridContainer = document.getElementById('ticketsGridContainer');
+      ticketViewMode = mode === 'GRID' ? 'GRID' : 'LIST';
+      const listBtn = document.getElementById('btnViewTicketsList');
+      const gridBtn = document.getElementById('btnViewTicketsGrid');
+      const listWrap = document.getElementById('ticketsListContainer');
+      const gridWrap = document.getElementById('ticketsGridContainer');
 
-      if (mode === 'GRID') {
-        if (btnGrid) btnGrid.className = 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-extrabold transition';
-        if (btnList) btnList.className = 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 text-[11px] font-extrabold transition';
-        listContainer?.classList.add('hidden');
-        gridContainer?.classList.remove('hidden');
+      if (ticketViewMode === 'GRID') {
+        listWrap?.classList.add('hidden');
+        gridWrap?.classList.remove('hidden');
+        if (gridBtn) gridBtn.className = 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-extrabold transition';
+        if (listBtn) listBtn.className = 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 text-[11px] font-extrabold transition';
       } else {
-        if (btnList) btnList.className = 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-extrabold transition';
-        if (btnGrid) btnGrid.className = 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 text-[11px] font-extrabold transition';
-        gridContainer?.classList.add('hidden');
-        listContainer?.classList.remove('hidden');
+        gridWrap?.classList.add('hidden');
+        listWrap?.classList.remove('hidden');
+        if (listBtn) listBtn.className = 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-extrabold transition';
+        if (gridBtn) gridBtn.className = 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 text-[11px] font-extrabold transition';
       }
-      renderTicketsListView();
     }
 
-    window.goToTicketPage = function(pageNum) {
-      currentTicketPage = pageNum;
-      renderTicketsListView();
+    window.toggleHotspotAreaDetail = function(detailId, cardEl) {
+      const box = document.getElementById(detailId);
+      if (!box) return;
+      const isHidden = box.classList.contains('hidden');
+      box.classList.toggle('hidden', !isHidden);
+      const arrow = cardEl ? cardEl.querySelector('[data-arrow]') : null;
+      if (arrow) arrow.textContent = isHidden ? '▲' : '▼';
     };
 
     function renderTicketsListView() {
